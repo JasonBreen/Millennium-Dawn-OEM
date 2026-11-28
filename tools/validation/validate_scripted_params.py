@@ -153,9 +153,13 @@ _TEMP_WRITERS = (
     r"(?:set_temp_variable(?:_to_random)?|add_to_temp_variable"
     r"|subtract_from_temp_variable)"
 )
-_TEMP_TARGET = r"(?:var\s*=\s*)?([a-zA-Z_][a-zA-Z0-9_]*)"
+_TEMP_TARGET = r"(?:var\s*=\s*(?=\w+\s+(?:value|min|max)\s*=))?([a-zA-Z_][a-zA-Z0-9_]*)"
 _SET_TEMP_RE = re.compile(
-    r"\b" + _TEMP_WRITERS + r"\s*=\s*\{\s*" + _TEMP_TARGET + r"\s*=?\s*([^}]*?)\s*\}",
+    r"\b"
+    + _TEMP_WRITERS
+    + r"\s*=\s*\{\s*"
+    + _TEMP_TARGET
+    + r"\s*=?\s*(?:value\s*=\s*)?([^}]*?)\s*\}",
 )
 _CALL_RE = re.compile(r"\b([A-Za-z][A-Za-z0-9_]*)\s*=\s*yes\b")
 _SINGLE_CALL_LINE_RE = re.compile(
@@ -185,6 +189,72 @@ _VARIABLE_WRITERS = {
     "add_to_array",
     "remove_from_array",
 }
+
+
+_PARAM_TOKEN_RE = re.compile(r"\$[A-Za-z_]\w*\$")
+
+
+_DEF_OR_BRACE_RE = re.compile(r"([{}])|([A-Za-z_]\w*)\s*=\s*\{")
+
+
+def _block_end(text: str, open_brace_index: int) -> int:
+    """Index just past the brace that closes the one at open_brace_index."""
+    depth = 0
+    for index in range(open_brace_index, len(text)):
+        if text[index] == "{":
+            depth += 1
+        elif text[index] == "}":
+            depth -= 1
+            if depth == 0:
+                return index + 1
+    return len(text)
+
+
+def _parameterised_trigger_defs(mod_path: str) -> Dict[str, Tuple[str, int]]:
+    """Scripted triggers and effects whose body uses $PARAM$, as (file, line).
+
+    The engine substitutes parameters for neither. At a call site it reads the
+    argument name as a trigger or effect, reports `Unknown trigger-type` or
+    `Invalid effect`, and then loses brace tracking for the rest of that file -
+    which is how one construct produced parse errors across decisions, events
+    and GUIs.
+    """
+    found: Dict[str, Tuple[str, int]] = {}
+    patterns = [
+        os.path.join(mod_path, "common", kind, "**", "*.txt")
+        for kind in ("scripted_triggers", "scripted_effects")
+    ]
+    files = [f for pattern in patterns for f in glob.glob(pattern, recursive=True)]
+    for filepath in sorted(files):
+        try:
+            with open(filepath, "r", encoding="utf-8-sig", newline="") as handle:
+                text = strip_comments(handle.read())
+        except (OSError, UnicodeDecodeError):
+            continue
+        if "$" not in text:
+            continue
+        depth = 0
+        for match in _DEF_OR_BRACE_RE.finditer(text):
+            brace = match.group(1)
+            if brace == "{":
+                depth += 1
+                continue
+            if brace == "}":
+                depth -= 1
+                continue
+            if depth:
+                # the name alternative consumed this block's opening brace
+                depth += 1
+                continue
+            open_brace = text.index("{", match.end() - 1)
+            body = text[open_brace : _block_end(text, open_brace)]
+            if _PARAM_TOKEN_RE.search(body):
+                found[match.group(2)] = (
+                    filepath,
+                    text.count(chr(10), 0, match.start()) + 1,
+                )
+            depth += 1
+    return found
 
 
 def _unreadable(filepath: str, mod_path: str, exc: Exception) -> str:
@@ -1413,10 +1483,68 @@ class Validator(BaseValidator):
             category="variable-input-after-call",
         )
 
+    def _validate_parameterised_triggers(self):
+        """A scripted trigger or effect must not take $PARAM$ arguments."""
+        self._log_section("Checking for parameterised scripted triggers and effects")
+
+        defined = _parameterised_trigger_defs(self.mod_path)
+        results = []
+
+        for name, (filepath, line) in sorted(defined.items()):
+            results.append(
+                (
+                    f"{name} takes $PARAM$ arguments, which the engine does not"
+                    " substitute - drive it from a temp variable instead",
+                    os.path.relpath(filepath, self.mod_path),
+                    line,
+                )
+            )
+
+        if defined:
+            patterns = {
+                name: re.compile(r"\b" + re.escape(name) + r"\s*=\s*\{")
+                for name in defined
+            }
+            for filepath in self._collect_files(
+                ["common/**/*.txt", "events/**/*.txt", "history/**/*.txt"]
+            ):
+                try:
+                    with open(
+                        filepath, "r", encoding="utf-8-sig", newline=""
+                    ) as handle:
+                        text = strip_comments(handle.read())
+                except (OSError, UnicodeDecodeError):
+                    continue
+                for name, pattern in patterns.items():
+                    def_path, def_line = defined[name]
+                    abs_def = os.path.abspath(def_path)
+                    abs_file = os.path.abspath(filepath)
+                    for match in pattern.finditer(text):
+                        line = text.count(chr(10), 0, match.start()) + 1
+                        if abs_def == abs_file and line == def_line:
+                            continue
+                        results.append(
+                            (
+                                f"calls {name}, which takes $PARAM$ arguments"
+                                " and therefore cannot resolve",
+                                os.path.relpath(filepath, self.mod_path),
+                                line,
+                            )
+                        )
+
+        self._report(
+            results,
+            "No scripted trigger or effect takes $PARAM$ arguments",
+            "Scripted triggers and effects cannot take parameters:",
+            severity=Severity.ERROR,
+            category="parameterised-scripted-trigger",
+        )
+
     def run_validations(self):
         self._build_contracts()
         self._build_tag_set()
         self._validate_callers()
+        self._validate_parameterised_triggers()
         # A scripted effect file is read as a contract source and as a caller.
         self._report(
             sorted(set(self._unreadable)),

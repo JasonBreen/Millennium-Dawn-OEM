@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Shared validation infrastructure: common classes, helpers, and the base validator."""
 
 import glob
@@ -17,8 +16,8 @@ from typing import Any, Callable, Dict, List, Optional, Set, Tuple, TypeVar, cas
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import disk_cache  # noqa: E402 — same-dir import after sys.path tweak above
+from shared_utils import DEFAULT_EXTRA_SKIP_PATTERNS as DEFAULT_EXTRA_SKIP_PATTERNS
 from shared_utils import (
-    DEFAULT_EXTRA_SKIP_PATTERNS,
     Colors,
     FileOpener,
     atomic_write_text,
@@ -593,6 +592,9 @@ class Issue:
     file: str = ""
     line: int = 0
 
+    def __post_init__(self):
+        self.file = self.file.replace("\\", "/")
+
     def to_dict(self) -> dict:
         return {
             "severity": self.severity,
@@ -947,7 +949,7 @@ class BaseValidator:
         ),
         re.compile(r"^(?P<file>[^,\n]+?\.\w+),\s*line\s*(?P<line>\d+),\s*(?P<msg>.+)$"),
         re.compile(
-            r"^(?P<prefix>[^\s].*?)\s*-\s*(?P<file>[^\n]+?\.\w+)\s*-\s*(?P<msg>.+)$"
+            r"^(?P<prefix>[^\s].*?)\s+-\s+(?P<file>[^\n]+?\.\w+)\s+-\s+(?P<msg>.+)$"
         ),
     )
 

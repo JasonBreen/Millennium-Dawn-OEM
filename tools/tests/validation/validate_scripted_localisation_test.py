@@ -119,6 +119,11 @@ def test_multi_scope_bracketed_invocation_tracks_member_name():
     }
 
 
+def test_dynamic_scoped_variable_is_not_a_scripted_loc_candidate():
+    assert V._scan_loc_tokens("[?FROM.current_vote_sway]", False) == set()
+    assert V._scan_loc_tokens("[?global.current_sc_vote_type]", False) == set()
+
+
 def test_unknown_lowercase_and_uppercase_bracket_calls_are_retained():
     assert _scan_loc_tokens("[status] [USA_STATUS]", False) == {
         "status",
@@ -398,6 +403,26 @@ def test_unused_check_skips_the_preemptive_party_slot_library(tmp_path):
     assert validator._issues == []
 
 
+def test_unused_check_skips_sparse_map_mode_consumers(tmp_path):
+    _write_sloc(
+        tmp_path,
+        "defs.txt",
+        "defined_text = {\n\tname = map_mode_ruling_party\n}\n"
+        "defined_text = {\n\tname = map_mode_coalition_none\n}\n",
+    )
+    validator = V.Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
+    validator.validate_unused_scripted_localisations(
+        [],
+        ["map_mode_ruling_party", "map_mode_coalition_none"],
+        {
+            "map_mode_ruling_party": "defs.txt",
+            "map_mode_coalition_none": "defs.txt",
+        },
+        [],
+    )
+    assert validator._issues == []
+
+
 def test_missing_check_ignores_a_reference_it_cannot_locate(tmp_path):
     validator = V.Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
     validator.validate_missing_scripted_localisations(
@@ -646,6 +671,16 @@ def test_getter_refs_report_member_and_line(tmp_path):
         ("GetName", 2),
         ("Getname", 4),
     ]
+
+
+def test_variable_formatters_are_not_scripted_localisation_getters(tmp_path):
+    path = write_under(
+        tmp_path,
+        "interface/variable.gui",
+        'text = "[?topbar_menu_v.GetTokenLocalizedKey]"\n'
+        'text = "[?global.token.GetTokenLocalizedKey] [ROOT.Getname]"\n',
+    )
+    assert V.process_file_for_getter_refs(str(path)) == [("Getname", 2)]
 
 
 def _getter_mod(tmp_path):

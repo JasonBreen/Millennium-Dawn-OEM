@@ -39,6 +39,7 @@ from linting.check_common_mistakes import (
 from shared_utils import (
     ALWAYS_NO_RE,
     COUNTRY_TAG_ASSIGNMENT_LINE_RE,
+    DEFAULT_EXTRA_SKIP_PATTERNS,
     IS_AI_NO_RE,
     ai_only_decision_categories,
     atomic_write_text,
@@ -69,7 +70,6 @@ from validate_events import (
     unneeded_treasury_reason,
 )
 from validator_common import (
-    DEFAULT_EXTRA_SKIP_PATTERNS,
     BaseValidator,
     Colors,
     FileOpener,

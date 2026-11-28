@@ -1,8 +1,8 @@
 """Tab icons and strip previews for add_international_system.py.
 
-Premade icons reuse existing mod art: ledger icons already in the tab style,
-including icons used elsewhere in the UI, and generic decision-category icons
-recoloured to match. Custom images need transparency around their artwork.
+Premade icons are existing mod art: the unused ledger icons, already in the tab
+style, and generic decision-category icons recoloured to match. Any other image,
+such as an organisation's logo, goes through the same recolouring.
 """
 
 import base64
@@ -86,16 +86,6 @@ def restyle(image):
     return out
 
 
-def centred(image):
-    """Place already-styled art on the tab icon canvas without recolouring it."""
-    if image.size[0] > ICON_SIZE[0] or image.size[1] > ICON_SIZE[1]:
-        image.thumbnail(ICON_SIZE, Image.Resampling.LANCZOS)
-    canvas = Image.new("RGBA", ICON_SIZE)
-    offset = ((ICON_SIZE[0] - image.size[0]) // 2, (ICON_SIZE[1] - image.size[1]) // 2)
-    canvas.paste(image, offset)
-    return canvas
-
-
 def tab_icon(repo, source):
     """Return the 28x27 tab icon for a premade name or an image path."""
     if source in PREMADE_ICONS:
@@ -104,17 +94,15 @@ def tab_icon(repo, source):
     else:
         path, styled = os.path.join(repo, source), False
     with Image.open(path) as image:
-        image = image.convert("RGBA")
-        if source not in PREMADE_ICONS:
-            alpha = image.getchannel("A")
-            if alpha.getextrema()[0] == 255:
-                raise ValueError(
-                    "custom icon has no transparency; use a PNG with a transparent background"
-                )
-            if alpha.point(lambda value: 255 if value > 16 else 0).getbbox() is None:
-                raise ValueError("custom icon has no visible pixels")
         if styled:
-            return centred(image)
+            out = Image.new("RGBA", ICON_SIZE)
+            out.paste(
+                image.convert("RGBA"),
+                tuple(
+                    (target - size) // 2 for target, size in zip(ICON_SIZE, image.size)
+                ),
+            )
+            return out
         return restyle(image)
 
 
@@ -152,13 +140,18 @@ def render_strip(repo, menu, gfx, frames, frame_width, new_key, new_icon):
         )
         if selected:
             icon = new_icon
-        elif sprite in textures and os.path.exists(
-            os.path.join(repo, textures[sprite])
-        ):
-            with Image.open(os.path.join(repo, textures[sprite])) as image:
-                icon = image.convert("RGBA")
         else:
-            continue
+            if sprite not in textures:
+                raise ValueError(
+                    f"no texture defined for existing tab sprite {sprite!r}"
+                )
+            path = os.path.join(repo, textures[sprite])
+            if not os.path.isfile(path):
+                raise ValueError(
+                    f"missing texture {textures[sprite]!r} for existing tab sprite {sprite!r}"
+                )
+            with Image.open(path) as image:
+                icon = image.convert("RGBA")
         strip.alpha_composite(icon, (STRIP_X + int(icon_x), 4 + int(icon_y)))
     return strip
 

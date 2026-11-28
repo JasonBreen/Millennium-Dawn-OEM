@@ -632,6 +632,44 @@ _SKIP_ALL = [
 ]
 
 
+def test_tech_add_inserts_log_into_on_research_complete_blocks(tmp_path):
+    source = write_text(
+        tmp_path / "common" / "technologies" / "techs.txt",
+        _padded(
+            "technologies = {\n"
+            "\tTEST_tech_multiline = {\n"
+            "\t\ton_research_complete = {\n"
+            "\t\t\tset_technology = { TEST_tech_2 = 1 }\n"
+            "\t\t}\n"
+            "\t}\n"
+            "\tTEST_tech_single_line = {\n"
+            "\t\ton_research_complete = { set_technology = { TEST_tech_3 = 1 } }\n"
+            "\t}\n"
+            "\tTEST_tech_empty = {\n"
+            "\t\ton_research_complete = {\n"
+            "\t\t}\n"
+            "\t}\n"
+            "}\n"
+        ),
+    )
+
+    assert logging_tool.tech_add(tmp_path) == 2
+    content = source.read_text(encoding="utf-8")
+    assert (
+        "\t\ton_research_complete = {\n"
+        '\t\t\tlog = "[GetDateText]: [Root.GetName]: add tech TEST_tech_multiline"\n'
+        "\t\t\tset_technology = { TEST_tech_2 = 1 }\n"
+        "\t\t}\n"
+    ) in content
+    assert (
+        "\t\ton_research_complete = {\n"
+        '\t\t\tlog = "[GetDateText]: [Root.GetName]: add tech TEST_tech_single_line"\n'
+        "\t\t\tset_technology = { TEST_tech_3 = 1 }\n"
+        "\t\t}\n"
+    ) in content
+    assert logging_tool.tech_add(tmp_path) == 0
+
+
 def test_main_runs_every_processor_against_an_empty_mod(tmp_path, monkeypatch, capsys):
     for relative in (
         "events",

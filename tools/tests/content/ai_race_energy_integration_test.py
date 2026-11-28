@@ -1,11 +1,13 @@
 import pytest
-from ai_race_state_model_test import ROOT, _named_block, _parse_race_script
 from ai_race_strategic_ai_test import StrategicRaceScript
+from shared.ai_race_test_support import ROOT, _named_block, _parse_race_script
 
 DIPLOMACY = (
     ROOT / "common/scripted_diplomatic_actions/00_scripted_diplomatic_actions.txt"
 )
+
 ENERGY_GUI = ROOT / "common/scripted_guis/01_energy_gui.txt"
+
 MICROCHIPS = ROOT / "common/scripted_effects/00_microchip_effects.txt"
 
 
@@ -374,4 +376,31 @@ def test_live_resource_sampling_adds_back_only_applied_race_costs(settlement):
             for resource in ("microchips", "composites", "oil")
         )
         == expected
+    )
+
+
+ENERGY_TRIGGERS = ROOT / "common/scripted_triggers/MD_ai_race_energy_triggers.txt"
+
+
+@pytest.mark.parametrize(
+    "mode,production,expected",
+    [("full", 0, False), ("full", 10, True), ("outcomes_only", 0, True)],
+)
+def test_insufficient_enrichment_can_use_the_existing_reactor_market(
+    mode, production, expected
+):
+    race, country = _recovering(mode)
+    country["vars"].update(
+        enrichment_facilities=1, total_nuclear_reactor_fuel_production=production
+    )
+    action = _parse_race_script(
+        _named_block(
+            DIPLOMACY.read_text(encoding="utf-8"), "purchase_reactor_grade_material"
+        )
+    )["purchase_reactor_grade_material"]
+    assert (
+        race.condition(
+            _modifier(_body(action, "ai_desire"), "has_enrichment_facilities"), 1
+        )
+        is expected
     )

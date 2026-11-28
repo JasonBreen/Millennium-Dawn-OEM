@@ -5,10 +5,10 @@ tokens inside the enclosing block. Tests use real fixtures so the
 finder/writer pipeline is exercised, not mocked.
 """
 
-import subprocess
 import sys
 from pathlib import Path
 
+import fix_log_ids
 from shared.suite import write_text as _write
 
 _CLI = Path(__file__).resolve().parents[2] / "linting" / "fix_log_ids.py"
@@ -22,13 +22,9 @@ def _shared_tree(tmp_path: Path) -> Path:
     return root
 
 
-def _run(root: Path, *args):
-    return subprocess.run(
-        [sys.executable, str(_CLI), *args],
-        capture_output=True,
-        text=True,
-        cwd=str(root),
-    )
+def _run(monkeypatch, *args):
+    monkeypatch.setattr(sys, "argv", ["fix_log_ids.py", "--workers", "1", *args])
+    return fix_log_ids.main()
 
 
 def test_focus_finder_dispatches_to_focus_and_decision():
@@ -320,15 +316,18 @@ def test_apply_read_failure_returns_zero(tmp_path, monkeypatch):
     assert count == 0
 
 
-def test_cli_dry_run_reports_completion(tmp_path):
+def test_cli_dry_run_reports_completion(tmp_path, monkeypatch, capsys):
     root = _shared_tree(tmp_path)
     focus = root / "common/national_focus/cli.txt"
-    _write(focus, "focus_tree = { id = TST_cli }\n")
+    original = (
+        "focus_tree = {\n\tfocus = {\n\t\tid = TST_cli\n"
+        '\t\tlog = "[GetDateText]: [Root.GetName]: Focus TST_wrong"\n\t}\n}\n'
+    )
+    _write(focus, original)
 
-    result = _run(root, "--dry-run", "--workers", "1", "--files", str(focus))
-    assert result.returncode == 0
-    assert "Fix Log IDs" in result.stdout
-    assert "Processed 1 files" in result.stdout
+    assert _run(monkeypatch, "--dry-run", "--files", str(focus)) == 0
+    assert "Would fix 1 log id(s) in 1 file(s)" in capsys.readouterr().out
+    assert focus.read_text(encoding="utf-8") == original
 
 
 def test_apply_returns_zero_for_unknown_path(tmp_path):
@@ -337,35 +336,37 @@ def test_apply_returns_zero_for_unknown_path(tmp_path):
 
     other = tmp_path / "common/ideas/zzz.txt"
     other.parent.mkdir(parents=True, exist_ok=True)
-    other.write_text("ideas = { country = { TST_x = { } } }", encoding="utf-8")
+    _write(other, "ideas = { country = { TST_x = { } } }")
     path, count = fix_file(str(other))
     assert path == str(other)
     assert count == 0
 
 
-def test_cli_writes_fix_across_the_mod_root(tmp_path, monkeypatch):
-    # The sweep derives its root from the script path, so a script path inside
-    # a temporary tree keeps the write out of the real repository.
-    import fix_log_ids
-
-    root = _shared_tree(tmp_path)
-    target = root / "common/national_focus/focus.txt"
-    _write(
-        target,
-        (
-            "focus_tree = {\n"
-            "    id = TST_log_id_fix\n"
-            "    focus = {\n"
-            "        id = TST_log_id_fix\n"
-            '        log = "[GetDateText]: [Root.GetName]: Focus TST_other_id"\n'
-            "    }\n"
-            "}\n"
-        ),
+def test_cli_writes_only_the_requested_fixture(tmp_path, monkeypatch, capsys):
+    target = _shared_tree(tmp_path) / "common/national_focus/fixture.txt"
+    original_content = (
+        "focus_tree = {\n"
+        "    id = TST_log_id_fix\n"
+        "    focus = {\n"
+        "        id = TST_log_id_fix\n"
+        '        log = "[GetDateText]: [Root.GetName]: Focus TST_other_id"\n'
+        "    }\n"
+        "}\n"
     )
-    script = root / "tools" / "linting" / "fix_log_ids.py"
-    monkeypatch.setattr(sys, "argv", [str(script), "--workers", "1"])
-
-    assert fix_log_ids.main() == 0
+    _write(target, original_content)
+    untouched = target.with_name("unselected.txt")
+    _write(untouched, original_content)
+    assert _run(monkeypatch, "--files", str(target)) == 0
     body = target.read_text(encoding="utf-8")
     assert "TST_other_id" not in body
     assert 'Focus TST_log_id_fix"' in body
+    assert untouched.read_text(encoding="utf-8") == original_content
+    assert "Fixed 1 log id(s) in 1 file(s)" in capsys.readouterr().out
+
+
+def test_cli_skips_files_outside_log_id_scope(tmp_path, monkeypatch, capsys):
+    target = tmp_path / "common/units/unrelated.txt"
+    _write(target, "units = {}\n")
+    assert _run(monkeypatch, "--files", str(target)) == 0
+    assert "No focus/decision/event/idea files to process" in capsys.readouterr().out
+    assert target.read_text(encoding="utf-8") == "units = {}\n"

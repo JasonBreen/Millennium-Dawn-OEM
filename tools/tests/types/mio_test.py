@@ -5,8 +5,304 @@ import pytest
 # pyradox ships in the optional analysis group; only the Linux CI leg installs it.
 pytest.importorskip("pyradox")
 
-from tools.types.equipment import Equipment, LandEquipmentStats
-from tools.types.mio import MIO, EquipmentGroup
+from shared.suite import write_text
+
+from tools.types.equipment import (
+    AirEquipmentStats,
+    Equipment,
+    EquipmentStats,
+    LandEquipmentStats,
+    NavalEquipmentStats,
+)
+from tools.types.mio import MIO, EquipmentGroup, Trait
+
+
+@pytest.fixture
+def infantry():
+    return Equipment(
+        tag="infantry",
+        is_archetype=True,
+        archetype=None,
+        types=["infantry"],
+        is_buildable=False,
+        stats=LandEquipmentStats(),
+    )
+
+
+@pytest.mark.parametrize(
+    "stat,stats_class,value",
+    [
+        ("thrust", AirEquipmentStats, 0.05),
+        ("weight", AirEquipmentStats, -0.1),
+        ("night_penalty", AirEquipmentStats, -0.15),
+        ("default_morale", LandEquipmentStats, 0.05),
+        ("naval_torpedo_hit_chance_factor", NavalEquipmentStats, 0.15),
+        ("naval_torpedo_enemy_critical_chance_factor", NavalEquipmentStats, -0.1),
+    ],
+)
+def test_supported_equipment_bonuses_reach_totals_and_scores(
+    tmp_path, stat, stats_class, value
+):
+    equipment = Equipment("test", True, None, [], False, stats_class())
+    write_text(
+        tmp_path / "mio.txt",
+        f"""
+        test_org = {{
+            equipment_type = {{ test }}
+            trait = {{ token = bonus equipment_bonus = {{ {stat} = {value} }} }}
+        }}
+    """,
+    )
+    mio = MIO.from_directory(tmp_path, {}, False, equipment_index={"test": equipment})[
+        "test_org"
+    ]
+    report = mio.sum_bonuses_for(equipment)
+    assert getattr(report.boost, stat) == value
+    assert report.n_traits == 1
+    assert report.score == pytest.approx(abs(value))
+
+
+def test_mixed_scope_retains_all_supported_bonus_fields(tmp_path, infantry):
+    aircraft = Equipment("aircraft", True, None, [], False, AirEquipmentStats())
+    write_text(
+        tmp_path / "mixed.txt",
+        """
+        mixed_org = {
+            equipment_type = { infantry aircraft }
+            trait = { token = boost equipment_bonus = { soft_attack = 0.1 thrust = 0.2 } }
+        }
+    """,
+    )
+    mio = MIO.from_directory(
+        tmp_path,
+        {},
+        False,
+        equipment_index={"infantry": infantry, "aircraft": aircraft},
+    )["mixed_org"]
+    assert mio.traits[0].bonuses.soft_attack == 0.1
+    assert mio.traits[0].bonuses.thrust == 0.2
+    assert mio.sum_bonuses_for(infantry).boost.soft_attack == 0.1
+    assert mio.sum_bonuses_for(aircraft).boost.thrust == 0.2
+
+
+def test_unknown_equipment_bonus_reports_an_error_instead_of_disappearing(
+    tmp_path, infantry
+):
+    write_text(
+        tmp_path / "invalid.txt",
+        """
+        invalid = {
+            equipment_type = { infantry }
+            trait = { token = boost equipment_bonus = { invented_stat = 0.1 } }
+        }
+    """,
+    )
+    with pytest.raises(
+        ValueError, match="Unsupported MIO equipment bonuses.*invented_stat"
+    ):
+        MIO.from_directory(tmp_path, {}, False, equipment_index={"infantry": infantry})
+
+
+@pytest.mark.parametrize("empty_only", [False, True])
+def test_empty_equipment_bonuses_do_not_count_as_contributions(infantry, empty_only):
+    traits = [Trait("production", "production", {"infantry"}, EquipmentStats())]
+    if not empty_only:
+        traits.append(
+            Trait(
+                "equipment",
+                "equipment",
+                {"infantry"},
+                LandEquipmentStats(reliability=0.05),
+            )
+        )
+    mio = MIO("test", {"TST"}, {"infantry"}, set(), traits=traits)
+    report = mio.sum_bonuses_for(infantry)
+    assert report.n_traits == (0 if empty_only else 1)
+    assert report.is_empty() == empty_only
+
+
+@pytest.mark.parametrize("predicate", ["is_usa_or_breakaway", "is_benelux_country"])
+def test_scripted_country_scope_remains_visible_and_is_not_merged_away(
+    tmp_path, infantry, predicate
+):
+    write_text(
+        tmp_path / "scoped.txt",
+        f"""
+        generic = {{
+            equipment_type = {{ infantry }}
+            initial_trait = {{ equipment_bonus = {{ reliability = 0.05 }} }}
+        }}
+        scoped = {{ include = generic allowed = {{ {predicate} = yes }} }}
+    """,
+    )
+    mios = MIO.from_directory(
+        tmp_path, {}, True, equipment_index={"infantry": infantry}
+    )
+    assert set(mios) == {"generic", "scoped"}
+    assert predicate in mios["scoped"].countries_display()
+    assert predicate in mios["scoped"].sum_bonuses_for(infantry).to_pretty_display()
+
+
+def test_initial_bonus_is_inherited_and_included_in_totals(tmp_path, infantry):
+    write_text(
+        tmp_path / "mios.txt",
+        """
+        base = {
+            equipment_type = { infantry }
+            initial_trait = {
+                equipment_bonus = { reliability = 0.05 build_cost_ic = -0.1 }
+            }
+            trait = {
+                token = common
+                equipment_bonus = { reliability = 0.03 }
+            }
+        }
+        child = { include = base allowed = { original_tag = TST } }
+        """,
+    )
+    mios = MIO.from_directory(
+        tmp_path, {}, False, equipment_index={infantry.tag: infantry}
+    )
+
+    report = mios["child"].sum_bonuses_for(infantry)
+
+    assert report.n_traits == 2
+    assert report.boost.reliability == pytest.approx(0.08)
+    assert report.boost.build_cost_ic == -0.1
+    assert report.averaged_boost.reliability == pytest.approx(0.04)
+    assert report.averaged_boost.build_cost_ic == -0.1
+    assert report.score == pytest.approx(0.18)
+
+
+def test_initial_only_organization_is_not_empty(tmp_path, infantry):
+    write_text(
+        tmp_path / "mios.txt",
+        """
+        initial_only = {
+            equipment_type = { infantry }
+            initial_trait = { equipment_bonus = { reliability = 0.05 } }
+        }
+        """,
+    )
+    mio = MIO.from_directory(
+        tmp_path, {}, False, equipment_index={"infantry": infantry}
+    )["initial_only"]
+
+    assert not mio.sum_bonuses_for(infantry).is_empty()
+
+
+def test_traits_without_equipment_bonuses_do_not_count(tmp_path, infantry):
+    write_text(
+        tmp_path / "mios.txt",
+        """
+        logistics_only = {
+            equipment_type = { infantry }
+            trait = {
+                token = logistics
+                production_bonus = { production_capacity_factor = 0.05 }
+            }
+        }
+        """,
+    )
+    mio = MIO.from_directory(
+        tmp_path, {}, False, equipment_index={"infantry": infantry}
+    )["logistics_only"]
+
+    report = mio.sum_bonuses_for(infantry)
+
+    assert report.n_traits == 0
+    assert report.is_empty()
+
+
+@pytest.mark.parametrize(
+    "customization",
+    [
+        "delete_included_values = { equipment_type } equipment_type = { other }",
+        "override_trait = { token = common equipment_bonus = { reliability = 0.2 } }",
+        "initial_trait = { equipment_bonus = { reliability = 0.2 } }",
+        "available = { has_country_flag = special_permission }",
+        "research_categories = { special_research }",
+        "override_trait = { token = common mutually_exclusive = { alternative } }",
+    ],
+)
+def test_merge_generics_retains_customized_children(tmp_path, infantry, customization):
+    write_text(
+        tmp_path / "mios.txt",
+        """
+        base = {
+            equipment_type = { infantry }
+            initial_trait = { equipment_bonus = { reliability = 0.05 } }
+            trait = { token = common equipment_bonus = { reliability = 0.1 } }
+        }
+        renamed = { include = base allowed = { original_tag = TST } }
+        customized = {
+            include = base
+            allowed = { original_tag = POL }
+        """ + customization + "\n}",
+    )
+
+    mios = MIO.from_directory(
+        tmp_path, {}, merge_generics=True, equipment_index={"infantry": infantry}
+    )
+
+    assert set(mios) == {"base", "customized"}
+    assert mios["base"].countries == {"TST"}
+    assert mios["customized"].countries == {"POL"}
+
+
+def test_exclusive_branches_and_descendants_are_reported_separately(tmp_path, infantry):
+    write_text(
+        tmp_path / "mios.txt",
+        """
+        choices = {
+            equipment_type = { infantry }
+            trait = { token = common equipment_bonus = { reliability = 0.05 } }
+            trait = {
+                token = left
+                parent = { common }
+                mutually_exclusive = { right }
+                equipment_bonus = { soft_attack = 0.1 }
+            }
+            trait = { token = right equipment_bonus = { soft_attack = 0.2 } }
+            trait = {
+                token = left_child
+                all_parents = { left }
+                equipment_bonus = { soft_attack = 0.3 }
+            }
+            trait = {
+                token = either_child
+                any_parent = { left_child right }
+                equipment_bonus = { defense = 0.4 }
+            }
+        }
+        """,
+    )
+    mio = MIO.from_directory(
+        tmp_path, {}, False, equipment_index={"infantry": infantry}
+    )["choices"]
+
+    report = mio.sum_bonuses_for(infantry)
+
+    assert report.n_traits == 1
+    assert report.boost.reliability == 0.05
+    assert report.boost.soft_attack is None
+    assert report.boost.defense is None
+    assert report.score == 0.05
+    assert {trait.token for trait in report.alternatives} == {
+        "left",
+        "right",
+        "left_child",
+        "either_child",
+    }
+    display = report.to_pretty_display()
+    assert "Choice-dependent bonuses (excluded from totals)" in display
+    assert "excludes: right" in display
+    assert "requires all: left" in display
+    assert "requires any: left_child, right" in display
+    assert "soft_attack: +0.20" in display
+
+    mio.traits = [trait for trait in mio.traits if trait.token != "common"]
+    assert not mio.sum_bonuses_for(infantry).is_empty()
 
 
 def test_GivenMioDefinition_WhenParsed_ThenEquipmentTypesAndTraitScopesExpand(tmp_path):

@@ -12,9 +12,8 @@ from typing import Dict, FrozenSet, List, Optional, Set, Tuple
 
 import disk_cache
 from shared_utils import COUNTRY_TAG_ASSIGNMENT_LINE_RE as _COUNTRY_TAG_RE
-from shared_utils import validation_config
+from shared_utils import DEFAULT_EXTRA_SKIP_PATTERNS, validation_config
 from validator_common import (
-    DEFAULT_EXTRA_SKIP_PATTERNS,
     BaseValidator,
     Colors,
     FileOpener,

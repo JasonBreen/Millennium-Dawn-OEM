@@ -1642,7 +1642,10 @@ def test_stop_process_warns_when_the_group_survives_escalation(monkeypatch, caps
 
     pw.stop_process(proc, own_group=True)
 
-    assert [sig for sig in signals if sig] == [signal.SIGTERM, signal.SIGKILL]
+    assert [sig for sig in signals if sig] == [
+        signal.SIGTERM,
+        signal.Signals["SIGKILL"],
+    ]
     assert "WARNING: Child process 4242 is still running." in capsys.readouterr().out
 
 

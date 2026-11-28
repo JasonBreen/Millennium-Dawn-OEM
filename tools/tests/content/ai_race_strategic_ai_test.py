@@ -2,7 +2,7 @@ import copy
 import re
 
 import pytest
-from ai_race_state_model_test import (
+from shared.ai_race_test_support import (
     ROOT,
     RaceScript,
     _extract_block,
@@ -12,9 +12,13 @@ from ai_race_state_model_test import (
 )
 
 AI_STRATEGIES = ROOT / "common/ai_strategy/MD_ai_race_ai.txt"
+
 ECONOMIC_EFFECTS = ROOT / "common/scripted_effects/00_economic_system_utilities.txt"
+
 ECONOMIC_TRIGGERS = ROOT / "common/scripted_triggers/00_economic_triggers.txt"
+
 INVESTMENT_EFFECTS = ROOT / "common/scripted_effects/99_investment_scripted_effects.txt"
+
 INVESTMENT_EVENTS = ROOT / "events/investments_events.txt"
 
 
@@ -184,9 +188,12 @@ class InvestmentOfferScript(StrategicRaceScript):
         investment_effects = _parse_race_script(
             INVESTMENT_EFFECTS.read_text(encoding="utf-8")
         )
-        self.effects["accept_pending_investment_offer"] = investment_effects[
-            "accept_pending_investment_offer"
-        ]
+        for name in (
+            "accept_pending_investment_offer",
+            "commit_pending_investment_offer",
+            "clear_pending_investment_snapshot",
+        ):
+            self.effects[name] = investment_effects[name]
         self.effects["start_project_two"] = None
         self.effects["change_influence_percentage"] = None
         self.event_root = None
@@ -197,6 +204,14 @@ class InvestmentOfferScript(StrategicRaceScript):
     def value(self, name, identifier):
         if name == "PREV.id":
             return self.scope_stack[-1]
+        if name == "FROM.id":
+            return self.event_from
+        if name == "ROOT.id":
+            return self.event_root
+        if isinstance(name, str) and name.startswith("FROM."):
+            return super().value(name.removeprefix("FROM."), self.event_from)
+        if isinstance(name, str) and name.startswith("ROOT."):
+            return super().value(name.removeprefix("ROOT."), self.event_root)
         return super().value(name, identifier)
 
     def execute(self, statements, identifier):
@@ -221,10 +236,22 @@ class InvestmentOfferScript(StrategicRaceScript):
             cost = self.countries[identifier]["vars"]["project_monetary_cost_effect"]
             self.countries[identifier]["vars"]["treasury"] += cost
             self.started_projects.append((identifier, -cost))
+            self.temps["investment_project_started"] = 1
         elif name == "change_influence_percentage":
-            self.influence_changes.append((identifier, self.scope_stack[-1]))
+            self.influence_changes.append((identifier, self.temps["tag_index"]))
         else:
             super().run(name, identifier)
+
+    def condition(self, statements, identifier):
+        results = []
+        for statement in statements:
+            key, _, operand = statement
+            if key == "has_event_target":
+                assert operand == "investment_ai_offer_investor"
+                results.append(False)  # This fixture models an untracked saved offer.
+            else:
+                results.append(super().condition([statement], identifier))
+        return all(results)
 
     def accept_offer(self, investor, recipient):
         self.event_root = recipient
@@ -394,21 +421,7 @@ def test_discovery_counts_only_controlled_undamaged_civilians_and_keeps_paid_cou
     assert race.globals["ai_race_ai_countries"] == [1, 2]
 
 
-@pytest.mark.parametrize(
-    "stage,year,progress,target,earliest",
-    [
-        (0, 2013, 0, 1, 2016),
-        (1, 2016, 0, 2, 2019),
-        (1, 2020, 0, 2, 2023),
-        (2, 2019, 0, 2, 2024),
-        (2, 2021, 23, 2, None),
-        (2, 2021, 24, 3, 2024),
-        (3, 2024, 0, 4, 2025),
-    ],
-)
-def test_target_uses_remaining_paid_work_and_exact_36_month_lookahead(
-    stage, year, progress, target, earliest
-):
+def _assert_target_lookahead(stage, year, progress, target, earliest):
     race, country = _planner(stage=stage, year=year)
     country["vars"]["ai_race_stage_months"] = progress
     _capacity(race, country, max(stage, 1))
@@ -422,10 +435,31 @@ def test_target_uses_remaining_paid_work_and_exact_36_month_lookahead(
         assert variables["ai_race_ai_earliest_entry_month"] == 2024 * 12 + 2
     assert variables.get("ai_race_stage", 0) == stage
     assert variables["ai_race_stage_months"] == progress
+    return variables
 
 
-@pytest.mark.parametrize("criterion", range(6))
-def test_paid_capacity_damage_selects_recovery_before_expansion(criterion):
+TARGET_LOOKAHEAD_CASES = [
+    (0, 2013, 0, 1, 2016),
+    (1, 2016, 0, 2, 2019),
+    (1, 2020, 0, 2, 2023),
+    (2, 2019, 0, 2, 2024),
+    (2, 2021, 23, 2, None),
+    (2, 2021, 24, 3, 2024),
+    (3, 2024, 0, 4, 2025),
+]
+
+
+@pytest.mark.parametrize(
+    "stage,year,progress,target,earliest",
+    TARGET_LOOKAHEAD_CASES,
+)
+def test_target_uses_remaining_paid_work_and_exact_36_month_lookahead(
+    stage, year, progress, target, earliest
+):
+    _assert_target_lookahead(stage, year, progress, target, earliest)
+
+
+def _assert_paid_damage_recovery(criterion):
     race, country = _planner(stage=1, year=2019)
     ratios = [1] * 6
     ratios[criterion] = 0.9
@@ -434,6 +468,12 @@ def test_paid_capacity_damage_selects_recovery_before_expansion(criterion):
     assert country["vars"]["ai_race_ai_target_stage"] == 1
     assert country["vars"]["ai_race_ai_recovery"] == 1
     assert country["vars"]["ai_race_ai_readiness"] == pytest.approx(0.9)
+    return country["vars"]
+
+
+@pytest.mark.parametrize("criterion", range(6))
+def test_paid_capacity_damage_selects_recovery_before_expansion(criterion):
+    _assert_paid_damage_recovery(criterion)
 
 
 @pytest.mark.parametrize("criterion", ["power", "microchips", "composites"])
@@ -535,16 +575,21 @@ def _indebted_planner(treasury):
     return race, variables
 
 
-@pytest.mark.parametrize(
-    "treasury,paid", [(153, 0), (154, 0), (158.999, 0), (159, 5), (180, 26)]
-)
-def test_real_debt_repayment_preserves_race_floor_and_reduces_only_excess(
-    treasury, paid
-):
+def _assert_debt_repayment_preserves_floor(treasury, paid):
     race, variables = _indebted_planner(treasury)
     race.run("ai_repay_debt", 1)
     assert variables["treasury"] == pytest.approx(treasury - paid)
     assert variables["debt"] == pytest.approx(400 - paid)
+
+
+DEBT_REPAYMENT_CASES = [(153, 0), (154, 0), (158.999, 0), (159, 5), (180, 26)]
+
+
+@pytest.mark.parametrize("treasury,paid", DEBT_REPAYMENT_CASES)
+def test_real_debt_repayment_preserves_race_floor_and_reduces_only_excess(
+    treasury, paid
+):
+    _assert_debt_repayment_preserves_floor(treasury, paid)
 
 
 @pytest.mark.parametrize(
@@ -608,41 +653,37 @@ def test_outgoing_investment_spendable_treasury_preserves_the_live_race_reserve(
 def test_investment_offer_and_acceptance_use_the_calculated_and_saved_project_costs():
     events = INVESTMENT_EVENTS.read_text(encoding="utf-8")
     ai_offer = events[events.index("# AI Investment Initialization") :]
-    assert ai_offer.index("project_monetary_cost_calculation = yes") < ai_offer.rindex(
-        "calculate_investment_spendable_treasury = yes"
-    )
     scoring = ai_offer.index("AI_country_selection_calculation = yes")
     assert ai_offer.index("calculate_investment_spendable_treasury = yes") < scoring
     assert (
         ai_offer.index("check_variable = { investment_spendable_treasury > 5 }")
         < scoring
     )
+    effects = INVESTMENT_EFFECTS.read_text(encoding="utf-8")
+    proposal = _named_block(effects, "investment_ai_propose_project")
     assert (
-        "check_variable = { var = investment_spendable_treasury "
-        "value = project_monetary_cost^-1 compare = greater_than_or_equals }"
-        in ai_offer
+        proposal.index("project_monetary_cost_calculation = yes")
+        < proposal.index(
+            "investment_ai_spendable_cash value = project_monetary_cost^-1"
+        )
+        < proposal.index("investment_ai_record_offer = yes")
     )
-
-    acceptance = _named_block(
-        INVESTMENT_EFFECTS.read_text(encoding="utf-8"),
-        "accept_pending_investment_offer",
+    acceptance = _named_block(effects, "accept_pending_investment_offer")
+    assert "project_monetary_cost^-1 = investment_ai_offer_cost" in acceptance
+    assert "project_monetary_cost^-1 = PREV.pending_offer_total_cost" in acceptance
+    assert acceptance.count("commit_pending_investment_offer = yes") == 2
+    commit = _named_block(effects, "commit_pending_investment_offer")
+    assert (
+        commit.index("investment_project_started = 0")
+        < commit.index("calculate_investment_spendable_treasury = yes")
+        < commit.index("investment_offer_cost = project_monetary_cost^-1")
     )
     assert (
-        "set_temp_variable = { investment_offer_cost = PREV.pending_offer_total_cost }"
-        in acceptance
+        commit.index("investment_spendable_treasury value = investment_offer_cost")
+        < commit.index("start_project_two = yes")
+        < commit.index("check_variable = { investment_project_started = 1 }")
     )
-    assert (
-        "check_variable = { var = investment_spendable_treasury "
-        "value = investment_offer_cost compare = greater_than_or_equals }" in acceptance
-    )
-    assert acceptance.index("investment_offer_cost") < acceptance.index(
-        "set_variable = { project_monetary_cost^-1 = PREV.pending_offer_total_cost }"
-    )
-    assert acceptance.index(
-        "set_variable = { project_monetary_cost^-1 = PREV.pending_offer_total_cost }"
-    ) < acceptance.index("start_project_two = yes")
-    assert "investment_offer_accepted" not in acceptance
-    assert acceptance.index("start_project_two = yes") < acceptance.index("ROOT = {")
+    assert "country_event = investments_event.13" in commit
 
 
 @pytest.mark.parametrize(
@@ -722,24 +763,37 @@ def test_investments_release_stale_reserves_under_the_live_expansion_brake(reaso
 
 @pytest.mark.parametrize("spendable,blacklisted", [(9.999, False), (10, True)])
 def test_investor_funding_failure_does_not_blacklist_the_target(spendable, blacklisted):
-    source = INVESTMENT_EVENTS.read_text(encoding="utf-8")
-    start = source.index(
-        "else_if = {\n\t\t\t\t\tlimit = { check_variable = { "
-        "var = investment_spendable_treasury"
+    proposal = _parse_race_script(INVESTMENT_EFFECTS.read_text(encoding="utf-8"))[
+        "investment_ai_propose_project"
+    ][0][2]
+    funding = next(
+        body
+        for key, _, body in proposal
+        if key == "if"
+        and any(
+            field == "limit" and "investment_ai_spendable_cash" in str(value)
+            for field, _, value in body
+        )
     )
-    branches = _named_block(source[start:], "else_if")
-    funding_failure = _named_block(source[start:], "else")
+    funding_limit = next(value for key, _, value in funding if key == "limit")
+    failed_target = next(value for key, _, value in funding if key == "else")
     race, _country = _planner()
     target = race.country(2)
-    race.temps.update(investment_spendable_treasury=spendable, AI_best_country=2)
+    race.temps.update(investment_ai_spendable_cash=spendable, AI_best_country=2)
     race.countries[1]["vars"]["project_monetary_cost^-1"] = 10
-    race.execute(
-        _parse_race_script(
-            "probe = { if = { limit = { always = no } } "
-            f"{branches} {funding_failure} }}"
-        )["probe"],
-        1,
-    )
+    # Keep the real funding gate and failure effects; model an unavailable slot.
+    probe = [
+        (
+            "if",
+            "=",
+            [
+                ("limit", "=", funding_limit),
+                ("if", "=", [("limit", "=", [("always", "=", "no")])]),
+                ("else", "=", failed_target),
+            ],
+        )
+    ]
+    race.execute(probe, 1)
     assert ("recently_failed_to_invest" in target["flags"]) is blacklisted
 
 
@@ -923,23 +977,11 @@ def test_balanced_wartime_policy_repairs_paid_supply_but_does_not_expand_civs():
     assert race.condition(race.triggers["ai_race_ai_recovery_permitted"], 1)
 
 
-@pytest.mark.parametrize(
-    "known,year,target,expected",
-    [
-        (0, 2013, 1, 1),
-        (3, 2013, 1, 4),
-        (6, 2013, 1, 0),
-        (6, 2014, 1, 7),
-        (7, 2020, 2, 0),
-        (7, 2018, 3, 0),
-        (7, 2019, 3, 8),
-    ],
-)
-def test_ai_research_selects_first_missing_required_tech_with_one_year_date_limit(
-    known, year, target, expected
-):
+def _assert_required_research_date_limit(known, year, target, expected):
     race, country = _planner(year=year)
-    country["vars"]["ai_race_ai_target_stage"] = target
+    country["vars"].update(
+        ai_race_ai_target_stage=target, ai_race_ai_planning_purchase=1
+    )
     country["techs"] = {
         f"artificial_intelligence_{level}" for level in range(1, known + 1)
     }
@@ -952,13 +994,38 @@ def test_ai_research_selects_first_missing_required_tech_with_one_year_date_limi
     assert country["techs"] == before
 
 
-def test_research_does_not_skip_a_blocked_prerequisite_to_a_later_available_tech():
+RESEARCH_DATE_CASES = [
+    (0, 2013, 1, 1),
+    (3, 2013, 1, 4),
+    (6, 2013, 1, 0),
+    (6, 2014, 1, 7),
+    (7, 2020, 2, 0),
+    (7, 2018, 3, 0),
+    (7, 2019, 3, 8),
+]
+
+
+@pytest.mark.parametrize(
+    "known,year,target,expected",
+    RESEARCH_DATE_CASES,
+)
+def test_ai_research_selects_first_missing_required_tech_with_one_year_date_limit(
+    known, year, target, expected
+):
+    _assert_required_research_date_limit(known, year, target, expected)
+
+
+def _assert_research_respects_blocked_prerequisite():
     race, country = _planner(year=2020)
-    country["vars"]["ai_race_ai_target_stage"] = 3
+    country["vars"].update(ai_race_ai_target_stage=3, ai_race_ai_planning_purchase=1)
     country["techs"].clear()
     country["researchable"] = {"artificial_intelligence_2", "artificial_intelligence_8"}
     race.run("ai_race_ai_choose_research", 1)
     assert country["vars"]["ai_race_ai_research_target"] == 0
+
+
+def test_research_does_not_skip_a_blocked_prerequisite_to_a_later_available_tech():
+    _assert_research_respects_blocked_prerequisite()
 
 
 @pytest.mark.parametrize("year,expected", [(2013, 0), (2014, 106)])
@@ -971,10 +1038,8 @@ def test_tokenized_support_research_respects_the_first_missing_year(year, expect
     assert country["vars"]["ai_race_ai_support_tech"] == expected
 
 
-def test_runtime_research_tokens_are_synchronized():
-    research_tokens = set(
-        re.findall(r"token:([A-Za-z0-9_]+)", _race_text("common/scripted_effects"))
-    )
+def _assert_research_tokens_registered(effects):
+    research_tokens = set(re.findall(r"token:([A-Za-z0-9_]+)", effects))
     registrations = set()
     for path in (ROOT / "common/synchronized_dynamic_tokens").glob("*.txt"):
         registrations.update(
@@ -985,14 +1050,22 @@ def test_runtime_research_tokens_are_synchronized():
     assert research_tokens <= registrations
 
 
-def test_support_research_tracks_the_largest_capacity_gap_without_granting_technology():
+def test_runtime_research_tokens_are_synchronized():
+    _assert_research_tokens_registered(_race_text("common/scripted_effects"))
+
+
+def _assert_support_research_tracks_capacity_gap():
     race, country = _planner()
     _capacity(race, country, 1, [0.75, 1, 1, 0.5, 1, 1])
     country["researchable"] = {"basic_computing", "construction1"}
     race.run("ai_race_ai_update_plan", 1)
-    assert race.temps["ai_race_ai_support_need"] == 4
+    assert country["vars"]["ai_race_ai_support_need"] == 4
     assert country["vars"]["ai_race_ai_support_tech"] == 201
     assert "basic_computing" not in country["techs"]
+
+
+def test_support_research_tracks_the_largest_capacity_gap_without_granting_technology():
+    _assert_support_research_tracks_capacity_gap()
 
 
 @pytest.mark.parametrize("stage", range(1, 5))
@@ -1162,7 +1235,7 @@ def test_terminal_country_only_keeps_capacity_recovery_preferences():
     assert country["vars"]["ai_race_ai_savings_target"] == 0
 
 
-def test_owner_order_revalues_savings_after_billing_and_before_discretionary_debt():
+def _assert_savings_owner_order():
     on_actions = (ROOT / "common/on_actions/MD_on_actions.txt").read_text(
         encoding="utf-8"
     )
@@ -1176,7 +1249,7 @@ def test_owner_order_revalues_savings_after_billing_and_before_discretionary_deb
         < on_actions.index("automated_debt_taker = yes")
     )
     effects = _parse_race_script(
-        (ROOT / "common/scripted_effects/00_ai_race_effects.txt").read_text(
+        (ROOT / "common/scripted_effects/03_ai_race_progression_effects.txt").read_text(
             encoding="utf-8"
         )
     )
@@ -1189,11 +1262,14 @@ def test_owner_order_revalues_savings_after_billing_and_before_discretionary_deb
     )
 
 
-def test_planner_economy_guard_matches_the_native_owner_without_a_positive_enable_flag():
+def test_owner_order_revalues_savings_after_billing_and_before_discretionary_debt():
+    _assert_savings_owner_order()
+
+
+def _assert_planner_economy_guard(triggers, effects):
     owner = (ROOT / "common/on_actions/MD_on_actions.txt").read_text(encoding="utf-8")
-    triggers = _race_text("common/scripted_triggers")
     assert "NOT = { has_country_flag = disabled_economic_system }" in owner
-    assert "enabled_economy" not in triggers + _race_text("common/scripted_effects")
+    assert "enabled_economy" not in triggers + effects
     race, country = _planner()
     assert "disabled_economic_system" not in country["flags"]
     assert race.condition(race.triggers["ai_race_ai_expansion_permitted"], 1)
@@ -1203,6 +1279,12 @@ def test_planner_economy_guard_matches_the_native_owner_without_a_positive_enabl
     country["vars"]["ai_race_ai_savings_target"] = 154
     race.run("ai_race_ai_refresh_savings", 1)
     assert country["vars"]["ai_race_ai_savings_target"] == 0
+
+
+def test_planner_economy_guard_matches_the_native_owner_without_a_positive_enable_flag():
+    _assert_planner_economy_guard(
+        _race_text("common/scripted_triggers"), _race_text("common/scripted_effects")
+    )
 
 
 def test_actual_monthly_dispatch_prepares_from_2013_without_starting_the_public_race():
@@ -1342,6 +1424,18 @@ def test_refinery_strategy_uses_prepare_or_recovery_weight_and_aborts_for_humans
     assert not any(race.condition(entry["enable"], 1) for entry in refinery)
 
 
+def _assert_strategies_require_active_plan(enables, plan):
+    race, country = _planner(year=2019)
+    _capacity(race, country, 1, [1, 0.5, 1, 1, 1, 1])
+    race.run("ai_race_ai_update_plan", 1)
+    assert any(race.condition(enable, 1) for enable in enables.values())
+    if plan == "missing":
+        del country["vars"]["ai_race_ai_target_stage"]
+    else:
+        country["vars"]["ai_race_ai_target_stage"] = 0
+    assert not any(race.condition(enable, 1) for enable in enables.values())
+
+
 @pytest.mark.parametrize("plan", ["missing", "dormant"])
 def test_every_strategy_is_installed_only_in_full_mode_and_gated_on_an_active_plan(
     plan,
@@ -1356,15 +1450,7 @@ def test_every_strategy_is_installed_only_in_full_mode_and_gated_on_an_active_pl
         assert key == "check_variable", name
         assert tuple(operand[0]) == ("ai_race_ai_target_stage", ">", "0"), name
         enables[name] = enable
-    race, country = _planner(year=2019)
-    _capacity(race, country, 1, [1, 0.5, 1, 1, 1, 1])
-    race.run("ai_race_ai_update_plan", 1)
-    assert any(race.condition(enable, 1) for enable in enables.values())
-    if plan == "missing":
-        del country["vars"]["ai_race_ai_target_stage"]
-    else:
-        country["vars"]["ai_race_ai_target_stage"] = 0
-    assert not any(race.condition(enable, 1) for enable in enables.values())
+    _assert_strategies_require_active_plan(enables, plan)
 
 
 @pytest.mark.parametrize(
@@ -1416,16 +1502,20 @@ def test_network_strategy_uses_prepare_or_recovery_weight_and_aborts_for_humans(
     assert not any(race.condition(entry["enable"], 1) for entry in network)
 
 
-def test_wartime_support_research_skips_civilian_expansion_for_paid_material_recovery():
+def _assert_wartime_research_prioritizes_paid_recovery():
     race, country = _planner(stage=1, year=2019)
     _capacity(race, country, 1, [0.25, 0.25, 1.5, 0.5, 1, 1])
     country["war"] = True
     country["researchable"] = {"construction1", "internet_2", "basic_computing"}
     race.run("ai_race_ai_update_plan", 1)
-    assert race.temps["ai_race_ai_support_need"] == 4
+    assert country["vars"]["ai_race_ai_support_need"] == 4
     assert country["vars"]["ai_race_ai_support_tech"] == 201
     assert country["vars"]["ai_race_ai_research_target"] == 0
     assert country["vars"]["ai_race_ai_savings_target"] == 0
+
+
+def test_wartime_support_research_skips_civilian_expansion_for_paid_material_recovery():
+    _assert_wartime_research_prioritizes_paid_recovery()
 
 
 @pytest.mark.parametrize("plants", [0, 1, 2])
@@ -1466,3 +1556,86 @@ def test_weekly_refresh_keeps_ai_readiness_current_and_the_offer_and_gui_human_o
     assert ("limit", "=", [("is_ai", "=", "no")]) in human
     assert ("ai_race_refresh_offer", "=", "yes") in human
     assert ("ai_race_refresh_gui", "=", "yes") in human
+
+
+AI_EFFECTS = ROOT / "common/scripted_effects/04_ai_race_ai_effects.txt"
+
+
+AI_TRIGGERS = ROOT / "common/scripted_triggers/MD_ai_race_ai_triggers.txt"
+
+
+CAPACITY_EFFECTS = ROOT / "common/scripted_effects/01_ai_race_capacity_effects.txt"
+
+
+@pytest.mark.parametrize(
+    "stage,year,progress,target,earliest",
+    TARGET_LOOKAHEAD_CASES,
+)
+def test_target_uses_remaining_paid_work_and_exact_36_month_lookahead_oem(
+    stage, year, progress, target, earliest
+):
+    variables = _assert_target_lookahead(stage, year, progress, target, earliest)
+    assert variables["ai_race_ai_planning_purchase"] == int(target > stage)
+
+
+@pytest.mark.parametrize("criterion", range(6))
+def test_paid_capacity_damage_selects_recovery_before_expansion_oem(criterion):
+    variables = _assert_paid_damage_recovery(criterion)
+    assert variables["ai_race_ai_planning_purchase"] == 0
+
+
+@pytest.mark.parametrize("treasury,paid", DEBT_REPAYMENT_CASES)
+def test_real_debt_repayment_preserves_race_floor_and_reduces_only_excess_oem(
+    treasury, paid
+):
+    _assert_debt_repayment_preserves_floor(treasury, paid)
+
+
+@pytest.mark.parametrize(
+    "known,year,target,expected",
+    RESEARCH_DATE_CASES,
+)
+def test_ai_research_selects_first_missing_required_tech_with_one_year_date_limit_oem(
+    known, year, target, expected
+):
+    _assert_required_research_date_limit(known, year, target, expected)
+
+
+def test_research_does_not_skip_a_blocked_prerequisite_to_a_later_available_tech_oem():
+    _assert_research_respects_blocked_prerequisite()
+
+
+def test_runtime_research_tokens_are_synchronized_oem():
+    _assert_research_tokens_registered(AI_EFFECTS.read_text(encoding="utf-8"))
+
+
+def test_support_research_tracks_the_largest_capacity_gap_without_granting_technology_oem():
+    _assert_support_research_tracks_capacity_gap()
+
+
+def test_owner_order_revalues_savings_after_billing_and_before_discretionary_debt_oem():
+    _assert_savings_owner_order()
+
+
+def test_planner_economy_guard_matches_the_native_owner_without_a_positive_enable_flag_oem():
+    _assert_planner_economy_guard(
+        AI_TRIGGERS.read_text(encoding="utf-8"), AI_EFFECTS.read_text(encoding="utf-8")
+    )
+
+
+@pytest.mark.parametrize("plan", ["missing", "dormant"])
+def test_every_strategy_is_gated_on_an_active_plan(plan):
+    strategies = _parse_race_script(AI_STRATEGIES.read_text(encoding="utf-8"))
+    enables = {
+        name: dict((key, value) for key, _, value in statements)["enable"]
+        for name, statements in strategies.items()
+    }
+    for name, enable in enables.items():
+        key, _, operand = enable[0]
+        assert key == "check_variable", name
+        assert tuple(operand[0]) == ("ai_race_ai_target_stage", ">", "0"), name
+    _assert_strategies_require_active_plan(enables, plan)
+
+
+def test_wartime_support_research_skips_civilian_expansion_for_paid_material_recovery_oem():
+    _assert_wartime_research_prioritizes_paid_recovery()

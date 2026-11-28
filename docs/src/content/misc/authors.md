@@ -21,6 +21,7 @@ The following page is a non-exhaustive list of contributors from over the years 
 | -------------------- | ------------------------------- | ----------------- | ------------- | ----------------------------- |
 | Denys Markin         | -                               | @denys-markin     | -             | -                             |
 | Jason Breen          | -                               | @JasonBreen       | -             | -                             |
+| JasonBreen           | -                               | @JasonBreen       | jasonbreen    | -                             |
 | kotru21              | -                               | @kotru21          | -             | -                             |
 | Ted52                | @Ted52                          | @Ted52            | -             | -                             |
 | Angriest Bird        | @Angriest Bird                  | @AngriestBird     | -             | -                             |

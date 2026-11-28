@@ -340,7 +340,7 @@ tools/
 1. Create `tools/validation/validate_<topic>.py`.
 2. Subclass `BaseValidator` from `validator_common`. Implement `run_validations(self, files: List[str]) -> None`.
 3. Use `self.add_error(category, message, file, line)` for structured issues. The PR report renderer picks these up for inline annotations.
-4. Use `DEFAULT_EXTRA_SKIP_PATTERNS` from `validator_common` for `EXTRA_SKIP_PATTERNS` (extend with domain-specific patterns if needed).
+4. Use `DEFAULT_EXTRA_SKIP_PATTERNS` from `shared_utils` for `EXTRA_SKIP_PATTERNS` (extend with domain-specific patterns if needed).
 5. Wire into CI: add a `ValidatorSpec` for it in `tools/validation/validator_batches.py` (batch, changed-file groups, `--strict`). This is the gate for most validators — they run CI-only.
 6. Decide if it should also run on `git commit`. Heavy cross-reference validators stay CI-only. A fast validator can join the commit-stage set: add it to the `_REGISTRY` in `tools/precommit_validate.py` (with its path rules and `--strict` flag) and pin its selection in `tools/tests/precommit_validate_test.py`. The `config_drift_test` enforces that every validator runs on pre-commit or CI.
 7. Add tests in `tools/tests/validation/`.
@@ -354,10 +354,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.dirname(__file__))
 
 import disk_cache
+from shared_utils import DEFAULT_EXTRA_SKIP_PATTERNS
 from validator_common import (
     BaseValidator,
     Colors,
-    DEFAULT_EXTRA_SKIP_PATTERNS,
     Severity,
     run_validator_main,
     should_skip_file,
@@ -459,17 +459,16 @@ Metrics, reference analysis, and review tools.
 | **pre_place_power_plants.py**       | Bakes fossil_powerplant + composite_plant counts into `history/states/` to skip startup loops. Re-run after edits to the energy formula or country/state setup. |
 | **review_branch.py**                | Generates a diff summary of the current branch vs main                                                                                                          |
 | **search_add_ideas.py**             | Searches for `add_ideas` / `add_timed_idea` usage across the codebase                                                                                           |
+| **system_inspector.py**             | Maps one system (`stalker`, `top`, `ai_race`, `econ_forum`, or a path regex): files, definitions, hooks, dependencies, loose ends                               |
 
 ### Generators (`generators/`)
 
 Content generation tools.
 
-| Script                          | Description                                                                                                                                                                                                                                         |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **add_international_system.py** | Adds a tab to the International Systems screen: strip layout, open/close wiring, title and stub files. `--icon` takes a premade icon (`--list-icons`) or a transparent image and converts it to the tab style; `--preview` draws the strip to a PNG |
-| **generate_tribute_ideas.py**   | Generates tribute idea definitions and localisation for all countries                                                                                                                                                                               |
-
-Premade tab icons reuse existing mod art, including icons already used elsewhere in the UI. Custom images must have a transparent background; opaque logos and unreadable image files are rejected before any files are written.
+| Script                          | Description                                                                                                                                                                                                               |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **add_international_system.py** | Adds a tab to the International Systems screen: strip layout, open/close wiring, title and stub files. `--icon` takes a premade icon (`--list-icons`) or any image in the tab style; `--preview` draws the strip to a PNG |
+| **generate_tribute_ideas.py**   | Generates tribute idea definitions and localisation for all countries                                                                                                                                                     |
 
 ### Publishing (`publishing/`)
 

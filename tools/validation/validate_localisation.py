@@ -19,6 +19,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import disk_cache
 from linting.fix_loc_yaml import check_line
 from shared_utils import (
+    DEFAULT_EXTRA_SKIP_PATTERNS,
     extract_block_from_text,
     iter_statements,
     read_text_strict,
@@ -26,7 +27,6 @@ from shared_utils import (
     validation_config,
 )
 from validator_common import (
-    DEFAULT_EXTRA_SKIP_PATTERNS,
     KNOWN_VANILLA_LOC_KEYS,
     BaseValidator,
     FileOpener,

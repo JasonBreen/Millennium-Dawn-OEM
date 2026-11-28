@@ -55,6 +55,7 @@ def test_discovery_hides_tests_and_validation_libraries():
             "equipment_stats",
             "guard_scan",
             "image_size",
+            "international_system_art",
             "sprite_index",
             "standardize_api",
             "validator_batches",
@@ -180,6 +181,8 @@ def test_the_script_lists_the_real_catalogue():
     assert result.returncode == 0, result.stderr
     assert "standardize" in result.stdout
     assert "run.py" not in result.stdout
+    assert "add_international_system" in result.stdout
+    assert "international_system_art" not in result.stdout
 
 
 def test_an_unknown_name_points_at_the_catalogue(monkeypatch, capsys):

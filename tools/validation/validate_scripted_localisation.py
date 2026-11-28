@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Validate scripted localisation definitions and usage in Millennium Dawn."""
 
+import functools
 import glob
 import os
 import re
 from multiprocessing import Pool
 from pathlib import Path
-from typing import Dict, List, Set, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
 import disk_cache
 from shared_utils import validation_config
@@ -67,8 +68,9 @@ _LOC_REFERENCE_RE = re.compile(
 )
 # Scope chains can be multi-level: a map-mode tooltip scopes to a state, so the country
 # scripted loc is only reachable as [FROM.CONTROLLER.name]. A single-segment prefix misses
-# those calls and reports the target as unused.
-_BRACKET_LOC_RE = re.compile(r"\[((?:[A-Za-z_][A-Za-z0-9_]*\.)+)?(\w[\w-]*)\]")
+# those calls and reports the target as unused. The optional question mark captures dynamic
+# variable chains so _scan_loc_token_candidates can discard them before validation.
+_BRACKET_LOC_RE = re.compile(r"\[(\??(?:[A-Za-z_][A-Za-z0-9_]*\.)+)?(\w[\w-]*)\]")
 
 
 def _find_reference_line(path: str, name: str) -> int:
@@ -91,6 +93,13 @@ def _find_reference_line(path: str, name: str) -> int:
     return find_line_number(path, name, lowercase=True)
 
 
+@functools.lru_cache(maxsize=1024)
+def _get_definition_pattern(name: str) -> re.Pattern:
+    return re.compile(
+        r"name\s*=\s*" + re.escape(name) + r"(?![A-Za-z0-9_-])", re.IGNORECASE
+    )
+
+
 def _find_definition_line(path: str, name: str) -> int:
     # `name = communist` as a substring also matches `name = communist_state_valid`.
     try:
@@ -100,9 +109,7 @@ def _find_definition_line(path: str, name: str) -> int:
     except OSError:
         return 0
 
-    pattern = re.compile(
-        r"name\s*=\s*" + re.escape(name) + r"(?![A-Za-z0-9_-])", re.IGNORECASE
-    )
+    pattern = _get_definition_pattern(name)
     match = pattern.search(text)
     if match:
         return text.count("\n", 0, match.start()) + 1
@@ -124,10 +131,19 @@ def _scan_loc_token_candidates(
     text: str, is_scripted_loc_file: bool
 ) -> Tuple[Set[Tuple[str, bool]], Set[str]]:
     bracketed = {
-        (member, bool(scope)) for scope, member in _BRACKET_LOC_RE.findall(text)
+        (member, bool(scope))
+        for scope, member in _BRACKET_LOC_RE.findall(text)
+        if not scope.startswith("?")
     }
     explicit = set() if is_scripted_loc_file else set(_LOC_REFERENCE_RE.findall(text))
     return bracketed, explicit
+
+
+def _scan_loc_tokens(
+    text: str, is_scripted_loc_file: bool, defined_names: Optional[Set[str]] = None
+) -> Set[str]:
+    bracketed, explicit = _scan_loc_token_candidates(text, is_scripted_loc_file)
+    return _filter_bracket_loc_candidates(bracketed, defined_names or set()) | explicit
 
 
 _LOC_OBJECTS_DOC = os.path.join(
@@ -180,7 +196,8 @@ def process_file_for_getter_refs(filename: str) -> List[Tuple[str, int]]:
     for match in _BRACKET_LOC_RE.finditer(text):
         line += text.count("\n", pos, match.start())
         pos = match.start()
-        refs.append((match.group(2), line))
+        if not (match.group(1) or "").startswith("?"):
+            refs.append((match.group(2), line))
     return refs
 
 
@@ -207,7 +224,7 @@ def process_file_for_used_localisations(
     is_sl = "scripted_localisation" in filename
     bracketed, explicit = disk_cache.per_file_cached_by_content(
         mod_path,
-        f"scripted_loc.tokens.v5.lc={1 if lowercase else 0}.{'b' if is_sl else 't'}",
+        f"scripted_loc.tokens.v6.lc={1 if lowercase else 0}.{'b' if is_sl else 't'}",
         filename,
         text_file,
         lambda: _scan_loc_token_candidates(text_file, is_sl),

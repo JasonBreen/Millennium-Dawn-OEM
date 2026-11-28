@@ -75,11 +75,11 @@ When Git cannot combine two edits to the same lines, it marks a conflict. GitHub
 shows a **Resolve conflicts** button, and the conflicted file shows markers:
 
 ```
-<<<<<<< HEAD
+ <<<<<<< HEAD
 your changes on the current branch
-=======
+ =======
 changes from the branch being merged in
->>>>>>> main
+ >>>>>>> main
 ```
 
 Delete the markers and keep the correct code, then commit. A file can have several

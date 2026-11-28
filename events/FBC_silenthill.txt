@@ -1,0 +1,875 @@
+add_namespace = FBC
+
+# Contradictory reports from Maine. Site is state 764 for the whole case.
+country_event = {
+	id = FBC.30
+	title = FBC.30.t
+	desc = FBC.30.d
+	picture = GFX_CAN_ontario_goes_dark
+	is_triggered_only = yes
+
+	trigger = {
+		FBC_scenario_enabled = yes
+		original_tag = USA
+		NOT = { has_global_flag = FBC_sh_ended }
+		check_variable = { FBC_sh_phase = 0 }
+		764 = { is_controlled_by = ROOT }
+	}
+
+	immediate = {
+		hidden_effect = { set_variable = { FBC_sh_phase = 1 } }
+	}
+
+	option = {
+		name = FBC.30.a
+		log = "[GetDateText]: [This.GetName]: FBC.30.a executed"
+		trigger = {
+			check_variable = { FBC_response_capacity > 0 }
+			764 = { is_controlled_by = ROOT }
+		}
+		custom_effect_tooltip = FBC.30.a_tt
+		hidden_effect = {
+			if = {
+				limit = {
+					check_variable = { FBC_sh_phase = 1 }
+					check_variable = { FBC_response_capacity > 0 }
+				}
+				FBC_commit_silenthill_team = yes
+				set_temp_variable = { FBC_sh_choice = 1 }
+				set_temp_variable = { FBC_sh_delay = 6 }
+				FBC_silenthill_intervene = yes
+				set_temp_variable = { FBC_sh_fog_change = -10 }
+				FBC_change_silenthill_fog = yes
+			}
+		}
+		ai_chance = { base = 50 }
+	}
+
+	option = {
+		name = FBC.30.b
+		log = "[GetDateText]: [This.GetName]: FBC.30.b executed"
+		trigger = { 764 = { is_controlled_by = ROOT } }
+		add_political_power = -50
+		add_stability = -0.02
+		custom_effect_tooltip = FBC.30.b_tt
+		hidden_effect = {
+			if = {
+				limit = { check_variable = { FBC_sh_phase = 1 } }
+				set_temp_variable = { FBC_sh_choice = 2 }
+				set_temp_variable = { FBC_sh_delay = 8 }
+				FBC_silenthill_intervene = yes
+			}
+		}
+		ai_chance = {
+			base = 30
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.25 has_stability < 0.3 }
+		}
+	}
+
+	option = {
+		name = FBC.30.c
+		log = "[GetDateText]: [This.GetName]: FBC.30.c executed"
+		custom_effect_tooltip = FBC.30.c_tt
+		hidden_effect = {
+			if = {
+				limit = { check_variable = { FBC_sh_phase = 1 } }
+				set_temp_variable = { FBC_sh_choice = 3 }
+				set_temp_variable = { FBC_sh_delay = 10 }
+				FBC_silenthill_intervene = yes
+				add_to_variable = { FBC_exposure = -5 }
+				FBC_clamp_bureau = yes
+				FBC_refresh_bureau_factors = yes
+			}
+		}
+		ai_chance = { base = 20 }
+	}
+}
+
+# The team comes back.
+country_event = {
+	id = FBC.31
+	title = FBC.31.t
+	desc = FBC.31.d
+	picture = GFX_crime_fighting
+	is_triggered_only = yes
+
+	trigger = {
+		FBC_scenario_enabled = yes
+		original_tag = USA
+		NOT = { has_global_flag = FBC_sh_ended }
+		check_variable = { FBC_sh_intervention = 1 }
+	}
+
+	option = {
+		name = FBC.31.a
+		log = "[GetDateText]: [This.GetName]: FBC.31.a executed"
+		custom_effect_tooltip = FBC.31.a_tt
+		hidden_effect = {
+			FBC_release_silenthill_team = yes
+			add_to_variable = { FBC_containment_integrity = 5 }
+			FBC_clamp_bureau = yes
+			FBC_refresh_bureau_factors = yes
+			set_temp_variable = { FBC_sh_fog_change = -15 }
+			FBC_change_silenthill_fog = yes
+		}
+		ai_chance = { base = 1 }
+	}
+}
+
+# The team does not come back.
+country_event = {
+	id = FBC.32
+	title = FBC.32.t
+	desc = FBC.32.d
+	picture = GFX_emptychair_ast
+	is_triggered_only = yes
+
+	trigger = {
+		FBC_scenario_enabled = yes
+		original_tag = USA
+		NOT = { has_global_flag = FBC_sh_ended }
+		check_variable = { FBC_sh_intervention = 1 }
+	}
+
+	option = {
+		name = FBC.32.a
+		log = "[GetDateText]: [This.GetName]: FBC.32.a executed"
+		custom_effect_tooltip = FBC.32.a_tt
+		hidden_effect = {
+			FBC_release_silenthill_team = yes
+			add_to_variable = { FBC_containment_integrity = -10 }
+			add_to_variable = { FBC_exposure = 5 }
+			FBC_clamp_bureau = yes
+			FBC_refresh_bureau_factors = yes
+			set_temp_variable = { FBC_sh_fog_change = 5 }
+			FBC_change_silenthill_fog = yes
+		}
+		ai_chance = { base = 60 }
+	}
+
+	option = {
+		name = FBC.32.b
+		log = "[GetDateText]: [This.GetName]: FBC.32.b executed"
+		add_stability = -0.02
+		custom_effect_tooltip = FBC.32.b_tt
+		hidden_effect = {
+			FBC_release_silenthill_team = yes
+			add_to_variable = { FBC_containment_integrity = -10 }
+			add_to_variable = { FBC_exposure = -5 }
+			FBC_clamp_bureau = yes
+			FBC_refresh_bureau_factors = yes
+			set_temp_variable = { FBC_sh_fog_change = 5 }
+			FBC_change_silenthill_fog = yes
+		}
+		ai_chance = {
+			base = 40
+			modifier = { factor = 0.25 has_stability < 0.3 }
+		}
+	}
+}
+
+# The quarantine line breaks.
+country_event = {
+	id = FBC.33
+	title = FBC.33.t
+	desc = FBC.33.d
+	picture = GFX_generic_abandoned_coastal_warehouse
+	is_triggered_only = yes
+
+	trigger = {
+		FBC_scenario_enabled = yes
+		original_tag = USA
+		NOT = { has_global_flag = FBC_sh_ended }
+		check_variable = { FBC_sh_intervention = 2 }
+	}
+
+	option = {
+		name = FBC.33.a
+		log = "[GetDateText]: [This.GetName]: FBC.33.a executed"
+		add_political_power = -25
+		custom_effect_tooltip = FBC.33.a_tt
+		hidden_effect = {
+			set_temp_variable = { FBC_sh_fog_change = -5 }
+			FBC_change_silenthill_fog = yes
+		}
+		ai_chance = {
+			base = 60
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = FBC.33.b
+		log = "[GetDateText]: [This.GetName]: FBC.33.b executed"
+		custom_effect_tooltip = FBC.33.b_tt
+		hidden_effect = {
+			add_to_variable = { FBC_exposure = 5 }
+			FBC_clamp_bureau = yes
+			FBC_refresh_bureau_factors = yes
+			set_temp_variable = { FBC_sh_fog_change = 10 }
+			FBC_change_silenthill_fog = yes
+		}
+		ai_chance = { base = 40 }
+	}
+}
+
+# The cover-up surfaces.
+country_event = {
+	id = FBC.34
+	title = FBC.34.t
+	desc = FBC.34.d
+	picture = GFX_leaked_memo
+	is_triggered_only = yes
+
+	trigger = {
+		FBC_scenario_enabled = yes
+		original_tag = USA
+		NOT = { has_global_flag = FBC_sh_ended }
+		check_variable = { FBC_sh_intervention = 3 }
+	}
+
+	option = {
+		name = FBC.34.a
+		log = "[GetDateText]: [This.GetName]: FBC.34.a executed"
+		add_political_power = -50
+		custom_effect_tooltip = FBC.34.a_tt
+		hidden_effect = {
+			add_to_variable = { FBC_exposure = 5 }
+			FBC_clamp_bureau = yes
+			FBC_refresh_bureau_factors = yes
+		}
+		ai_chance = {
+			base = 50
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = FBC.34.b
+		log = "[GetDateText]: [This.GetName]: FBC.34.b executed"
+		add_stability = -0.02
+		custom_effect_tooltip = FBC.34.b_tt
+		hidden_effect = {
+			add_to_variable = { FBC_exposure = 15 }
+			FBC_clamp_bureau = yes
+			FBC_refresh_bureau_factors = yes
+		}
+		ai_chance = {
+			base = 50
+			modifier = { factor = 0.25 has_stability < 0.3 }
+		}
+	}
+}
+
+# The Siren. The town turns for a month: the fog spikes and the Otherworld covers it.
+country_event = {
+	id = FBC.35
+	title = FBC.35.t
+	desc = FBC.35.d
+	picture = GFX_CAN_ontario_goes_dark
+	is_triggered_only = yes
+
+	trigger = {
+		FBC_scenario_enabled = yes
+		original_tag = USA
+		NOT = { has_global_flag = FBC_sh_ended }
+		764 = { is_controlled_by = ROOT }
+	}
+
+	immediate = {
+		add_stability = -0.01
+		custom_effect_tooltip = { localization_key = adds_dynamic_modifier_tt MODIFIER = FBC_silent_hill_otherworld }
+		hidden_effect = {
+			set_country_flag = { flag = FBC_sh_siren_cooldown value = 1 days = 180 }
+			set_temp_variable = { FBC_sh_fog_change = 10 }
+			FBC_change_silenthill_fog = yes
+			764 = {
+				if = {
+					limit = { NOT = { has_state_flag = FBC_sh_long_otherworld } }
+					add_dynamic_modifier = { modifier = FBC_silent_hill_otherworld days = 30 }
+				}
+			}
+		}
+	}
+
+	option = {
+		name = FBC.35.a
+		log = "[GetDateText]: [This.GetName]: FBC.35.a executed"
+		trigger = { check_variable = { FBC_sh_committed > 0 } 764 = { is_controlled_by = ROOT } }
+		custom_effect_tooltip = FBC.35.a_tt
+		hidden_effect = {
+			random_list = {
+				70 = {
+					add_to_variable = { FBC_containment_integrity = 5 }
+					FBC_clamp_bureau = yes
+					FBC_refresh_bureau_factors = yes
+				}
+				30 = {
+					FBC_release_silenthill_team = yes
+					add_to_variable = { FBC_containment_integrity = -10 }
+					add_to_variable = { FBC_exposure = 5 }
+					FBC_clamp_bureau = yes
+					FBC_refresh_bureau_factors = yes
+				}
+			}
+		}
+		ai_chance = { base = 50 }
+	}
+
+	option = {
+		name = FBC.35.b
+		log = "[GetDateText]: [This.GetName]: FBC.35.b executed"
+		trigger = { check_variable = { FBC_sh_phase = 2 } 764 = { is_controlled_by = ROOT } }
+		add_political_power = -25
+		custom_effect_tooltip = FBC.35.b_tt
+		hidden_effect = {
+			add_to_variable = { FBC_sh_answer_in = 2 }
+			set_temp_variable = { FBC_sh_fog_change = 5 }
+			FBC_change_silenthill_fog = yes
+		}
+		ai_chance = {
+			base = 30
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = FBC.35.c
+		log = "[GetDateText]: [This.GetName]: FBC.35.c executed"
+		custom_effect_tooltip = FBC.35.c_tt
+		hidden_effect = {
+			add_to_variable = { FBC_exposure = 5 }
+			FBC_clamp_bureau = yes
+			FBC_refresh_bureau_factors = yes
+			set_temp_variable = { FBC_sh_visitors_change = 10 }
+			FBC_change_silenthill_visitors = yes
+		}
+		ai_chance = { base = 20 }
+	}
+}
+
+# Letters to Toluca County. Turning visitors back costs 1 political power for each one on record when the letters
+# arrive, and sends three quarters of that same count home.
+country_event = {
+	id = FBC.36
+	title = FBC.36.t
+	desc = FBC.36.d
+	picture = GFX_letter_event
+	is_triggered_only = yes
+
+	trigger = {
+		FBC_scenario_enabled = yes
+		original_tag = USA
+		NOT = { has_global_flag = FBC_sh_ended }
+		764 = {
+			is_controlled_by = ROOT
+			check_variable = { FBC_sh_visitors > 19 }
+		}
+	}
+
+	immediate = {
+		hidden_effect = {
+			set_country_flag = { flag = FBC_sh_letters_cooldown value = 1 days = 180 }
+			set_country_flag = { flag = FBC_sh_letters_open value = 1 days = 30 }
+			764 = { set_temp_variable = { FBC_sh_visitors_now = FBC_sh_visitors } }
+			set_variable = { FBC_sh_turnback_visitors = FBC_sh_visitors_now }
+			set_variable = { FBC_sh_turnback_cost = { value = FBC_sh_visitors_now multiply = -1 } }
+		}
+	}
+
+	option = {
+		name = FBC.36.a
+		log = "[GetDateText]: [This.GetName]: FBC.36.a executed"
+		trigger = { 764 = { is_controlled_by = ROOT } }
+		add_political_power = FBC_sh_turnback_cost
+		custom_effect_tooltip = FBC.36.a_tt
+		hidden_effect = {
+			clr_country_flag = FBC_sh_letters_open
+			set_temp_variable = { FBC_sh_visitors_change = { value = FBC_sh_turnback_visitors multiply = -0.75 } }
+			FBC_change_silenthill_visitors = yes
+			add_to_variable = { FBC_exposure = 2 }
+			FBC_clamp_bureau = yes
+			FBC_refresh_bureau_factors = yes
+		}
+		ai_chance = {
+			base = 45
+			modifier = { factor = 0.25 has_political_power < 100 }
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = FBC.36.b
+		log = "[GetDateText]: [This.GetName]: FBC.36.b executed"
+		trigger = { 764 = { is_controlled_by = ROOT } }
+		custom_effect_tooltip = FBC.36.b_tt
+		hidden_effect = {
+			clr_country_flag = FBC_sh_letters_open
+			add_to_variable = { FBC_containment_integrity = 3 }
+			FBC_clamp_bureau = yes
+			FBC_refresh_bureau_factors = yes
+			set_temp_variable = { FBC_sh_order_change = 5 }
+			FBC_change_silenthill_order = yes
+		}
+		ai_chance = { base = 35 }
+	}
+
+	option = {
+		name = FBC.36.c
+		log = "[GetDateText]: [This.GetName]: FBC.36.c executed"
+		custom_effect_tooltip = FBC.36.c_tt
+		hidden_effect = {
+			clr_country_flag = FBC_sh_letters_open
+			add_to_variable = { FBC_exposure = 5 }
+			FBC_clamp_bureau = yes
+			FBC_refresh_bureau_factors = yes
+			set_temp_variable = { FBC_sh_fog_change = 5 }
+			FBC_change_silenthill_fog = yes
+		}
+		ai_chance = { base = 20 }
+	}
+}
+
+# The Order. A congregation in the town that remembers what the town was for.
+country_event = {
+	id = FBC.37
+	title = FBC.37.t
+	desc = FBC.37.d
+	picture = GFX_church_of_sweden
+	is_triggered_only = yes
+
+	trigger = {
+		FBC_scenario_enabled = yes
+		original_tag = USA
+		NOT = { has_global_flag = FBC_sh_ended }
+		NOT = { has_country_flag = FBC_sh_order_known }
+		764 = { is_controlled_by = ROOT }
+	}
+
+	immediate = {
+		hidden_effect = { set_country_flag = FBC_sh_order_known }
+	}
+
+	option = {
+		name = FBC.37.a
+		log = "[GetDateText]: [This.GetName]: FBC.37.a executed"
+		trigger = { check_variable = { FBC_response_capacity > 0 } 764 = { is_controlled_by = ROOT } }
+		custom_effect_tooltip = FBC.37.a_tt
+		hidden_effect = {
+			random_list = {
+				50 = {
+					modifier = { add = 15 check_variable = { FBC_containment_integrity > 59 } }
+					modifier = { add = -15 check_variable = { FBC_containment_integrity < 30 } }
+					set_temp_variable = { FBC_sh_order_change = -40 }
+					FBC_change_silenthill_order = yes
+					set_temp_variable = { FBC_sh_fog_change = -10 }
+					FBC_change_silenthill_fog = yes
+					add_to_variable = { FBC_containment_integrity = 5 }
+					FBC_clamp_bureau = yes
+					FBC_refresh_bureau_factors = yes
+				}
+				50 = {
+					modifier = { add = -15 check_variable = { FBC_containment_integrity > 59 } }
+					modifier = { add = 15 check_variable = { FBC_containment_integrity < 30 } }
+					add_to_variable = { FBC_containment_integrity = -10 }
+					add_to_variable = { FBC_exposure = 10 }
+					FBC_clamp_bureau = yes
+					FBC_refresh_bureau_factors = yes
+					set_temp_variable = { FBC_sh_order_change = 10 }
+					FBC_change_silenthill_order = yes
+				}
+			}
+		}
+		ai_chance = {
+			base = 40
+			modifier = { factor = 0.5 check_variable = { FBC_containment_integrity < 30 } }
+		}
+	}
+
+	option = {
+		name = FBC.37.b
+		log = "[GetDateText]: [This.GetName]: FBC.37.b executed"
+		trigger = { 764 = { is_controlled_by = ROOT } }
+		add_political_power = -50
+		custom_effect_tooltip = FBC.37.b_tt
+		hidden_effect = {
+			set_country_flag = FBC_sh_order_watched
+			set_temp_variable = { FBC_sh_order_change = -15 }
+			FBC_change_silenthill_order = yes
+		}
+		ai_chance = {
+			base = 35
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = FBC.37.c
+		log = "[GetDateText]: [This.GetName]: FBC.37.c executed"
+		custom_effect_tooltip = FBC.37.c_tt
+		ai_chance = { base = 25 }
+	}
+}
+
+# The Rite. The Order means to finish what it started at the lake.
+country_event = {
+	id = FBC.38
+	title = FBC.38.t
+	desc = FBC.38.d
+	picture = GFX_FRA_eldest_daughter_of_the_church
+	is_triggered_only = yes
+
+	trigger = {
+		FBC_scenario_enabled = yes
+		original_tag = USA
+		NOT = { has_global_flag = FBC_sh_ended }
+		764 = {
+			is_controlled_by = ROOT
+			check_variable = { FBC_sh_order > 79 }
+		}
+	}
+
+	immediate = {
+		hidden_effect = { set_country_flag = { flag = FBC_sh_rite_cooldown value = 1 days = 365 } }
+	}
+
+	option = {
+		name = FBC.38.a
+		log = "[GetDateText]: [This.GetName]: FBC.38.a executed"
+		trigger = { check_variable = { FBC_response_capacity > 0 } 764 = { is_controlled_by = ROOT } }
+		custom_effect_tooltip = FBC.38.a_tt
+		custom_effect_tooltip = { localization_key = adds_dynamic_modifier_tt MODIFIER = FBC_silent_hill_otherworld }
+		hidden_effect = {
+			random_list = {
+				50 = {
+					set_temp_variable = { FBC_sh_order_change = -50 }
+					FBC_change_silenthill_order = yes
+					set_temp_variable = { FBC_sh_fog_change = -20 }
+					FBC_change_silenthill_fog = yes
+					add_to_variable = { FBC_containment_integrity = 5 }
+					FBC_clamp_bureau = yes
+					FBC_refresh_bureau_factors = yes
+				}
+				50 = {
+					add_to_variable = { FBC_containment_integrity = -15 }
+					add_to_variable = { FBC_exposure = 5 }
+					FBC_clamp_bureau = yes
+					FBC_refresh_bureau_factors = yes
+					set_temp_variable = { FBC_sh_order_change = -20 }
+					FBC_change_silenthill_order = yes
+					set_temp_variable = { FBC_sh_fog_change = 20 }
+					FBC_change_silenthill_fog = yes
+					764 = {
+						add_dynamic_modifier = { modifier = FBC_silent_hill_otherworld days = 60 }
+						set_state_flag = { flag = FBC_sh_long_otherworld value = 1 days = 30 }
+					}
+					set_global_flag = FBC_sh_rite_performed
+				}
+			}
+		}
+		ai_chance = {
+			base = 40
+			modifier = { factor = 0.5 check_variable = { FBC_containment_integrity < 30 } }
+		}
+	}
+
+	option = {
+		name = FBC.38.b
+		log = "[GetDateText]: [This.GetName]: FBC.38.b executed"
+		trigger = { 764 = { is_controlled_by = ROOT } }
+		add_political_power = -100
+		add_stability = -0.03
+		custom_effect_tooltip = FBC.38.b_tt
+		hidden_effect = {
+			set_temp_variable = { FBC_sh_visitors_change = -100 }
+			FBC_change_silenthill_visitors = yes
+			set_temp_variable = { FBC_sh_order_change = -30 }
+			FBC_change_silenthill_order = yes
+			set_temp_variable = { FBC_sh_fog_change = 10 }
+			FBC_change_silenthill_fog = yes
+		}
+		ai_chance = {
+			base = 30
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.25 has_stability < 0.3 }
+		}
+	}
+
+	option = {
+		name = FBC.38.c
+		log = "[GetDateText]: [This.GetName]: FBC.38.c executed"
+		custom_effect_tooltip = FBC.38.c_tt
+		custom_effect_tooltip = { localization_key = adds_dynamic_modifier_tt MODIFIER = FBC_silent_hill_otherworld }
+		hidden_effect = {
+			add_to_variable = { FBC_containment_integrity = -10 }
+			add_to_variable = { FBC_exposure = 10 }
+			FBC_clamp_bureau = yes
+			FBC_refresh_bureau_factors = yes
+			set_temp_variable = { FBC_sh_order_change = -40 }
+			FBC_change_silenthill_order = yes
+			set_temp_variable = { FBC_sh_fog_change = 25 }
+			FBC_change_silenthill_fog = yes
+			764 = {
+				add_dynamic_modifier = { modifier = FBC_silent_hill_otherworld days = 60 }
+				set_state_flag = { flag = FBC_sh_long_otherworld value = 1 days = 30 }
+			}
+			set_global_flag = FBC_sh_rite_performed
+		}
+		ai_chance = { base = 30 }
+	}
+}
+
+# Leave. The town lets go: the fog lifts and the case closes.
+country_event = {
+	id = FBC.39
+	title = FBC.39.t
+	desc = FBC.39.d
+	picture = GFX_CAN_ontario_goes_dark
+	is_triggered_only = yes
+
+	trigger = {
+		FBC_scenario_enabled = yes
+		original_tag = USA
+		FBC_sh_leave_ready = yes
+		NOT = { has_global_flag = FBC_sh_ended }
+		764 = { is_controlled_by = ROOT }
+	}
+
+	immediate = {
+		hidden_effect = {
+			set_temp_variable = { FBC_sh_ending_choice = 1 }
+			FBC_silenthill_end_case = yes
+			FBC_silenthill_lift_fog = yes
+		}
+	}
+
+	option = {
+		name = FBC.39.a
+		log = "[GetDateText]: [This.GetName]: FBC.39.a executed"
+		custom_effect_tooltip = FBC.39.a_tt
+		hidden_effect = {
+			add_to_variable = { FBC_containment_integrity = 10 }
+			FBC_clamp_bureau = yes
+			FBC_refresh_bureau_factors = yes
+		}
+		ai_chance = { base = 60 }
+	}
+
+	option = {
+		name = FBC.39.b
+		log = "[GetDateText]: [This.GetName]: FBC.39.b executed"
+		add_political_power = -25
+		custom_effect_tooltip = FBC.39.b_tt
+		hidden_effect = {
+			add_to_variable = { FBC_containment_integrity = 5 }
+			add_to_variable = { FBC_exposure = -10 }
+			FBC_clamp_bureau = yes
+			FBC_refresh_bureau_factors = yes
+		}
+		ai_chance = {
+			base = 40
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+}
+
+# In Water. The Bureau's lead investigator walks into the lake, and the town keeps its fog for good.
+country_event = {
+	id = FBC.40
+	title = FBC.40.t
+	desc = FBC.40.d
+	picture = GFX_emptychair_ast
+	is_triggered_only = yes
+
+	trigger = {
+		FBC_scenario_enabled = yes
+		original_tag = USA
+		FBC_sh_in_water_ready = yes
+		NOT = { has_global_flag = FBC_sh_ended }
+		764 = { is_controlled_by = ROOT }
+	}
+
+	immediate = {
+		hidden_effect = {
+			set_temp_variable = { FBC_sh_ending_choice = 2 }
+			FBC_silenthill_end_case = yes
+		}
+	}
+
+	option = {
+		name = FBC.40.a
+		log = "[GetDateText]: [This.GetName]: FBC.40.a executed"
+		custom_effect_tooltip = FBC.40.a_tt
+		hidden_effect = {
+			add_to_variable = { FBC_containment_integrity = -10 }
+			add_to_variable = { FBC_exposure = -10 }
+			FBC_clamp_bureau = yes
+			FBC_refresh_bureau_factors = yes
+		}
+		ai_chance = { base = 60 }
+	}
+
+	option = {
+		name = FBC.40.b
+		log = "[GetDateText]: [This.GetName]: FBC.40.b executed"
+		trigger = { 764 = { is_controlled_by = ROOT } }
+		add_political_power = -50
+		custom_effect_tooltip = FBC.40.b_tt
+		hidden_effect = {
+			add_to_variable = { FBC_containment_integrity = -5 }
+			FBC_clamp_bureau = yes
+			FBC_refresh_bureau_factors = yes
+			set_temp_variable = { FBC_sh_fog_change = -20 }
+			FBC_change_silenthill_fog = yes
+		}
+		ai_chance = {
+			base = 40
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+}
+
+# Rebirth. The rite brought something back, and Toluca County will not be the same.
+country_event = {
+	id = FBC.41
+	title = FBC.41.t
+	desc = FBC.41.d
+	picture = GFX_FRA_eldest_daughter_of_the_church
+	is_triggered_only = yes
+
+	trigger = {
+		FBC_scenario_enabled = yes
+		original_tag = USA
+		FBC_sh_rebirth_ready = yes
+		NOT = { has_global_flag = FBC_sh_ended }
+		764 = { is_controlled_by = ROOT }
+	}
+
+	immediate = {
+		add_stability = -0.05
+		hidden_effect = {
+			set_temp_variable = { FBC_sh_ending_choice = 3 }
+			FBC_silenthill_end_case = yes
+		}
+	}
+
+	option = {
+		name = FBC.41.a
+		log = "[GetDateText]: [This.GetName]: FBC.41.a executed"
+		add_political_power = -100
+		custom_effect_tooltip = FBC.41.a_tt
+		hidden_effect = {
+			764 = { add_dynamic_modifier = { modifier = FBC_silent_hill_otherworld } }
+			add_to_variable = { FBC_exposure = 10 }
+			FBC_clamp_bureau = yes
+			FBC_refresh_bureau_factors = yes
+		}
+		ai_chance = {
+			base = 50
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = FBC.41.b
+		log = "[GetDateText]: [This.GetName]: FBC.41.b executed"
+		trigger = { 764 = { is_controlled_by = ROOT } }
+		custom_effect_tooltip = FBC.41.b_tt
+		hidden_effect = {
+			764 = {
+				if = {
+					limit = { infrastructure > 1 }
+					damage_building = { type = infrastructure damage = 2 }
+				}
+				set_variable = { FBC_sh_fog = 40 }
+				FBC_update_silenthill_fog = yes
+				if = {
+					limit = { has_dynamic_modifier = { modifier = FBC_silent_hill_otherworld } }
+					remove_dynamic_modifier = { modifier = FBC_silent_hill_otherworld }
+				}
+			}
+			add_to_variable = { FBC_containment_integrity = -20 }
+			add_to_variable = { FBC_exposure = 25 }
+			FBC_clamp_bureau = yes
+			FBC_refresh_bureau_factors = yes
+		}
+		ai_chance = {
+			base = 50
+			modifier = { factor = 0.25 has_stability < 0.3 }
+		}
+	}
+}
+
+# Lights over the lake. Joke ending, behind its own rule.
+country_event = {
+	id = FBC.42
+	title = FBC.42.t
+	desc = FBC.42.d
+	picture = GFX_CAN_ontario_goes_dark
+	is_triggered_only = yes
+
+	trigger = {
+		FBC_scenario_enabled = yes
+		original_tag = USA
+		NOT = { has_global_flag = FBC_sh_ended }
+		764 = { is_controlled_by = ROOT }
+	}
+
+	immediate = {
+		hidden_effect = {
+			set_temp_variable = { FBC_sh_ending_choice = 4 }
+			FBC_silenthill_end_case = yes
+			FBC_silenthill_lift_fog = yes
+		}
+	}
+
+	option = {
+		name = FBC.42.a
+		log = "[GetDateText]: [This.GetName]: FBC.42.a executed"
+		custom_effect_tooltip = FBC.42.a_tt
+		hidden_effect = {
+			add_to_variable = { FBC_exposure = 10 }
+			FBC_clamp_bureau = yes
+			FBC_refresh_bureau_factors = yes
+		}
+		ai_chance = { base = 1 }
+	}
+}
+
+# The dog. Joke ending, behind its own rule.
+country_event = {
+	id = FBC.43
+	title = FBC.43.t
+	desc = FBC.43.d
+	picture = GFX_crime_fighting
+	is_triggered_only = yes
+
+	trigger = {
+		FBC_scenario_enabled = yes
+		original_tag = USA
+		check_variable = { FBC_sh_committed > 0 }
+		NOT = { has_global_flag = FBC_sh_ended }
+		764 = { is_controlled_by = ROOT }
+	}
+
+	immediate = {
+		hidden_effect = {
+			set_temp_variable = { FBC_sh_ending_choice = 5 }
+			FBC_silenthill_end_case = yes
+			FBC_silenthill_lift_fog = yes
+		}
+	}
+
+	option = {
+		name = FBC.43.a
+		log = "[GetDateText]: [This.GetName]: FBC.43.a executed"
+		custom_effect_tooltip = FBC.43.a_tt
+		hidden_effect = {
+			add_to_variable = { FBC_containment_integrity = 5 }
+			FBC_clamp_bureau = yes
+			FBC_refresh_bureau_factors = yes
+		}
+		ai_chance = { base = 1 }
+	}
+}

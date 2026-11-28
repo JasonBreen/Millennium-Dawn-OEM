@@ -2,6 +2,7 @@ import importlib.util
 import json
 import re
 import sys
+from pathlib import Path
 
 import pytest
 from shared.suite import write_text as _write
@@ -530,12 +531,32 @@ def test_a_premade_icon_is_written_as_the_tab_icon(tmp_path):
         assert icon.convert("RGBA").getpixel((5, 5)) == (200, 150, 90, 255)
 
 
+@pytest.mark.parametrize(
+    ("name", "size"), [("missile", (26, 27)), ("satellite", (27, 27))]
+)
+def test_styled_icons_are_padded_without_changing_their_pixels(tmp_path, name, size):
+    image, module, repo, art = _art(tmp_path)
+    original = image.new("RGBA", size, (200, 150, 90, 255))
+    original.putpixel((0, 0), (10, 20, 30, 80))
+    original.putpixel((size[0] - 1, size[1] - 1), (90, 40, 20, 190))
+    original.save(art / f"ledger_icon_small_{name}.dds")
+
+    module.add_system(str(repo), "forums", "Forums", "Forums.", icon=name)
+
+    with image.open(art / "ledger_icon_small_forums.dds") as icon:
+        icon = icon.convert("RGBA")
+        left = (28 - size[0]) // 2
+        assert icon.size == (28, 27)
+        assert icon.crop((left, 0, left + size[0], 27)).tobytes() == original.tobytes()
+        for x in range(28):
+            if not left <= x < left + size[0]:
+                assert icon.crop((x, 0, x + 1, 27)).tobytes() == bytes(27 * 4)
+
+
 def test_other_images_are_fitted_and_recoloured(tmp_path):
     image, module, repo, art = _art(tmp_path)
     logo = tmp_path / "logo.png"
-    emblem = image.new("RGBA", (120, 70))
-    emblem.paste((255, 255, 255, 255), (10, 10, 110, 60))
-    emblem.save(logo)
+    image.new("RGBA", (100, 50), (255, 255, 255, 255)).save(logo)
 
     module.add_system(str(repo), "forums", "Forums", "Forums.", icon=str(logo))
 
@@ -545,40 +566,6 @@ def test_other_images_are_fitted_and_recoloured(tmp_path):
         red, green, blue, alpha = icon.getpixel((14, 13))
         assert alpha == 255 and red > green > blue
         assert icon.getpixel((14, 1))[3] == 0
-
-
-@pytest.mark.parametrize("preview", [False, True])
-@pytest.mark.parametrize(
-    ("filename", "mode", "message"),
-    [
-        ("logo.jpg", "RGB", "no transparency"),
-        ("logo.png", "RGB", "no transparency"),
-        ("opaque.png", "RGBA", "no transparency"),
-        ("README.md", None, "cannot identify image"),
-        ("broken.png", None, "cannot identify image"),
-    ],
-)
-def test_invalid_custom_icons_report_cli_errors_without_writing(
-    tmp_path, monkeypatch, filename, mode, message, preview
-):
-    image, module, repo, _ = _art(tmp_path)
-    logo = repo / filename
-    if mode:
-        image.new(mode, (200, 100), "white").save(logo)
-    else:
-        _write(logo, "This is not an image.\n")
-    before = {p: p.read_bytes() for p in repo.rglob("*") if p.is_file()}
-    monkeypatch.setattr(module, "REPO_ROOT", repo)
-    args = ["forums", "Forums", "--description", "Forums.", "--icon", filename]
-    output = tmp_path / "strip.png"
-    if preview:
-        args.extend(["--preview", str(output)])
-
-    with pytest.raises(SystemExit, match=f"ERROR: .*{message}"):
-        module.main(args)
-
-    assert {p: p.read_bytes() for p in repo.rglob("*") if p.is_file()} == before
-    assert not output.exists()
 
 
 def test_the_catalog_lists_only_premade_icons_this_repo_has(tmp_path):
@@ -612,20 +599,156 @@ def test_bad_icon_requests_stop_without_writing(tmp_path, setup, icon, message):
     assert not (repo / "localisation").exists()
 
 
+def _image_error(module, repo, icon, monkeypatch):
+    monkeypatch.setattr(module, "REPO_ROOT", repo)
+    before = {p: p.read_bytes() for p in repo.rglob("*") if p.is_file()}
+
+    with pytest.raises(SystemExit, match="ERROR: could not read icon") as error:
+        module.main(
+            ["forums", "Forums", "--description", "Forums.", "--icon", str(icon)]
+        )
+
+    assert repr(str(icon)) in str(error.value)
+    assert {p: p.read_bytes() for p in repo.rglob("*") if p.is_file()} == before
+    return str(error.value)
+
+
+@pytest.mark.parametrize("contents", [b"not an image", b"<svg></svg>"])
+def test_main_reports_invalid_image_data_without_writing(
+    tmp_path, monkeypatch, contents
+):
+    _, module, repo, _ = _art(tmp_path)
+    icon = tmp_path / "broken.png"
+    icon.write_bytes(contents)
+
+    _image_error(module, repo, icon, monkeypatch)
+
+
+def test_main_reports_unsupported_dds_formats_without_writing(tmp_path, monkeypatch):
+    image, module, repo, _ = _art(tmp_path)
+    icon = tmp_path / "unsupported.dds"
+    image.new("RGBA", (28, 27)).save(icon)
+    data = bytearray(icon.read_bytes())
+    data[80:84] = (4).to_bytes(4, "little")
+    data[84:88] = b"NONE"
+    icon.write_bytes(data)
+
+    assert "pixel format" in _image_error(module, repo, icon, monkeypatch)
+
+
+def test_main_reports_unreadable_images_without_writing(tmp_path, monkeypatch):
+    image, module, repo, _ = _art(tmp_path)
+    icon = tmp_path / "unreadable.png"
+    image.new("RGBA", (28, 27)).save(icon)
+
+    def unreadable(path):
+        raise PermissionError(f"cannot open {path}")
+
+    monkeypatch.setattr(image, "open", unreadable)
+
+    assert "cannot open" in _image_error(module, repo, icon, monkeypatch)
+
+
+def _preview_icons(image, repo, keys):
+    gfx = _read(repo, "interface/MD_countrymissilesview.gfx")
+    for key in keys:
+        texture = f"gfx/interface/scripted_gui/missiles/ledger_icon_small_{key}.dds"
+        image.new("RGBA", (28, 27), (200, 150, 90, 255)).save(repo / texture)
+        gfx = gfx.replace(
+            f'name = "GFX_ledger_icon_small_{key}"',
+            f'name = "GFX_ledger_icon_small_{key}"\n\t\ttexturefile = "{texture}"',
+        )
+    _write(repo / "interface/MD_countrymissilesview.gfx", gfx)
+
+
+@pytest.mark.parametrize("asset", ["wide", "narrow", "generated", "icon"])
+@pytest.mark.parametrize("problem", ["corrupt", "unsupported", "unreadable"])
+def test_main_reports_invalid_preview_assets(tmp_path, monkeypatch, asset, problem):
+    keys = tuple("abcdef") if asset in {"narrow", "generated"} else ("space", "un")
+    image, module, repo, art = _art(tmp_path, keys)
+    _preview_icons(image, repo, keys)
+    filename = "missiles_gui_ledger_btn.dds"
+    if asset == "narrow":
+        filename = "missiles_gui_ledger_btn_narrow.dds"
+    elif asset == "icon":
+        filename = "ledger_icon_small_forums.dds"
+    target = art / filename
+    image.new("RGBA", (136, 53) if asset == "narrow" else (28, 27)).save(target)
+    if problem == "corrupt":
+        target.write_bytes(b"not an image")
+    elif problem == "unsupported":
+        data = bytearray(target.read_bytes())
+        data[80:84] = (4).to_bytes(4, "little")
+        data[84:88] = b"NONE"
+        target.write_bytes(data)
+    else:
+        original_open = image.open
+
+        def denied_open(path, *args, **kwargs):
+            if Path(path) == target:
+                raise PermissionError(f"cannot open {path}")
+            return original_open(path, *args, **kwargs)
+
+        monkeypatch.setattr(image, "open", denied_open)
+    monkeypatch.setattr(module, "REPO_ROOT", repo)
+    before = {p: p.read_bytes() for p in repo.rglob("*") if p.is_file()}
+    preview = tmp_path / "strip.png"
+    arguments = [
+        "forums",
+        "Forums",
+        "--description",
+        "Forums.",
+        "--preview",
+        str(preview),
+    ]
+    if asset != "icon":
+        arguments += ["--icon", "missile"]
+
+    with pytest.raises(SystemExit, match="ERROR: could not render preview"):
+        module.main(arguments)
+
+    assert not preview.exists()
+    assert {p: p.read_bytes() for p in repo.rglob("*") if p.is_file()} == before
+
+
+@pytest.mark.parametrize("failure", ["encode", "create", "flush", "replace"])
+def test_main_reports_icon_write_failures_without_partial_files(
+    tmp_path, monkeypatch, failure
+):
+    image, module, repo, art = _art(tmp_path)
+    shared = sys.modules["shared_utils"]
+
+    def failed_write(*_args, **_kwargs):
+        raise OSError("icon write failed")
+
+    if failure == "encode":
+        monkeypatch.setattr(image.Image, "save", failed_write)
+    elif failure == "create":
+        monkeypatch.setattr(shared.tempfile, "NamedTemporaryFile", failed_write)
+    elif failure == "flush":
+        monkeypatch.setattr(shared.os, "fsync", failed_write)
+    else:
+        monkeypatch.setattr(shared.os, "replace", failed_write)
+    monkeypatch.setattr(module, "REPO_ROOT", repo)
+    before = {p: p.read_bytes() for p in repo.rglob("*") if p.is_file()}
+
+    with pytest.raises(
+        SystemExit, match="ERROR: could not write icon.*icon write failed"
+    ):
+        module.main(
+            ["forums", "Forums", "--description", "Forums.", "--icon", "missile"]
+        )
+
+    assert not (art / "ledger_icon_small_forums.dds").exists()
+    assert {p: p.read_bytes() for p in repo.rglob("*") if p.is_file()} == before
+
+
 @pytest.mark.parametrize(
     ("keys", "icon_x"), [(("space", "un"), 31), (tuple("abcdef"), 20)]
 )
 def test_preview_draws_the_strip_and_writes_nothing_else(tmp_path, keys, icon_x):
     image, module, repo, art = _art(tmp_path, keys)
-    gfx = _read(repo, "interface/MD_countrymissilesview.gfx")
-    _write(
-        repo / "interface/MD_countrymissilesview.gfx",
-        gfx.replace(
-            f'name = "GFX_ledger_icon_small_{keys[0]}"',
-            f'name = "GFX_ledger_icon_small_{keys[0]}"\n\t\ttexturefile = '
-            '"gfx/interface/scripted_gui/missiles/ledger_icon_small_missile.dds"',
-        ),
-    )
+    _preview_icons(image, repo, keys)
     before = {p: p.read_bytes() for p in repo.rglob("*") if p.is_file()}
     preview = tmp_path / "strip.png"
 
@@ -645,8 +768,68 @@ def test_preview_draws_the_strip_and_writes_nothing_else(tmp_path, keys, icon_x)
         )
 
 
+@pytest.mark.parametrize(
+    ("problem", "message"),
+    [
+        ("sprite", "GFX_ledger_icon_small_space"),
+        ("texture", "GFX_ledger_icon_small_space"),
+        ("parent", "could not render preview"),
+        ("format", "unknown file extension"),
+        ("unwritable", "cannot save preview"),
+    ],
+)
+def test_main_reports_invalid_previews_without_writing(
+    tmp_path, monkeypatch, problem, message
+):
+    image, module, repo, art = _art(tmp_path)
+    _preview_icons(image, repo, ("space", "un"))
+    preview = tmp_path / "strip.png"
+    if problem == "sprite":
+        gfx_path = "interface/MD_countrymissilesview.gfx"
+        _write(
+            repo / gfx_path,
+            _read(repo, gfx_path).replace(
+                'name = "GFX_ledger_icon_small_space"', 'name = "other_sprite"'
+            ),
+        )
+    elif problem == "texture":
+        (art / "ledger_icon_small_space.dds").unlink()
+    elif problem == "parent":
+        preview = tmp_path / "missing" / "strip.png"
+    elif problem == "format":
+        preview = tmp_path / "strip.unsupported"
+    else:
+
+        def denied_save(*_args, **_kwargs):
+            raise PermissionError("cannot save preview")
+
+        monkeypatch.setattr(image.Image, "save", denied_save)
+    monkeypatch.setattr(module, "REPO_ROOT", repo)
+    before = {p: p.read_bytes() for p in repo.rglob("*") if p.is_file()}
+
+    with pytest.raises(SystemExit, match=f"ERROR:.*{message}") as error:
+        module.main(
+            [
+                "forums",
+                "Forums",
+                "--description",
+                "Forums.",
+                "--icon",
+                "missile",
+                "--preview",
+                str(preview),
+            ]
+        )
+
+    if problem == "texture":
+        assert "ledger_icon_small_space.dds" in str(error.value)
+    assert not preview.exists()
+    assert {p: p.read_bytes() for p in repo.rglob("*") if p.is_file()} == before
+
+
 def test_preview_reuses_an_existing_narrow_sprite_and_the_icon_on_disk(tmp_path):
     image, module, repo, art = _full_strip(tmp_path)
+    _preview_icons(image, repo, tuple("abcdef"))
     image.new("RGBA", (136, 53), (9, 9, 9, 255)).save(
         art / "missiles_gui_ledger_btn_narrow.dds"
     )
@@ -678,39 +861,3 @@ def test_main_requires_the_tab_details(tmp_path, monkeypatch):
 
     with pytest.raises(SystemExit):
         module.main(["forums"])
-
-
-def test_styled_premades_keep_their_art_at_other_sizes(tmp_path):
-    image, module, repo, art = _art(tmp_path)
-    image.new("RGBA", (26, 27), (200, 150, 90, 255)).save(
-        art / "ledger_icon_small_missile.dds"
-    )
-
-    module.add_system(str(repo), "forums", "Forums", "Forums.", icon="missile")
-
-    with image.open(art / "ledger_icon_small_forums.dds") as icon:
-        icon = icon.convert("RGBA")
-        assert icon.size == (28, 27)
-        assert icon.getpixel((14, 13)) == (200, 150, 90, 255)
-        assert icon.getpixel((0, 13))[3] == 0
-
-
-def test_a_fully_transparent_icon_is_refused_before_writing(tmp_path):
-    image, module, repo, _ = _art(tmp_path)
-    blank = tmp_path / "blank.png"
-    image.new("RGBA", (40, 40), (0, 0, 0, 0)).save(blank)
-
-    with pytest.raises(module.ToolError, match="no visible pixels"):
-        module.add_system(str(repo), "forums", "Forums", "Forums.", icon=str(blank))
-
-    assert not (repo / "localisation").exists()
-
-
-def test_the_art_helper_is_hidden_from_the_tool_launcher():
-    from shared.paths import TOOLS_DIR
-
-    spec = importlib.util.spec_from_file_location("run_launcher", TOOLS_DIR / "run.py")
-    launcher = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(launcher)
-
-    assert "international_system_art" not in launcher.find_all_tools()

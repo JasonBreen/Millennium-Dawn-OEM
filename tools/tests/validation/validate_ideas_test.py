@@ -1843,3 +1843,15 @@ def test_strict_core_gate_fails_only_for_missing_idea_names(
         "DEAD_spirit_desc" if descriptions_only else name_override or "DEAD_spirit"
     )
     assert f"missing loc key '{missing_key}'" in capsys.readouterr().err
+
+
+def test_sprite_set_extracts_names_from_gfx_records(tmp_path, monkeypatch):
+    sprites = _sprite_set(
+        tmp_path,
+        monkeypatch,
+        'spriteType = {\n name = "GFX_idea_TEST"\n'
+        ' texturefile = "gfx/interface/ideas/test.dds"\n}\n',
+    )
+
+    assert sprites.defined == frozenset({"GFX_idea_TEST"})
+    assert sprites.placeholders == frozenset()

@@ -85,6 +85,24 @@ def test_scoped_cleanup(
     assert run_git(repository, "ls-files", "--stage").stdout == index
 
 
+@pytest.mark.parametrize("content", [b"\xff \n", b"first = yes\n\xe2(\xa1 \n"])
+def test_diff_scope_handles_invalid_utf8_and_cleanup_reports_it(
+    repository, capsys, content
+):
+    path = repository / "invalid.txt"
+    path.write_bytes(content)
+    run_git(repository, "add", "invalid.txt")
+    index = run_git(repository, "ls-files", "--stage").stdout
+
+    assert fixer.staged_changed_lines(str(path)) == set(
+        range(1, len(content.splitlines()) + 1)
+    )
+    assert fixer.fix_trailing_whitespace(str(path)) == 1
+    assert "utf-8" in capsys.readouterr().err
+    assert path.read_bytes() == content
+    assert run_git(repository, "ls-files", "--stage").stdout == index
+
+
 @pytest.mark.parametrize(
     "error", [OSError("unreadable"), fixer.StagedDiffError("git failed")]
 )

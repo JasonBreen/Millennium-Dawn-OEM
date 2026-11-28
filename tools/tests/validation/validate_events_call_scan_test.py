@@ -484,6 +484,35 @@ def test_event_fire_views_share_typed_scan(tmp_path, monkeypatch):
     assert v._rel_posix(str(tmp_path / "common" / "f.txt")) == "common/f.txt"
 
 
+@pytest.mark.parametrize("has_staged_script", [False, True])
+def test_undefined_fire_check_needs_staged_scripts(tmp_path, has_staged_script):
+    caller = _write(tmp_path, "common/f.txt", "country_event = ghost.1\n")
+    v = _validator(tmp_path)
+    v.staged_only = True
+    v.staged_files = [caller] if has_staged_script else []
+
+    v.validate_undefined_event_fires()
+
+    assert len(v._issues) == int(has_staged_script)
+    if has_staged_script:
+        assert v._issues[0].category == "undefined-event-fire"
+
+
+def test_deleted_event_keeps_undefined_fire_check(tmp_path, monkeypatch):
+    _write(tmp_path, "common/f.txt", "country_event = deleted.1\n")
+    monkeypatch.setenv("MD_STAGED_FILES", "events/deleted.txt")
+    v = V.Validator(
+        mod_path=str(tmp_path), use_colors=False, workers=1, staged_only=True
+    )
+    assert v.staged_files == []
+
+    v.validate_undefined_event_fires()
+
+    assert len(v._issues) == 1
+    assert v._issues[0].category == "undefined-event-fire"
+    assert "deleted.1" in v._issues[0].message
+
+
 def test_event_fires_hit_disk_cache_across_instances(tmp_path, monkeypatch):
     monkeypatch.delenv("MD_NO_CACHE", raising=False)
     path = _write(

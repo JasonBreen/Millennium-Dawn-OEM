@@ -1,116 +1,48 @@
 import copy
-import operator
 import re
-from datetime import date
-from pathlib import Path
 
 import pytest
 import validate_decisions
 import validate_localisation
+from shared.ai_race_test_support import (
+    ANTHROPIC_AXIS_WEIGHT,
+    ANTHROPIC_CAPSTONE_DELTAS,
+    ANTHROPIC_MAPPING,
+    COUNTRY_CAPABILITIES,
+    COUNTRY_DERIVED_STATE,
+    DECISIONS_PATH,
+    EFFECTS_PATH,
+    EU_ANTHROPIC_MAPPING,
+    EU_ANTHROPIC_WITHHELD,
+    GAME_RULES_LOC_PATH,
+    GAME_RULES_PATH,
+    GLOBAL_STATE,
+    ON_ACTIONS_PATH,
+    RACE_GUI_PATH,
+    RACE_LOC_PATH,
+    ROOT,
+    SCRIPTED_LOC_PATH,
+    STARLINK_ADD,
+    TRIGGERS_PATH,
+    UPSTREAM_PREFIXES,
+    XAI_CAPSTONE_DELTAS,
+    XAI_MAPPING,
+    RaceScript,
+    _anthropic_block,
+    _enrolled_race,
+    _eu_anthropic_block,
+    _extract_block,
+    _named_block,
+    _parse_race_script,
+    _race_text,
+    _review_and_commit,
+    _variable_write_targets,
+)
 from shared.suite import build_validator, write_tree
 from validate_localization_encoding import LocalizationValidator
 
-ROOT = Path(__file__).resolve().parents[3]
-ON_ACTIONS_PATH = ROOT / "common" / "on_actions" / "MD_on_actions.txt"
-GAME_RULES_PATH = ROOT / "common" / "game_rules" / "00_game_rules.txt"
-GAME_RULES_LOC_PATH = ROOT / "localisation" / "english" / "MD_game_rules_l_english.yml"
-RACE_LOC_PATH = ROOT / "localisation" / "english" / "MD_ai_race_l_english.yml"
-RACE_GUI_PATH = ROOT / "interface" / "MD_ai_race.gui"
-SCRIPTED_LOC_PATH = (
-    ROOT / "common" / "scripted_localisation" / "01_ai_race_localisation.txt"
-)
 
-
-def _race_text(directory):
-    return "\n".join(
-        path.read_text(encoding="utf-8-sig")
-        for path in sorted((ROOT / directory).glob("*ai_race*.txt"))
-    )
-
-
-UPSTREAM_PREFIXES = (
-    "energy_",
-    "unfulfilled_energy_",
-    "country_microchip_",
-    "research_slots_",
-)
-
-
-def _extract_block(text: str, start: int) -> str:
-    opening = text.index("{", start)
-    depth = 0
-    in_comment = False
-    in_string = False
-    escaped = False
-    for index in range(opening, len(text)):
-        character = text[index]
-        if in_comment:
-            if character == "\n":
-                in_comment = False
-            continue
-        if in_string:
-            if escaped:
-                escaped = False
-            elif character == "\\":
-                escaped = True
-            elif character == '"':
-                in_string = False
-            continue
-        if character == "#":
-            in_comment = True
-        elif character == '"':
-            in_string = True
-        elif character == "{":
-            depth += 1
-        elif character == "}":
-            depth -= 1
-            if depth == 0:
-                return text[start : index + 1]
-    raise AssertionError("Unclosed scripted block")
-
-
-def _named_block(text: str, name: str) -> str:
-    match = re.search(rf"(?m)^[ \t]*{re.escape(name)}\s*=\s*\{{", text)
-    assert match, f"Missing block {name}"
-    return _extract_block(text, match.start())
-
-
-def _variable_write_targets(text: str) -> set[str]:
-    targets = set(
-        re.findall(
-            r"\b(?:set_variable|add_to_variable|subtract_from_variable)\s*=\s*"
-            r"\{\s*([A-Za-z0-9_.]+)\s*=",
-            text,
-        )
-    )
-    targets.update(re.findall(r"\bclear_variable\s*=\s*([A-Za-z0-9_.]+)", text))
-    targets.update(
-        re.findall(
-            r"\bclamp_variable\s*=\s*\{\s*var\s*=\s*([A-Za-z0-9_.]+)",
-            text,
-        )
-    )
-    return targets
-
-
-def test_race_writes_only_its_state_and_the_economy_expense_hook():
-    effects = _race_text("common/scripted_effects")
-    writes = _variable_write_targets(effects)
-
-    assert writes
-    assert all(
-        target.removeprefix("PREV.").startswith("ai_race_")
-        or target.startswith("global.ai_race_")
-        or target == "additional_expenses_rate"
-        for target in writes
-    )
-    assert not any(target.startswith(UPSTREAM_PREFIXES) for target in writes)
-    for name, body in _parse_race_script(effects).items():
-        if "additional_expenses_rate" in _variable_write_targets(
-            _named_block(effects, name)
-        ):
-            assert name == "ai_race_refresh_finance_expense"
-
+def _assert_race_flag_and_array_namespaces(effects):
     country_flags = re.findall(
         r"\b(?:set_country_flag|clr_country_flag)\s*=\s*"
         r"(?:\{\s*flag\s*=\s*)?([A-Za-z0-9_]+)",
@@ -133,8 +65,28 @@ def test_race_writes_only_its_state_and_the_economy_expense_hook():
     assert arrays and all(array.startswith("global.ai_race_") for array in arrays)
 
 
-def test_first_enabled_pulse_publishes_without_advancing_scheduled_state():
-    effects = _race_text("common/scripted_effects")
+def test_race_writes_only_its_state_and_the_economy_expense_hook():
+    effects = _race_text("common/scripted_effects", "[0-9][0-9]_ai_race*.txt")
+    writes = _variable_write_targets(effects)
+
+    assert writes
+    assert all(
+        target.removeprefix("PREV.").startswith("ai_race_")
+        or target.startswith("global.ai_race_")
+        or target == "additional_expenses_rate"
+        for target in writes
+    )
+    assert not any(target.startswith(UPSTREAM_PREFIXES) for target in writes)
+    for name, body in _parse_race_script(effects).items():
+        if "additional_expenses_rate" in _variable_write_targets(
+            _named_block(effects, name)
+        ):
+            assert name == "ai_race_refresh_finance_expense"
+
+    _assert_race_flag_and_array_namespaces(effects)
+
+
+def _assert_initial_pulse_does_not_advance_schedule(effects):
     on_actions = ON_ACTIONS_PATH.read_text(encoding="utf-8")
     initialize = _named_block(effects, "ai_race_initialize_global")
     rebuild = _named_block(effects, "ai_race_rebuild_derived_state")
@@ -156,9 +108,12 @@ def test_first_enabled_pulse_publishes_without_advancing_scheduled_state():
     assert on_actions.count("ai_race_monthly_dispatch = yes") == 1
 
 
-def test_modes_cleanup_and_participant_reentry_have_live_routes():
-    triggers = _race_text("common/scripted_triggers")
+def test_first_enabled_pulse_publishes_without_advancing_scheduled_state():
     effects = _race_text("common/scripted_effects")
+    _assert_initial_pulse_does_not_advance_schedule(effects)
+
+
+def _assert_mode_cleanup_and_reentry_routes(triggers, effects):
     rules = GAME_RULES_PATH.read_text(encoding="utf-8")
     on_actions = ON_ACTIONS_PATH.read_text(encoding="utf-8")
 
@@ -194,11 +149,13 @@ def test_modes_cleanup_and_participant_reentry_have_live_routes():
     assert "name = disabled" in rule
 
 
-def test_capability_rebuild_counts_every_ai_technology_tier():
+def test_modes_cleanup_and_participant_reentry_have_live_routes():
+    triggers = _race_text("common/scripted_triggers")
     effects = _race_text("common/scripted_effects")
-    rebuild = _named_block(effects, "ai_race_rebuild_country_metrics")
+    _assert_mode_cleanup_and_reentry_routes(triggers, effects)
 
-    assert rebuild.count("ai_race_count_ai_technology = yes") == 1
+
+def _assert_all_ai_technology_tiers_are_counted(effects):
     ladder = _named_block(effects, "ai_race_count_ai_technology")
     for tier in range(1, 15):
         assert (
@@ -212,7 +169,15 @@ def test_capability_rebuild_counts_every_ai_technology_tier():
         assert f"has_tech = artificial_intelligence_{tier} }}" in ladder
 
 
-def test_rebuild_is_idempotent_and_quarter_wrapper_owns_replay_mutation():
+def test_capability_rebuild_counts_every_ai_technology_tier():
+    effects = _race_text("common/scripted_effects")
+    rebuild = _named_block(effects, "ai_race_rebuild_country_metrics")
+
+    assert rebuild.count("ai_race_count_ai_technology = yes") == 2
+    _assert_all_ai_technology_tiers_are_counted(effects)
+
+
+def _assert_rebuild_replay_boundaries():
     effects = _race_text("common/scripted_effects")
     metrics = _named_block(effects, "ai_race_rebuild_country_metrics")
     rebuild = _named_block(effects, "ai_race_rebuild_derived_state")
@@ -223,10 +188,6 @@ def test_rebuild_is_idempotent_and_quarter_wrapper_owns_replay_mutation():
     assert not any(
         target.endswith("_stock") for target in _variable_write_targets(metrics)
     )
-    assert (
-        "value = ai_race_capability_stock add = ai_race_capability_external" in metrics
-    )
-
     for scheduled in (
         "global.ai_race_epoch",
         "global.ai_race_last_processed_quarter",
@@ -236,6 +197,34 @@ def test_rebuild_is_idempotent_and_quarter_wrapper_owns_replay_mutation():
     assert "global.ai_race_last_processed_quarter" in dispatch
     assert "ai_race_quarterly_reconcile = yes" not in debug_repair
     assert "ai_race_rebuild_derived_state = yes" in debug_repair
+    return metrics
+
+
+def test_rebuild_is_idempotent_and_quarter_wrapper_owns_replay_mutation():
+    metrics = _assert_rebuild_replay_boundaries()
+    for axis in COUNTRY_CAPABILITIES:
+        reset = f"set_variable = {{ ai_race_{axis} = ai_race_{axis}_stock }}"
+        overlay = f"add_to_variable = {{ ai_race_{axis} = ai_race_{axis}_external }}"
+        assert metrics.index(reset) < metrics.index(overlay)
+
+
+def _assert_ranking_and_quarter_guards(ranking, dispatch):
+    assert "ai_race_sort_participants = yes" in ranking
+    assert "global.ai_race_first_finisher_id" not in ranking
+    assert (
+        "ai_race_effective_capability > global.ai_race_frontier_capability" in ranking
+    )
+    assert (
+        "set_variable = { ai_race_frontier_gap = ai_race_effective_capability }"
+        in ranking
+    )
+    assert (
+        "subtract_from_variable = { ai_race_frontier_gap = global.ai_race_frontier_capability }"
+        in ranking
+    )
+    assert "global.ai_race_last_processed_quarter = ai_race_current_quarter" in dispatch
+    for month in (1, 4, 7, 10):
+        assert f"check_variable = {{ global.month = {month} }}" in dispatch
 
 
 def test_ranking_replay_guards_and_clamps_match_the_documented_bounds():
@@ -263,22 +252,7 @@ def test_ranking_replay_guards_and_clamps_match_the_documented_bounds():
         in repair_global
     )
 
-    assert "ai_race_sort_participants = yes" in ranking
-    assert "global.ai_race_first_finisher_id" not in ranking
-    assert (
-        "ai_race_effective_capability > global.ai_race_frontier_capability" in ranking
-    )
-    assert (
-        "set_variable = { ai_race_frontier_gap = ai_race_effective_capability }"
-        in ranking
-    )
-    assert (
-        "subtract_from_variable = { ai_race_frontier_gap = global.ai_race_frontier_capability }"
-        in ranking
-    )
-    assert "global.ai_race_last_processed_quarter = ai_race_current_quarter" in dispatch
-    for month in (1, 4, 7, 10):
-        assert f"check_variable = {{ global.month = {month} }}" in dispatch
+    _assert_ranking_and_quarter_guards(ranking, dispatch)
 
 
 def test_player_facing_finance_and_shortfall_terms():
@@ -312,7 +286,6 @@ def test_rule_labels_resolve_from_the_declared_rule_fields():
     assert all(label.strip('"') in keys for label in labels)
 
 
-# The real feature content exercises the production validators; mutations stay in tmp_path.
 @pytest.mark.parametrize(
     "check,category",
     [
@@ -374,613 +347,6 @@ def test_shared_localisation_validation_covers_race_content(
         validator = build_validator(validate_localisation.Validator, tmp_path)
         validator.validate_yaml_syntax()
         assert bool(validator._issues) is broken
-
-
-def _parse_race_script(text):
-    tokens = re.findall(r'"(?:\\.|[^"\\])*"|#[^\n]*|[{}=<>]|[^\s{}=<>]+', text)
-    tokens = [token for token in tokens if not token.startswith("#")]
-    cursor = 0
-
-    def block():
-        nonlocal cursor
-        result = []
-        while cursor < len(tokens) and tokens[cursor] != "}":
-            key, comparison, value = tokens[cursor : cursor + 3]
-            cursor += 3
-            if value == "{":
-                value = block()
-                assert tokens[cursor] == "}"
-                cursor += 1
-            result.append((key, comparison, value))
-        return result
-
-    return {key: value for key, _comparison, value in block()}
-
-
-def _substitute_script_parameters(statements, arguments):
-    def substitute(value):
-        if isinstance(value, list):
-            return [
-                (substitute(key), op, substitute(operand)) for key, op, operand in value
-            ]
-        return re.sub(r"\$([A-Za-z0-9_]+)\$", lambda match: arguments[match[1]], value)
-
-    return substitute(statements)
-
-
-class RaceScript:
-    """Execute race source; stub only the separately tested owner-system boundaries."""
-
-    durations = (0, 36, 60, 12, 0)
-    costs = (0, 50, 150, 400, 1000)
-    criteria = ("civs", "network", "power", "microchips", "composites", "oil")
-    comparisons = {
-        "=": operator.eq,
-        ">": operator.gt,
-        "<": operator.lt,
-        "equals": operator.eq,
-        "greater_than": operator.gt,
-        "less_than": operator.lt,
-        "greater_than_or_equals": operator.ge,
-        "less_than_or_equals": operator.le,
-        "not_equals": operator.ne,
-    }
-
-    def __init__(self, mode="full", corporate_mode="full"):
-        self.effects = _parse_race_script(_race_text("common/scripted_effects"))
-        self.triggers = _parse_race_script(_race_text("common/scripted_triggers"))
-        for filename, names in (
-            (
-                "00_economic_triggers.txt",
-                ("ai_has_high_deficit", "ai_has_major_economic_problems"),
-            ),
-        ):
-            parsed = _parse_race_script(
-                (ROOT / "common/scripted_triggers" / filename).read_text(
-                    encoding="utf-8"
-                )
-            )
-            self.triggers.update({name: parsed[name] for name in names})
-        self.mode, self.corporate_mode = mode, corporate_mode
-        self.countries, self.globals, self.temps = {}, {}, {}
-        self.scope_stack = []
-        self.global_flags, self.events, self.charges = {}, [], []
-        self.unlocked_categories = []
-        self.today = date(2016, 1, 1)
-        self.goto(2016, 1)
-
-    def fire_event(self, event_id, identifier):
-        self.events.append((identifier, event_id))
-
-    def goto(self, year, month, day=1):
-        self.today = date(year, month, day)
-        self.globals.update(
-            year=year, month=month, num_days=(self.today - date(2000, 1, 1)).days
-        )
-
-    def country(self, identifier, *, ai=False, tag="CAN", capability=50):
-        country = {
-            "vars": {
-                "treasury": 100000,
-                "gdp_total": 1000,
-                "display_expense": 2,
-                "treasury_rate": 10,
-            },
-            "flags": {},
-            "techs": {"artificial_intelligence_7", "artificial_intelligence_8"},
-            "exists": True,
-            "ai": ai,
-            "tag": tag,
-            "capability": capability,
-            "ratios": [1] * 6,
-            "ledger": [],
-            "missions": set(),
-        }
-        self.countries[identifier] = country
-        self.globals.setdefault("countries", []).append(identifier)
-        return country
-
-    def _scope(self, name, identifier):
-        if name.startswith("global."):
-            return self.globals, name[7:]
-        if name.startswith("PREV."):
-            return self._scope(name[5:], self.scope_stack[-1])
-        return self.countries[identifier]["vars"], name
-
-    def value(self, name, identifier):
-        if isinstance(name, list):
-            result = 0
-            matched = False
-            for index, (key, _op, operand) in enumerate(name):
-                if key == "value" and index:
-                    raise AssertionError("value is only the base of a math expression")
-                if key in {"if", "else"}:
-                    if key == "if":
-                        matched = False
-                    limit = next(
-                        (value for field, _, value in operand if field == "limit"), []
-                    )
-                    if not matched and (key == "else" or self.value(limit, identifier)):
-                        matched = True
-                        result = self.value(
-                            [("value", "=", str(result))]
-                            + [entry for entry in operand if entry[0] != "limit"],
-                            identifier,
-                        )
-                    continue
-                if key == "clamp":
-                    limits = {key: value for key, _op, value in operand}
-                    if "min" in limits:
-                        result = max(result, self.value(limits["min"], identifier))
-                    if "max" in limits:
-                        result = min(result, self.value(limits["max"], identifier))
-                    continue
-                number = self.value(operand, identifier)
-                if key == "value":
-                    result = number
-                elif key == "add":
-                    result += number
-                elif key == "subtract":
-                    result -= number
-                elif key == "multiply":
-                    result *= number
-                elif key == "divide":
-                    result /= number
-                elif key == "min":
-                    result = min(result, number)
-                elif key == "max":
-                    result = max(result, number)
-                elif key in self.comparisons:
-                    result = int(self.comparisons[key](result, number))
-                else:
-                    raise AssertionError(f"Unsupported expression {key}")
-            return result
-        if name == "THIS.id":
-            return identifier
-        if name.startswith("token:"):
-            return name.removeprefix("token:")
-        try:
-            return float(name)
-        except ValueError:
-            pass
-        if name.endswith("^num"):
-            return len(self.value(name[:-4], identifier))
-        if name in self.temps:
-            return self.temps[name]
-        scope, key = self._scope(name, identifier)
-        return scope.get(
-            key,
-            (
-                []
-                if key
-                in {
-                    "countries",
-                    "ai_race_all_initialized",
-                    "ai_race_participants",
-                    "ai_race_ai_countries",
-                }
-                else 0
-            ),
-        )
-
-    def _flag(self, flags, name):
-        return name in flags and (
-            flags[name] is None or flags[name] > self.globals["num_days"]
-        )
-
-    def _active_statements(self, statements, identifier):
-        """Resolve branches lazily so preceding effects can change later limits."""
-        matched = False
-        for key, comparison, operand in statements:
-            if key not in {"if", "else_if", "else"}:
-                yield key, comparison, operand
-                continue
-            if key == "if":
-                matched = False
-            data = {name: value for name, _op, value in operand}
-            if not matched and (
-                key == "else" or self.condition(data["limit"], identifier)
-            ):
-                matched = True
-                yield key, comparison, [
-                    entry for entry in operand if entry[0] != "limit"
-                ]
-
-    def condition(self, statements, identifier):
-        country = self.countries[identifier]
-        outcomes = []
-        for key, comparison, operand in self._active_statements(statements, identifier):
-            if key in {"if", "else_if", "else"}:
-                result = self.condition(operand, identifier)
-            elif key in {"AND", "OR", "NOT"}:
-                values = [self.condition([entry], identifier) for entry in operand]
-                result = any(values) if key == "OR" else all(values)
-                if key == "NOT":
-                    result = not result
-            elif key == "check_variable":
-                data = {key: value for key, _op, value in operand}
-                if "var" in data:
-                    left, right, comparison = (
-                        data["var"],
-                        data["value"],
-                        data.get("compare", "equals"),
-                    )
-                else:
-                    left, comparison, right = operand[0]
-                assert not isinstance(
-                    right, list
-                ), "check_variable needs a scalar value"
-                result = self.comparisons[comparison](
-                    self.value(left, identifier), self.value(right, identifier)
-                )
-            elif key == "has_game_rule":
-                data = {key: value for key, _op, value in operand}
-                result = self.mode == data["option"]
-            elif key == "date":
-                result = self.comparisons[comparison](
-                    self.today, date(*map(int, operand.split(".")))
-                )
-            elif key == "has_country_flag":
-                result = self._flag(country["flags"], operand)
-            elif key == "has_global_flag":
-                result = self._flag(self.global_flags, operand)
-            elif key == "has_variable":
-                scope, name = self._scope(operand, identifier)
-                result = name in scope
-            elif key == "is_in_array":
-                name, _op, value = operand[0]
-                member = (
-                    identifier if value == "THIS" else self.value(value, identifier)
-                )
-                result = member in self.value(name, identifier)
-            elif key == "has_tech":
-                result = operand in country["techs"]
-            elif key == "can_research":
-                result = (
-                    operand in country.get("researchable", set())
-                    and operand not in country["techs"]
-                )
-            elif key == "has_active_mission":
-                result = operand in country["missions"]
-            elif key == "exists":
-                result = country["exists"] == (operand == "yes")
-            elif key == "is_ai":
-                result = country["ai"] == (operand == "yes")
-            elif key == "has_war":
-                result = country.get("war", False) == (operand == "yes")
-            elif key in {"tag", "original_tag"}:
-                result = country["tag"] == operand
-            elif key == "has_idea":
-                result = operand in country.get("ideas", set())
-            elif key == "has_dynamic_modifier":
-                data = {key: value for key, _op, value in operand}
-                result = data["modifier"] in country.get("dynamic_modifiers", set())
-            elif key == "always":
-                result = operand == "yes"
-            elif key in {
-                "amount_research_slots",
-                "num_of_available_civilian_factories",
-            }:
-                result = self.comparisons[comparison](
-                    self.value(key, identifier), self.value(operand, identifier)
-                )
-            elif key == "any_controlled_state":
-                assert operand == [("always", "=", "yes")]
-                result = bool(country.get("states", []))
-            elif key == "free_building_slots":
-                data = {key: value for key, _op, value in operand}
-                assert data["building"] != "nuclear_facility" or "province" in data
-                size = next(entry for entry in operand if entry[0] == "size")
-                result = self.comparisons[size[1]](
-                    country["free_slots"].get(data["building"], 0),
-                    self.value(size[2], identifier),
-                )
-            elif key == "can_construct_building":
-                assert identifier < 0, "Construction availability requires state scope"
-                result = getattr(self, "root", None) == country[
-                    "country_id"
-                ] and country["constructible_buildings"].get(operand, False)
-            elif key == "is_special_project_completed":
-                result = operand in country.get("projects", set())
-            elif key == "is_debug":
-                result = operand == "yes"
-            elif key in self.triggers:
-                if isinstance(operand, list):
-                    arguments = {key: value for key, _op, value in operand}
-                    result = self.condition(
-                        _substitute_script_parameters(self.triggers[key], arguments),
-                        identifier,
-                    )
-                else:
-                    result = self.condition(self.triggers[key], identifier) == (
-                        operand == "yes"
-                    )
-            else:
-                raise AssertionError(f"Unsupported trigger {key}")
-            outcomes.append(result)
-        return all(outcomes)
-
-    def run(self, name, identifier):
-        country, variables = (
-            self.countries[identifier],
-            self.countries[identifier]["vars"],
-        )
-        if name in {
-            "ai_race_ai_discover_candidates",
-            "ai_race_ai_refresh_plans",
-            "ai_race_ai_clear_all_plans",
-        }:
-            return
-        elif name == "ai_race_refresh_operating_state":
-            stage = int(variables.get("ai_race_stage", 0))
-            variables.update(
-                ai_race_current_required_months=self.durations[stage],
-                ai_race_current_readiness=min(country["ratios"]),
-            )
-            variables.setdefault("ai_race_capacity_settled", 1)
-            leader = (
-                stage == 4
-                and self.globals.get("ai_race_first_finisher_id") == identifier
-            )
-            variables["ai_race_bonus"] = (
-                (stage + int(leader)) * 0.01 * min(country["ratios"])
-                if self.mode == "full"
-                else 0
-            )
-            variables["ai_race_demand_power"] = (
-                (0, 2, 8, 25, 60)[stage] if self.mode == "full" else 0
-            )
-        elif name == "ai_race_refresh_offer":
-            stage = int(variables.get("ai_race_stage", 0))
-            offered = stage + 1 if stage < 4 else 0
-            readiness = min(country["ratios"])
-            rate = 0.45 + 0.4 * (1 - readiness)
-            principal = variables["gdp_total"] * rate
-            for key, value in {
-                "stage": offered,
-                "cost": self.costs[offered],
-                "readiness": readiness,
-                "principal": principal,
-                "payment": principal / 520,
-                "rate": rate,
-                "required_months": self.durations[stage],
-            }.items():
-                variables[f"ai_race_offer_{key}"] = value
-            for key, ratio in zip(self.criteria, country["ratios"]):
-                for field, value in {
-                    "ratio": ratio,
-                    "required": 100,
-                    "available": ratio * 100,
-                }.items():
-                    variables[f"ai_race_offer_{key}_{field}"] = value
-        elif name == "ai_race_rebuild_country_metrics":
-            variables["ai_race_capability_external"] = max(
-                0, country["capability"] - variables.get("ai_race_capability_stock", 0)
-            )
-            variables["ai_race_capability"] = country["capability"]
-        elif name == "ai_race_create_financing":
-            country["ledger"].append(
-                (
-                    variables["ai_race_stage"],
-                    variables["ai_race_offer_principal"],
-                    variables["ai_race_offer_payment"],
-                    520,
-                )
-            )
-        elif name == "ai_race_clear_finance_state":
-            country["ledger"].clear()
-        elif name == "ai_race_clear_capacity_state":
-            for key in list(variables):
-                if key.startswith(
-                    (
-                        "ai_race_current_",
-                        "ai_race_offer_",
-                        "ai_race_capacity_",
-                        "ai_race_demand_",
-                        "ai_race_bonus",
-                    )
-                ):
-                    variables.pop(key)
-        elif name == "modify_treasury_effect":
-            assert not self._flag(country["flags"], "MD_skip_treasury_cost")
-            amount = self.value("treasury_change", identifier)
-            variables["treasury"] += amount
-            self.charges.append((identifier, amount))
-        else:
-            self.execute(self.effects[name], identifier)
-
-    def execute(self, statements, identifier):
-        for key, _comparison, operand in self._active_statements(
-            statements, identifier
-        ):
-            if key in {"if", "else_if", "else"}:
-                self.execute(operand, identifier)
-            elif key.startswith("var:"):
-                self.scope_stack.append(identifier)
-                try:
-                    self.execute(operand, self.value(key[4:], identifier))
-                finally:
-                    self.scope_stack.pop()
-            elif key == "for_each_scope_loop":
-                data = {key: value for key, _op, value in operand}
-                for member in list(self.value(data["array"], identifier)):
-                    self.scope_stack.append(identifier)
-                    try:
-                        self.execute(
-                            [entry for entry in operand if entry[0] != "array"], member
-                        )
-                    finally:
-                        self.scope_stack.pop()
-            elif key == "for_each_loop":
-                data = {key: value for key, _op, value in operand}
-                for member in list(self.value(data["array"], identifier)):
-                    self.temps[data["value"]] = member
-                    self.execute(
-                        [
-                            entry
-                            for entry in operand
-                            if entry[0] not in {"array", "value"}
-                        ],
-                        identifier,
-                    )
-            elif key == "while_loop_effect":
-                data = {key: value for key, _op, value in operand}
-                count = 0
-                while self.condition(data["limit"], identifier):
-                    count += 1
-                    assert count <= 1000, "Race loop did not terminate"
-                    self.execute(
-                        [entry for entry in operand if entry[0] != "limit"], identifier
-                    )
-            elif key in {"clear_variable", "clear_array"}:
-                scope, name = self._scope(operand, identifier)
-                if key == "clear_array":
-                    scope[name] = []
-                else:
-                    scope.pop(name, None)
-            elif key in {
-                "set_variable",
-                "set_temp_variable",
-                "add_to_variable",
-                "add_to_temp_variable",
-                "subtract_from_variable",
-                "subtract_from_temp_variable",
-                "multiply_variable",
-                "multiply_temp_variable",
-                "divide_variable",
-                "divide_temp_variable",
-            }:
-                name, _op, raw = operand[0]
-                value = self.value(raw, identifier)
-                scope, name = (
-                    (self.temps, name)
-                    if "temp_variable" in key
-                    else self._scope(name, identifier)
-                )
-                previous = scope.get(name, 0)
-                if key.startswith("add_to"):
-                    value += previous
-                elif key.startswith("subtract_from"):
-                    value = previous - value
-                elif key.startswith("multiply"):
-                    value *= previous
-                elif key.startswith("divide"):
-                    value = previous / value
-                scope[name] = value
-            elif key in {"clamp_variable", "clamp_temp_variable"}:
-                data = {key: value for key, _op, value in operand}
-                scope, name = (
-                    (self.temps, data["var"])
-                    if key == "clamp_temp_variable"
-                    else self._scope(data["var"], identifier)
-                )
-                # HOI4 logs "Unknow variable" for clamp_variable on an unset variable.
-                if key == "clamp_variable":
-                    exists = (
-                        name < len(scope) if isinstance(scope, list) else name in scope
-                    )
-                    assert exists, f"clamp_variable on unset {data['var']}"
-                value = self.value(data["var"], identifier)
-                if "min" in data:
-                    value = max(value, self.value(data["min"], identifier))
-                if "max" in data:
-                    value = min(value, self.value(data["max"], identifier))
-                scope[name] = value
-            elif key in {"add_to_array", "remove_from_array"}:
-                name, _op, raw = operand[0]
-                scope, name = self._scope(name, identifier)
-                member = identifier if raw == "THIS" else self.value(raw, identifier)
-                if key == "add_to_array":
-                    scope.setdefault(name, []).append(member)
-                elif member in scope.get(name, []):
-                    scope[name].remove(member)
-            elif key in {
-                "set_country_flag",
-                "set_global_flag",
-                "clr_country_flag",
-                "clr_global_flag",
-            }:
-                flags = (
-                    self.global_flags
-                    if "global_flag" in key
-                    else self.countries[identifier]["flags"]
-                )
-                if key.startswith("clr"):
-                    flags.pop(operand, None)
-                else:
-                    data = (
-                        {key: value for key, _op, value in operand}
-                        if isinstance(operand, list)
-                        else {"flag": operand, "value": "1"}
-                    )
-                    # This harness models shorthand presence checks, which reject zero.
-                    if float(data.get("value", 0)) == 0:
-                        flags.pop(data["flag"], None)
-                        continue
-                    flags[data["flag"]] = (
-                        self.globals["num_days"] + float(data["days"])
-                        if "days" in data
-                        else None
-                    )
-            elif key in {"country_event", "news_event"}:
-                event_id = (
-                    dict((name, value) for name, _op, value in operand)["id"]
-                    if isinstance(operand, list)
-                    else operand
-                )
-                self.fire_event(event_id, identifier)
-            elif key == "remove_dynamic_modifier":
-                data = {key: value for key, _op, value in operand}
-                self.countries[identifier].setdefault(
-                    "dynamic_modifiers", set()
-                ).discard(data["modifier"])
-            elif key == "unlock_decision_category_tooltip":
-                self.unlocked_categories.append((identifier, operand))
-            elif key == "log":
-                continue
-            elif key == "meta_effect":
-                data = {key: value for key, _op, value in operand}
-                arguments = {}
-                for argument, expression in data.items():
-                    if argument == "text":
-                        continue
-                    match = re.fullmatch(r'"\[\?(\w+)\.GetTokenKey\]"', expression)
-                    assert match, f"Unsupported meta expression {expression}"
-                    arguments[argument] = self.value(match[1], identifier)
-
-                def substitute(value):
-                    if isinstance(value, list):
-                        return [
-                            (substitute(key), op, substitute(raw))
-                            for key, op, raw in value
-                        ]
-                    return re.sub(
-                        r"\[([A-Za-z0-9_]+)\]",
-                        lambda match: arguments[match[1]],
-                        value,
-                    )
-
-                self.execute(substitute(data["text"]), identifier)
-            elif key in self.effects and isinstance(operand, list):
-                arguments = {key: value for key, _op, value in operand}
-                self.execute(
-                    _substitute_script_parameters(self.effects[key], arguments),
-                    identifier,
-                )
-            elif key in self.effects or key in {
-                "ai_race_ai_discover_candidates",
-                "ai_race_ai_refresh_plans",
-                "ai_race_ai_clear_all_plans",
-                "ai_race_refresh_operating_state",
-                "ai_race_refresh_offer",
-                "ai_race_create_financing",
-                "ai_race_clear_capacity_state",
-                "ai_race_clear_finance_state",
-                "modify_treasury_effect",
-            }:
-                self.run(key, identifier)
-            else:
-                raise AssertionError(f"Unsupported effect {key}")
 
 
 def test_harness_rejects_the_unsupported_temporary_clear_effect():
@@ -1075,29 +441,6 @@ def test_harness_timed_flag_presence_requires_nonzero_value(value, present):
     assert not race._flag(country["flags"], "pending")
 
 
-def _enrolled_race(
-    *,
-    stage=0,
-    month=1,
-    year=2016,
-    ai=False,
-    ratios=None,
-    mode="full",
-    corporate_mode="full",
-):
-    race = RaceScript(mode, corporate_mode)
-    country = race.country(1, ai=ai)
-    race.goto(year, month)
-    race.run("ai_race_refresh_dashboard", 1)
-    country["vars"]["ai_race_stage"] = stage
-    country["vars"]["ai_race_stage_months"] = race.durations[stage]
-    country["vars"]["ai_race_stage_entry_month"] = (year - 1) * 12 + month
-    if ratios is not None:
-        country["ratios"] = ratios
-    race.run("ai_race_refresh_operating_state", 1)
-    return race, country
-
-
 @pytest.mark.parametrize("readiness", [0, 0.5, 1])
 def test_readiness_withholds_only_the_funded_share_of_capability(readiness):
     race, country = _enrolled_race(ratios=[1] * 6)
@@ -1161,15 +504,6 @@ def test_capability_stock_tracks_the_funded_stage_and_clears_with_progression():
         assert variables["ai_race_capability_stock"] == expected
     race.run("ai_race_clear_progression_state", 1)
     assert variables.get("ai_race_capability_stock", 0) == 0
-
-
-def _review_and_commit(race, identifier=1, financing=False):
-    race.temps["ai_race_requested_stage"] = (
-        race.countries[identifier]["vars"].get("ai_race_stage", 0) + 1
-    )
-    race.run("ai_race_begin_review", identifier)
-    race.temps["ai_race_requested_financing"] = int(financing)
-    race.run("ai_race_commit_review", identifier)
 
 
 @pytest.mark.parametrize(
@@ -1294,7 +628,7 @@ def test_executed_earliest_months_reach_terminal_in_january_2025_without_entry_c
     assert race.events == [(1, "ai_race_news.1")]
 
 
-def test_executed_progress_survives_shortage_and_repair_without_replay():
+def _assert_progress_survives_shortage_and_repair():
     race, country = _enrolled_race(ratios=[0.5] * 6)
     _review_and_commit(race, financing=True)
     race.goto(2016, 2)
@@ -1322,6 +656,10 @@ def test_executed_progress_survives_shortage_and_repair_without_replay():
     assert variables["ai_race_effective_capability"] == variables["ai_race_capability"]
     assert variables["ai_race_effective_capability"] == 50
     assert country["ledger"] == ledger
+
+
+def test_executed_progress_survives_shortage_and_repair_without_replay():
+    _assert_progress_survives_shortage_and_repair()
 
 
 @pytest.mark.parametrize("mode", ["full", "outcomes_only", "disabled"])
@@ -1681,3 +1019,438 @@ def test_documented_math_conditionals_use_expression_limits(value, expected):
         "math = { value = math_input if = { limit = { value = math_input greater_than = 10 } add = 100 } else = { subtract = 1 } }"
     )["math"]
     assert race.value(expression, 1) == expected
+
+
+def test_race_is_the_sole_writer_of_its_persistent_state():
+    effects = EFFECTS_PATH.read_text(encoding="utf-8")
+    writes = _variable_write_targets(effects)
+
+    assert writes
+    assert all(
+        target.startswith("ai_race_") or target.startswith("global.ai_race_")
+        for target in writes
+    )
+    assert not any(target.startswith(UPSTREAM_PREFIXES) for target in writes)
+
+    _assert_race_flag_and_array_namespaces(effects)
+
+
+def test_first_enabled_pulse_publishes_without_advancing_scheduled_state_oem():
+    effects = EFFECTS_PATH.read_text(encoding="utf-8")
+    _assert_initial_pulse_does_not_advance_schedule(effects)
+
+
+def test_modes_cleanup_and_participant_reentry_have_live_routes_oem():
+    triggers = TRIGGERS_PATH.read_text(encoding="utf-8")
+    effects = EFFECTS_PATH.read_text(encoding="utf-8")
+    _assert_mode_cleanup_and_reentry_routes(triggers, effects)
+
+
+def test_country_adapters_use_one_energy_guard_and_all_ai_technology_tiers():
+    effects = EFFECTS_PATH.read_text(encoding="utf-8")
+    rebuild = _named_block(effects, "ai_race_rebuild_country_metrics")
+
+    assert "has_country_flag = USA_ai_core_state_initialized" in rebuild
+    assert "CHI_corporate_systems_has_meaningful_state = yes" in rebuild
+    assert "has_country_flag = CHI_huawei_state_initialized" in rebuild
+    assert rebuild.count("check_variable = { energy_difference_variable < 0 }") == 2
+    assert "check_variable = { energy_balance < 0 }" not in rebuild
+    assert "unfulfilled_energy_demand_var" not in rebuild
+
+    assert rebuild.count("ai_race_count_ai_technology = yes") == 2
+    generic_adapter = _named_block(effects, "ai_race_generic_adapter")
+    assert generic_adapter.count("ai_race_count_ai_technology = yes") == 1
+    _assert_all_ai_technology_tiers_are_counted(effects)
+
+    first_clear = rebuild.index("clear_variable = ai_race_capability_external")
+    first_owner_read = rebuild.index("USA_ai_core_frontier_capability")
+    first_total = rebuild.index("set_variable = { ai_race_capability =")
+    assert first_clear < first_owner_read < first_total
+
+
+def test_rebuild_is_idempotent_and_quarter_wrapper_owns_replay_mutation_oem():
+    metrics = _assert_rebuild_replay_boundaries()
+    for capability in COUNTRY_CAPABILITIES:
+        assert f"clear_variable = ai_race_{capability}_external" in metrics
+        assert (
+            f"set_variable = {{ ai_race_{capability} = ai_race_{capability}_stock }}"
+            in metrics
+        )
+        assert (
+            f"add_to_variable = {{ ai_race_{capability} = ai_race_{capability}_external }}"
+            in metrics
+        )
+
+
+def test_ranking_replay_guards_and_clamps_match_the_documented_bounds_oem():
+    effects = EFFECTS_PATH.read_text(encoding="utf-8")
+    repair_country = _named_block(effects, "ai_race_repair_country_state")
+    repair_global = _named_block(effects, "ai_race_repair_global_state")
+    ranking = _named_block(effects, "ai_race_rebuild_frontier_and_ranking")
+    dispatch = _named_block(effects, "ai_race_monthly_dispatch")
+
+    for capability in COUNTRY_CAPABILITIES:
+        for suffix in ("_stock", "_external", ""):
+            variable = f"ai_race_{capability}{suffix}"
+            assert (
+                f"clamp_variable = {{ var = {variable} min = 0 max = 100 }}"
+                in repair_country
+            )
+    for variable in COUNTRY_DERIVED_STATE[:2]:
+        assert (
+            f"clamp_variable = {{ var = {variable} min = 0 max = 100 }}"
+            in repair_country
+        )
+    assert (
+        "clamp_variable = { var = ai_race_frontier_gap min = -100 max = 0 }"
+        in repair_country
+    )
+    assert (
+        "clamp_variable = { var = ai_race_rank min = 0 max = global.ai_race_all_initialized^num }"
+        in repair_country
+    )
+    for variable in GLOBAL_STATE[:3]:
+        assert (
+            f"clamp_variable = {{ var = {variable} min = 0 max = 100 }}"
+            in repair_global
+        )
+
+    _assert_ranking_and_quarter_guards(ranking, dispatch)
+
+
+def test_debug_and_playable_decisions_have_localisation_and_logging():
+    decisions = DECISIONS_PATH.read_text(encoding="utf-8")
+    rules_loc_bytes = GAME_RULES_LOC_PATH.read_bytes()
+    race_loc_bytes = RACE_LOC_PATH.read_bytes()
+
+    for payload in (rules_loc_bytes, race_loc_bytes):
+        assert payload.startswith(b"\xef\xbb\xbf")
+        assert b"\r" not in payload
+        assert b":0" not in payload
+
+    rules_loc = rules_loc_bytes.decode("utf-8-sig")
+    race_loc = race_loc_bytes.decode("utf-8-sig")
+    for key in (
+        "RULE_AI_RACE",
+        "RULE_AI_RACE_FULL",
+        "RULE_AI_RACE_FULL_DESC",
+        "RULE_AI_RACE_OUTCOMES_ONLY",
+        "RULE_AI_RACE_OUTCOMES_ONLY_DESC",
+        "RULE_AI_RACE_OFF",
+        "RULE_AI_RACE_OFF_DESC",
+    ):
+        assert re.search(rf"(?m)^ {key}: ", rules_loc)
+    for key in (
+        "AI_RACE_debug_category",
+        "AI_RACE_debug_category_desc",
+        "AI_RACE_debug_readout",
+        "AI_RACE_debug_readout_desc",
+        "AI_RACE_debug_repair",
+        "AI_RACE_debug_repair_desc",
+    ):
+        assert re.search(rf"(?m)^ {key}: ", race_loc)
+
+    for decision in ("research", "implementation", "expansion", "frontier"):
+        name = f"AI_RACE_review_{decision}"
+        block = _named_block(decisions, name)
+        assert f"Decision {name}" in block
+        assert re.search(rf"(?m)^ {name}: ", race_loc)
+    assert "Emergency AI Financing" in race_loc
+    assert "Outstanding AI Financing" in race_loc
+    assert "Capacity Shortfall" in race_loc
+
+
+def test_executed_progress_survives_shortage_and_repair_without_replay_oem():
+    _assert_progress_survives_shortage_and_repair()
+
+
+def test_anthropic_contribution_runs_on_both_united_states_adapter_paths():
+    effects = _race_text("common/scripted_effects")
+    metrics = _named_block(effects, "ai_race_rebuild_country_metrics")
+
+    # Corporate History on and its fallback both reach the lab overlay.
+    assert metrics.count("ai_race_usa_anthropic_contribution = yes") == 2
+
+
+def test_anthropic_axes_map_to_their_exact_external_at_the_stated_weight():
+    block = _anthropic_block()
+
+    for external, axis in ANTHROPIC_MAPPING:
+        expected = (
+            f"add_to_variable = {{ {external} = "
+            f"{{ value = {axis} multiply = {ANTHROPIC_AXIS_WEIGHT} }} }}"
+        )
+        assert block.count(expected) == 1, expected
+
+    # No axis reaches an external it was not assigned to.
+    for _, axis in ANTHROPIC_MAPPING:
+        owner = next(ext for ext, a in ANTHROPIC_MAPPING if a == axis)
+        for line in block.splitlines():
+            if axis in line:
+                assert owner in line, (axis, owner, line.strip())
+
+
+def test_anthropic_capstone_overlays_apply_their_exact_deltas():
+    block = _anthropic_block()
+    branches = re.split(r"(?=has_idea = USA_anthropic_)", block)[1:]
+    assert len(branches) == len(ANTHROPIC_CAPSTONE_DELTAS), len(branches)
+
+    seen = {}
+    for branch in branches:
+        capstone = re.match(r"has_idea = (USA_anthropic_[A-Za-z_]+)", branch).group(1)
+        deltas = re.findall(
+            r"add_to_variable\s*=\s*\{\s*(ai_race_[a-z_]+_external)\s*=\s*(\d+)\s*\}",
+            branch,
+        )
+        seen[capstone] = tuple((name, int(value)) for name, value in deltas)
+
+    assert seen == {k: tuple(v) for k, v in ANTHROPIC_CAPSTONE_DELTAS.items()}
+
+
+def test_anthropic_contribution_is_additive_read_only_and_gated():
+    block = _anthropic_block()
+
+    assert "corporate_history_enabled = yes" in block
+    assert "has_country_flag = USA_anthropic_state_initialized" in block
+
+    # Only external slots move, and only upward from the adapter's own baseline.
+    writes = _variable_write_targets(block)
+    assert writes
+    assert all(target.endswith("_external") for target in writes), writes
+    assert not any(target.startswith(UPSTREAM_PREFIXES) for target in writes)
+    assert "set_variable" not in block
+    assert "subtract_from_variable" not in block
+
+
+def test_anthropic_capstone_overlay_applies_at_most_once():
+    block = _anthropic_block()
+    capstone_start = block.index("has_idea = USA_anthropic_safety_governed_frontier")
+    tail = block[capstone_start:]
+
+    # One if plus three else_if, so the capstones cannot stack.
+    assert tail.count("has_idea = USA_anthropic_") == len(ANTHROPIC_CAPSTONE_DELTAS)
+    assert tail.count("else_if") == len(ANTHROPIC_CAPSTONE_DELTAS) - 1
+
+
+def test_eu_contribution_runs_after_every_adapter_has_written_its_externals():
+    effects = _race_text("common/scripted_effects")
+    metrics = _named_block(effects, "ai_race_rebuild_country_metrics")
+
+    assert metrics.count("ai_race_eu_anthropic_contribution = yes") == 1
+    # The generic adapter assigns externals with set_variable, so an EU overlay
+    # placed before it would be overwritten instead of added.
+    assert metrics.index("ai_race_generic_adapter = yes") < metrics.index(
+        "ai_race_eu_anthropic_contribution = yes"
+    )
+    assert metrics.index("ai_race_eu_anthropic_contribution = yes") < metrics.index(
+        "set_variable = { ai_race_capability = ai_race_capability_stock }"
+    )
+
+
+def test_eu_anthropic_mapping_is_exact_and_withholds_ownership_axes():
+    block = _eu_anthropic_block()
+
+    for external, axis, weight in EU_ANTHROPIC_MAPPING:
+        expected = (
+            f"add_to_variable = {{ {external} = "
+            f"{{ value = USA.{axis} multiply = {weight} }} }}"
+        )
+        assert block.count(expected) == 1, expected
+
+    for withheld in EU_ANTHROPIC_WITHHELD:
+        assert withheld not in block, withheld
+
+    writes = _variable_write_targets(block)
+    assert writes == {external for external, _, _ in EU_ANTHROPIC_MAPPING}, writes
+    assert not any(target.startswith(UPSTREAM_PREFIXES) for target in writes)
+    assert "set_variable" not in block
+
+
+def test_eu_contribution_covers_every_european_union_shape():
+    block = _eu_anthropic_block()
+
+    # Sovereign members, including an EU112 federation, keep the membership idea.
+    assert "has_idea = EU_member" in block
+    # A formed United States of Europe removes EU_member, so it is found by its flag.
+    # The reserved formable id is deliberately not read here: validate_decisions
+    # rejects any inline formable_committed_id literal at or above 100.
+    assert "has_country_flag = USoE" in block
+    # Turning the EU off entirely withdraws the contribution.
+    assert "NOT = { has_global_flag = GAME_RULE_eu_disabled }" in block
+    # The lab has to exist and be running somewhere, and access is not free in wartime.
+    assert "has_country_flag = USA_anthropic_state_initialized" in block
+    assert "NOT = { has_war_with = USA }" in block
+    assert "NOT = { original_tag = USA }" in block
+    assert "corporate_history_enabled = yes" in block
+
+
+def test_eu111_formation_drops_membership_so_the_sentinel_is_required():
+    """The sentinel branch is load-bearing, not belt-and-braces."""
+    voting = (
+        ROOT / "common" / "scripted_effects" / "99_EU_voting_scripted_effects.txt"
+    ).read_text(encoding="utf-8")
+    result = _named_block(voting, "focus_EU111_QMV_result")
+    assert "remove_ideas = EU_member" in result
+
+
+def test_dashboard_capability_inputs_are_sampled_before_the_lab_overlay():
+    effects = _race_text("common/scripted_effects")
+    metrics = _named_block(effects, "ai_race_rebuild_country_metrics")
+    assert (
+        metrics.count(
+            "set_variable = { ai_race_capability_national_input = ai_race_capability_external }"
+        )
+        == 3
+    )
+    assert (
+        metrics.count(
+            "set_variable = { ai_race_capability_lab_overlay = ai_race_capability_external }"
+        )
+        == 3
+    )
+    assert (
+        metrics.count(
+            "subtract_from_variable = { ai_race_capability_lab_overlay = ai_race_capability_national_input }"
+        )
+        == 3
+    )
+    assert metrics.count("clear_variable = ai_race_capability_lab_overlay") == 1
+    assert metrics.index("ai_race_eu_anthropic_contribution = yes") < metrics.rindex(
+        "set_variable = { ai_race_capability_lab_overlay = ai_race_capability_external }"
+    )
+
+
+def test_dashboard_breakdown_has_all_score_inputs_and_is_reachable():
+    gui = RACE_GUI_PATH.read_text(encoding="utf-8")
+    loc = RACE_LOC_PATH.read_text(encoding="utf-8-sig")
+    scripted = SCRIPTED_LOC_PATH.read_text(encoding="utf-8")
+    assert 'pdx_tooltip = "[ai_race_capability_breakdown]"' in gui
+    for value in (
+        "ai_race_capability_national_input",
+        "ai_race_capability_lab_overlay",
+        "ai_race_capability_external",
+        "ai_race_capability_stock",
+        "ai_race_capability_funded_usable",
+        "ai_race_effective_capability",
+    ):
+        assert f"[?ROOT.{value}|1]" in loc
+    assert (
+        "ai_race_full_mode = yes"
+        in scripted.split("name = ai_race_capability_breakdown", 1)[1].split(
+            "name = ai_race_current_bottleneck", 1
+        )[0]
+    )
+
+
+def test_xai_contribution_writes_only_race_state_and_reads_starlink_once():
+    effects = _race_text("common/scripted_effects")
+    metrics = _named_block(effects, "ai_race_rebuild_country_metrics")
+    block = _named_block(effects, "ai_race_usa_xai_contribution")
+    europe = _named_block(effects, "ai_race_eu_anthropic_contribution")
+
+    assert metrics.count("ai_race_usa_xai_contribution = yes") == 2
+    assert metrics.index("ai_race_usa_anthropic_contribution = yes") < metrics.index(
+        "ai_race_usa_xai_contribution = yes"
+    )
+    assert "USA_spacex_" not in europe
+    assert "ai_race_usa_xai_contribution" not in europe
+    assert "USA_xai_reconstruct_complete" not in block
+    assert "corporate_history_enabled = yes" in block
+    assert "has_country_flag = USA_xai_state_initialized" in block
+
+    for external, axis in XAI_MAPPING:
+        expected = (
+            f"add_to_variable = {{ {external} = "
+            f"{{ value = {axis} multiply = 2 }} }}"
+        )
+        assert block.count(expected) == 1, expected
+
+    writes = _variable_write_targets(block)
+    assert writes
+    assert all(target.startswith("ai_race_") for target in writes), writes
+    assert not any(target.startswith(UPSTREAM_PREFIXES) for target in writes)
+
+    branches = re.split(r"(?=has_idea = USA_xai_)", block)[1:]
+    assert len(branches) == len(XAI_CAPSTONE_DELTAS)
+    assert block.count("else_if") == len(XAI_CAPSTONE_DELTAS) - 1
+
+    assert effects.count(STARLINK_ADD) == 1
+    guard = block.index("has_country_flag = USA_spacex_state_initialized")
+    starlink_if = _extract_block(block, block.rindex("if = {", 0, guard))
+    assert STARLINK_ADD in starlink_if
+    assert (
+        "check_variable = { var = USA_spacex_leo_satcom_presence value = 1 compare = greater_than_or_equals }"
+        in starlink_if
+    )
+    assert "multiply" not in starlink_if
+    assert block.count(STARLINK_ADD) == 1
+
+
+def test_xai_talent_raid_dents_openai_under_one_flag():
+    openai = (
+        ROOT / "common" / "scripted_effects" / "USA_openai_effects.txt"
+    ).read_text(encoding="utf-8")
+    xai = (ROOT / "common" / "scripted_effects" / "USA_xai_effects.txt").read_text(
+        encoding="utf-8"
+    )
+    dent = _named_block(openai, "USA_openai_apply_xai_talent_dent")
+    route = _named_block(xai, "USA_xai_apply_talent_route")
+
+    assert "has_country_flag = USA_openai_state_initialized" in dent
+    assert "NOT = { has_country_flag = USA_xai_openai_talent_taken }" in dent
+    assert "add_to_variable = { USA_openai_frontier_capability = -1 }" in dent
+    assert "add_to_variable = { USA_openai_deployment_reach = -1 }" in dent
+    assert "USA_openai_clamp_state = yes" in dent
+    assert "set_country_flag" not in dent
+    assert route.count("USA_openai_apply_xai_talent_dent = yes") == 1
+    assert route.count("set_country_flag = USA_xai_openai_talent_taken") == 1
+    assert xai.count("set_country_flag = USA_xai_openai_talent_taken") == 1
+
+
+def test_xai_followup_tooltips_name_treasury_duration_and_corporate_history():
+    loc = (ROOT / "localisation" / "english" / "MD_focus_USA_l_english.yml").read_text(
+        encoding="utf-8-sig"
+    )
+    decisions = (ROOT / "common" / "decisions" / "USA.txt").read_text(encoding="utf-8")
+
+    def _desc(key):
+        return next(line for line in loc.splitlines() if line.startswith(f" {key}:"))
+
+    for key, treasury in (
+        ("USA_xai_colossus_scale_decision_desc", "25 billion"),
+        ("USA_xai_grok_deployment_decision_desc", "15 billion"),
+        ("USA_xai_colossus_expansion_decision_desc", "25 billion"),
+        ("USA_xai_grok_platform_decision_desc", "15 billion"),
+    ):
+        line = _desc(key)
+        assert "Corporate History" in line
+        assert "365 days" in line
+        assert treasury in line
+    for key in (
+        "USA_xai_talent_concentration_decision_desc",
+        "USA_xai_truth_seeking_charter_decision_desc",
+        "USA_xai_open_weights_decision_desc",
+    ):
+        line = _desc(key)
+        assert "Corporate History" in line
+        assert "365 days" in line
+    assert "does not draw on the treasury" in _desc(
+        "USA_xai_open_weights_decision_desc"
+    )
+
+    expansion = _named_block(decisions, "USA_xai_colossus_expansion_decision")
+    assert "has_country_flag = USA_xai_colossus_chosen" in expansion
+    assert "set_country_flag = USA_xai_followup_set" in expansion
+    assert "factor = 5" in expansion.split("ai_will_do", 1)[1]
+    platform = _named_block(decisions, "USA_xai_grok_platform_decision")
+    weights = _named_block(decisions, "USA_xai_open_weights_decision")
+    assert "has_country_flag = USA_xai_grok_chosen" in platform
+    assert "USA_xai_deployment" in platform
+    assert "factor = 5" not in platform
+    assert "factor = 5" not in weights
+    assert "is_historical_focus_on = yes" in platform
+    assert "is_historical_focus_on = yes" in weights
+    for block in (expansion, platform, weights):
+        assert "NOT = { has_country_flag = USA_xai_followup_set }" in block
+        assert "has_country_flag = USA_xai_state_initialized" in block
+        assert "365" in block

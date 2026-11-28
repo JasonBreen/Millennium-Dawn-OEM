@@ -7,14 +7,19 @@ from decimal import ROUND_DOWN, Decimal, InvalidOperation
 from pathlib import Path
 
 import pytest
-from ai_race_state_model_test import RaceScript, _parse_race_script, _race_text
+from shared.ai_race_test_support import RaceScript, _parse_race_script, _race_text
 from shared_utils import extract_block_from_text, strip_comments
 
 D = Decimal
+
 ZERO = D(0)
+
 ONE = D(1)
+
 WEEKS = 520
+
 UPFRONT_COSTS = (D(50), D(150), D(400), D(1000))
+
 STAGE_REQUIREMENTS = (
     (D(20), D(10), D(2), D(5), D(2), D(2)),
     (D(40), D(20), D(8), D(20), D(8), D(5)),
@@ -705,14 +710,13 @@ def test_script_readiness_uses_all_six_clamped_ratios_and_scales_power_units(
     assert "ai_race_commit_weekly_bill = yes" not in body
 
 
-def test_script_quote_snapshots_gdp_and_divides_principal_into_520_payments(scripts):
+def _assert_offer_quotes_and_payments(scripts):
     body = _compact(_block(scripts["capacity"], "ai_race_refresh_offer"))
     assert "ai_race_refresh_capacity_sample = yes" not in body
     operating = _block(scripts["capacity"], "ai_race_refresh_operating_state")
     _ordered(
         operating, "calculate_energy_use = yes", "ai_race_refresh_capacity_sample = yes"
     )
-    assert operating.count("ai_race_refresh_capacity_sample = yes") == 1
     callers = [scripts["progression"], scripts["actions"]]
     offers = 0
     for text in callers:
@@ -724,7 +728,6 @@ def test_script_quote_snapshots_gdp_and_divides_principal_into_520_payments(scri
             )
             previous = match.end()
             offers += 1
-    assert offers > 0
     for name in ("ai_race_capture_quote", "ai_race_commit_review"):
         entry = _block(scripts["progression"], name)
         _ordered(
@@ -744,6 +747,13 @@ def test_script_quote_snapshots_gdp_and_divides_principal_into_520_payments(scri
         f"ai_race_offer_payment = {{ value = ai_race_offer_principal divide = {WEEKS} }}"
         in body
     )
+    return operating, offers
+
+
+def test_script_quote_snapshots_gdp_and_divides_principal_into_520_payments(scripts):
+    operating, offers = _assert_offer_quotes_and_payments(scripts)
+    assert operating.count("ai_race_refresh_capacity_sample = yes") == 1
+    assert offers > 0
 
 
 def test_script_capacity_counts_controlled_undamaged_buildings_and_net_resources(
@@ -1153,3 +1163,71 @@ def test_live_finance_totals_preserve_inactive_and_final_installments(
         assert runtime.variables["ai_race_finance_outstanding"] == (
             remaining if installments > 0 else ZERO
         )
+
+
+def test_script_quote_snapshots_gdp_and_divides_principal_into_520_payments_oem(
+    scripts,
+):
+    operating, offers = _assert_offer_quotes_and_payments(scripts)
+    direct_blocks = list(_direct_blocks(operating))
+    full_mode = next(
+        block
+        for name, block in direct_blocks
+        if name == "if" and "ai_race_full_mode = yes" in block
+    )
+    assert len(direct_blocks) == 1
+    assert full_mode.count("ai_race_refresh_capacity_sample = yes") == 1
+    assert not any(name in {"else", "else_if"} for name, _ in direct_blocks)
+    assert offers == 8
+
+
+def test_script_finance_snapshots_each_package_once_and_keeps_rounding_residue(scripts):
+    creation = _compact(_block(scripts["finance"], "ai_race_create_financing"))
+    totals = _compact(_block(scripts["finance"], "ai_race_refresh_finance_totals"))
+    for stage in range(1, 5):
+        assert (
+            f"NOT = {{ has_variable = ai_race_finance_original_{stage} }}" in creation
+        )
+        assert f"ai_race_finance_original_{stage} = ai_race_offer_principal" in creation
+        assert (
+            f"ai_race_finance_remaining_{stage} = ai_race_offer_principal" in creation
+        )
+        assert f"ai_race_finance_weekly_{stage} = ai_race_offer_payment" in creation
+        assert f"ai_race_finance_installments_{stage} = {WEEKS}" in creation
+        assert (
+            f"check_variable = {{ ai_race_finance_installments_{stage} = 1 }}" in totals
+        )
+        assert (
+            f"ai_race_finance_due_{stage} = ai_race_finance_remaining_{stage}" in totals
+        )
+    assert "NOT = { has_variable = ai_race_finance_next_bill_day }" in creation
+    assert (
+        "ai_race_finance_next_bill_day = { value = global.num_days add = 7 }"
+        in creation
+    )
+    assert not re.search(
+        r"(?:add_to|subtract_from)_variable\s*=\s*\{\s*(?:treasury|debt)\s*=", creation
+    )
+
+
+def test_script_weekly_prepare_neutralizes_cached_expense_and_freezes_four_slots(
+    scripts,
+):
+    body = _compact(_block(scripts["finance"], "ai_race_prepare_weekly_bill"))
+    assert (
+        "var = global.num_days value = ai_race_finance_next_bill_day compare = greater_than_or_equals"
+        in body
+    )
+    assert (
+        "add_to_temp_variable = { treasury_rate_gain = ai_race_finance_rate_component }"
+        in body
+    )
+    assert (
+        "subtract_from_temp_variable = { treasury_rate_gain = ai_race_bill_total }"
+        in body
+    )
+    for stage in range(1, 5):
+        assert f"ai_race_bill_{stage} = ai_race_finance_due_{stage}" in body
+        assert f"ai_race_bill_total = ai_race_bill_{stage}" in body
+    assert "set_temp_variable = { ai_race_bill_prepared = 0 }" in body
+    assert "set_temp_variable = { ai_race_bill_prepared = 1 }" in body

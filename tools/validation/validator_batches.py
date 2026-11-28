@@ -128,6 +128,11 @@ BATCHES: Dict[str, Tuple[ValidatorSpec, ...]] = {
             ("common", "events", "history"),
         ),
         ValidatorSpec(
+            "corporate-history-contract",
+            "validate_corporate_history_contract.py",
+            ("common", "events", "localisation", "on-actions", "scripted-effects"),
+        ),
+        ValidatorSpec(
             "gfx-references",
             "validate_gfx_references.py",
             (

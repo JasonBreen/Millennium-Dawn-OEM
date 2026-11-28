@@ -45,7 +45,8 @@ from .loader import (
     load_manifest,
     validate_manifest,
 )
-from .markdown import MAX_ISSUES_STEP_SUMMARY, render
+from .markdown import MAX_ISSUES_STEP_SUMMARY
+from .markdown import render as render
 from .models import Issue, ReportContext, Severity, ValidatorRun
 from .truncation import MAX_COMMENT_BYTES, truncate_if_needed
 

@@ -34,7 +34,6 @@ from validator_batches import ALL_SPECS, BATCHES, ValidatorSpec
 
 PRECOMMIT = REPO_ROOT / ".pre-commit-config.yaml"
 CI_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "test-suite.yml"
-REPORT_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "validation-report.yml"
 VALIDATOR_CACHE_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "validator-cache.yml"
 DOCS_QUALITY_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "docs-quality.yml"
 SETUP_MD_PYTHON = REPO_ROOT / ".github" / "actions" / "setup-md-python" / "action.yml"
@@ -47,7 +46,6 @@ PR_CACHE_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "pr-cache-cleanup.yml"
 
 SCRIPT_ROOTS = ("common", "events", "history")
 OLD_WORKFLOWS = (
-    "coding-pipeline.yml",
     "tools-validation.yml",
     "validator-impact.yml",
     "validator-impact-report.yml",
@@ -203,50 +201,25 @@ def test_mod_tests_matrix_lists_every_batch():
     assert sorted(matrix) == sorted(BATCHES)
 
 
-def _job_commands(workflow, job):
-    return "\n".join(step.get("run", "") for step in workflow["jobs"][job]["steps"])
-
-
-def test_tools_linux_collects_coverage():
+def test_tools_linux_runs_quality_suite():
     workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
     matrix = workflow["jobs"]["tools-tests"]["strategy"]["matrix"]["include"]
-    assert {entry["os"]: entry["coverage"] for entry in matrix} == {
-        "Linux": True,
-        "macOS": False,
-        "Windows": False,
-    }
-    commands = _job_commands(workflow, "tools-tests")
-    assert "-n auto --cov --cov-branch" in commands
+    linux = next(entry for entry in matrix if entry["os"] == "Linux")
+    assert linux["coverage"] is True
+    assert {entry["os"] for entry in matrix} == {"Linux", "macOS", "Windows"}
+    steps = workflow["jobs"]["tools-tests"]["steps"]
+    commands = "\n".join(step.get("run", "") for step in steps)
+    assert "--cov --cov-branch" in commands
     assert "coverage report" in commands
-
-
-def test_tools_quality_runs_beside_the_test_matrix():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
     quality = workflow["jobs"]["tools-quality"]
     assert quality["needs"] == ["detect-changes"]
     assert quality["if"] == workflow["jobs"]["tools-tests"]["if"]
-    commands = _job_commands(workflow, "tools-quality")
+    commands = "\n".join(step.get("run", "") for step in quality["steps"])
     for command in ("ruff check tools", "black --check tools", "pylint tools", "mypy"):
         assert command in commands
     assert "bun run jscpd" in commands
     assert "staged_validators_test.py" in commands
     assert "staged_validators_real_test.py" in commands
-    assert "tools/validate_tools.py --strict" in commands
-    test_commands = _job_commands(workflow, "tools-tests")
-    for command in ("ruff check", "black --check", "pylint", "bun run jscpd"):
-        assert command not in test_commands
-
-
-def test_tools_tests_install_only_the_test_group():
-    setup = "Set up Python and dependencies"
-    assert workflow_step("tools-tests", setup)["with"]["group"] == "test"
-    assert "group" not in workflow_step("tools-quality", setup)["with"]
-    action = yaml.safe_load(SETUP_MD_PYTHON.read_text(encoding="utf-8"))
-    assert action["inputs"]["group"]["default"] == "dev"
-    lint = set(dev_setup._group_packages("dev")) - set(
-        dev_setup._group_packages("test")
-    )
-    assert {spec.split("==")[0] for spec in lint} == {"ruff", "black", "mypy", "pylint"}
 
 
 def test_python_version_declarations_agree():
@@ -304,20 +277,85 @@ def test_tools_checkout_exposes_consumed_configuration():
         ".github/workflows/docs-quality.yml",
         ".github/workflows/nightly-pr-validation.yml",
         ".github/workflows/pr-cache-cleanup.yml",
+        ".github/workflows/pr-housekeeping.yml",
+        ".github/workflows/issue-triage.yml",
+        "common/technology_tags",
+        "common/scripted_guis/01_targeted_operations_gui.txt",
+        "gfx/leaders/generic_politicians/latin_female_001.dds",
         "docs/src/content/resources/developer-setup.md",
     }
     assert required <= sparse
-    # Whole trees would add ~590 MB of translations and art no test reads.
-    assert not {"localisation", "resources"} & sparse
-    assert checkout["with"]["fetch-depth"] == 1
-    assert checkout["with"]["filter"] == "blob:none"
 
 
-def test_content_tests_run_once_with_the_game_tree():
+@pytest.mark.parametrize(
+    "job_name,checkout_name,required",
+    (
+        pytest.param(
+            "tools-tests",
+            "Checkout tools test tree",
+            (
+                ".github/workflows/docs-quality.yml",
+                ".github/workflows/coding-pipeline.yml",
+                ".github/workflows/changelog-conflict-fixer.yml",
+                ".github/workflows/publish-conflict-validation.yml",
+                ".github/scripts/publish_conflict_validation.py",
+                "history/countries/KOR - Korea.txt",
+                "resources/documentation/loc_objects_documentation.md",
+                "common/technology_tags",
+                "common/scripted_guis/00_missiles_scripted_guis.txt",
+                "common/scripted_guis/01_targeted_operations_gui.txt",
+                "common/scripted_guis/03_targeted_operations_security.txt",
+                "common/scripted_effects/00_ct_ai_effects.txt",
+                "common/scripted_effects/01_targeted_operations_view.txt",
+                "common/scripted_localisation/01_targeted_operations_status.txt",
+                "localisation/english/MD_targeted_operations_l_english.yml",
+                "interface/MD_countrymissilesview.gui",
+                "interface/targeted_operations.gui",
+                "interface/targeted_operations_security.gui",
+                "localisation/*/MD_frontend_l_*.yml",
+            ),
+            id="unit fixtures",
+        ),
+        pytest.param(
+            "tools-quality",
+            "Checkout tools quality tree",
+            (
+                "tools",
+                "pyproject.toml",
+                "validation_config.json",
+                "resources/documentation",
+                ".claude/docs/typo-watchlist.md",
+                "package.json",
+                "bun.lock",
+                ".jscpd.json",
+                ".github/actions/setup-md-python/action.yml",
+            ),
+            id="quality inputs",
+        ),
+    ),
+)
+def test_tools_checkouts_include_required_sources(job_name, checkout_name, required):
+    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
+    checkout = next(
+        step
+        for step in workflow["jobs"][job_name]["steps"]
+        if step.get("name") == checkout_name
+    )
+    sparse = set(checkout["with"]["sparse-checkout"].split())
+    for source in required:
+        assert any(
+            source == entry or source.startswith(entry.rstrip("/") + "/")
+            for entry in sparse
+        ), (job_name, source)
+
+
+def test_content_tests_run_once_and_oem_matrix_retains_game_inputs():
     workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
     game_trees = {"common", "events", "history", "localisation/english"}
     tools = workflow["jobs"]["tools-tests"]
-    assert not game_trees & set(tools["steps"][0]["with"]["sparse-checkout"].split())
+    assert {"common", "events", "history", "localisation"} <= set(
+        tools["steps"][0]["with"]["sparse-checkout"].split()
+    )
     suite_runs = [
         step["run"]
         for step in tools["steps"]
@@ -360,20 +398,28 @@ def test_file_paths_run_in_a_lightweight_index_job():
         "${{ needs.detect-changes.outputs.checkout-repository }}"
     )
     assert checkout["with"]["ref"] == "${{ needs.detect-changes.outputs.checkout-ref }}"
+    assert checkout["with"]["path"] == "pr-tree"
     assert checkout["with"]["filter"] == "blob:none"
     sparse = set(checkout["with"]["sparse-checkout"].split())
     assert "descriptor.mod" in sparse
-    assert "tools" in sparse
+    assert "tools" not in sparse
     assert "gfx" not in sparse
     assert "map" not in sparse
+    trusted = next(
+        step
+        for step in path_job["steps"]
+        if step.get("name") == "Checkout trusted file-path validator"
+    )
+    assert trusted["with"]["repository"] == "${{ github.repository }}"
+    assert trusted["with"]["ref"] == "${{ needs.detect-changes.outputs.trusted-ref }}"
     run_step = next(
         step
         for step in path_job["steps"]
         if "validate_file_paths.py" in (step.get("run") or "")
     )
     run = run_step["run"]
-    assert "working-directory" not in run_step
-    assert "python3 tools/validation/validate_file_paths.py --path ." in run
+    assert run_step["working-directory"] == "pr-tree"
+    assert "python3 ../trusted/tools/validation/validate_file_paths.py --path ." in run
     assert "--strict" in run
     assert "--output validation-file-paths.log" in run
     assert any(
@@ -402,14 +448,42 @@ def test_detect_changes_uses_python_grouping():
     assert re.search(
         r'git diff --unified=0 "\$merge_base" "\$HEAD_SHA" -- \\\n'
         r"\s+localisation/english/MD_politics_view_parties_l_english\.yml \\\n"
-        r'\s+"\$hook_path" > party-loc-scope\.diff',
+        r'\s+"\$hook_path" > \.\./party-loc-scope\.diff',
         detect_script,
     )
     assert "party-loc-scope.diff" in text
+    assert (
+        next(
+            step
+            for step in detect["steps"]
+            if step.get("name") == "Derive changed files"
+        )["working-directory"]
+        == "pr-head"
+    )
     assert "collect_changed_files.py" in text
     assert "change_groups.py" in text
     assert "full_suite" in detect["outputs"]
     assert "tools" in detect["outputs"]
+    checkout = next(
+        step for step in detect["steps"] if step.get("name") == "Checkout PR index"
+    )
+    assert checkout["with"]["path"] == "pr-head"
+    assert set(checkout["with"]["sparse-checkout"].split()) == {"descriptor.mod"}
+    tooling = next(
+        step
+        for step in detect["steps"]
+        if step.get("name") == "Checkout change tooling"
+    )
+    assert tooling["with"]["repository"] == (
+        "${{ steps.resolve-ref.outputs.repository }}"
+    )
+    assert tooling["with"]["ref"] == "${{ steps.resolve-ref.outputs.ref }}"
+    derive = next(
+        step["run"]
+        for step in detect["steps"]
+        if step.get("name") == "Derive changed files"
+    )
+    assert "../tooling/tools/validation/collect_changed_files.py" in derive
     upload = next(
         step for step in detect["steps"] if step.get("name") == "Upload changed files"
     )
@@ -419,62 +493,135 @@ def test_detect_changes_uses_python_grouping():
         assert classify([path])["full_suite"] is True
 
 
-def test_dispatch_forces_all_content_groups():
+def test_pull_request_grouping_reads_changed_files_only():
     workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
     script = next(
         step["run"]
         for step in workflow["jobs"]["detect-changes"]["steps"]
         if step.get("name") == "Compute changed groups"
     )
-    assert "--dispatch" in script
+    assert 'if [ "$EVENT_NAME" = "workflow_dispatch" ]; then' in script
+    assert "args+=(--dispatch)" in script
     assert "< changed-files.txt" in script
 
 
-def test_prepare_workspace_materializes_pr_code_on_every_run():
+def test_stacked_pull_requests_keep_validation_read_only():
+    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
+    trigger = _workflow_trigger(CI_WORKFLOW)["pull_request"]
+    assert "branches" not in trigger
+    assert "branches-ignore" not in trigger
+    dispatch = _workflow_trigger(CI_WORKFLOW)["workflow_dispatch"]
+    assert set(dispatch["inputs"]) == {"pr_number", "head_sha", "base_sha"}
+    assert all(value["required"] for value in dispatch["inputs"].values())
+    assert workflow["cache-mode"] == "read"
+    detect = workflow["jobs"]["detect-changes"]
+    resolver = next(
+        step["run"]
+        for step in detect["steps"]
+        if step.get("name") == "Resolve validation ref"
+    )
+    assert "^[1-9][0-9]*$" in resolver
+    assert 'gh api "repos/$GITHUB_REPOSITORY/pulls/$pr_number"' in resolver
+    assert "base_repository=$(printf" in resolver
+    assert '[ "$base_repository" != "$GITHUB_REPOSITORY" ]' in resolver
+    assert "base_sha=$(printf" in resolver
+    assert "jq -r '.base.sha'" in resolver
+    assert "base_ref" not in resolver
+    assert "must target the default branch" not in resolver
+    assert "INPUT_HEAD_SHA" not in resolver
+    assert "INPUT_BASE_SHA" not in resolver
+    assert (
+        'default_branch=$(gh api "repos/$GITHUB_REPOSITORY" --jq .default_branch)'
+    ) in resolver
+    assert "protected_sha=$(gh api" in resolver
+    assert (
+        detect["outputs"]["pr-number"] == "${{ steps.resolve-ref.outputs.pr-number }}"
+    )
+    assert detect["outputs"]["base-sha"] == "${{ steps.resolve-ref.outputs.base-sha }}"
+    assert detect["outputs"]["trusted-ref"] == (
+        "${{ steps.resolve-ref.outputs.protected-sha }}"
+    )
+
+    tools = workflow["jobs"]["tools-tests"]
+    assert "workflow_dispatch" not in tools["if"]
+    for job in workflow["jobs"].values():
+        assert "write" not in job.get("permissions", {}).values()
+
+    prepare = workflow["jobs"]["prepare-workspace"]
+    assert not any(
+        "actions/cache/save@" in step.get("uses", "") for step in prepare["steps"]
+    )
+
+
+def test_prepare_workspace_separates_pr_data_from_validation_tooling():
     workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
     prepare = workflow["jobs"]["prepare-workspace"]
     checkout = next(
-        step for step in prepare["steps"] if step.get("name") == "Checkout PR workspace"
+        step for step in prepare["steps"] if step.get("name") == "Checkout PR content"
     )
     assert checkout["with"]["repository"] == (
         "${{ needs.detect-changes.outputs.checkout-repository }}"
     )
     assert checkout["with"]["ref"] == "${{ needs.detect-changes.outputs.checkout-ref }}"
     assert checkout["with"]["filter"] == "blob:none"
+    pr_sparse = set(checkout["with"]["sparse-checkout"].split())
+    assert "common" in pr_sparse
+    assert "tools" not in pr_sparse
+    assert "pyproject.toml" not in pr_sparse
+    assert ".github/actions/setup-md-python/action.yml" not in pr_sparse
+    tooling = next(
+        step
+        for step in prepare["steps"]
+        if step.get("name") == "Checkout validation tooling"
+    )
+    assert tooling["with"]["repository"] == (
+        "${{ needs.detect-changes.outputs.checkout-repository }}"
+    )
+    assert tooling["with"]["ref"] == (
+        "${{ needs.detect-changes.outputs.checkout-ref }}"
+    )
+    tooling_sparse = set(tooling["with"]["sparse-checkout"].split())
+    assert {"tools", "pyproject.toml"} <= tooling_sparse
+    assert ".github/actions/setup-md-python/action.yml" in tooling_sparse
     checkouts = [
         step for step in prepare["steps"] if "actions/checkout@" in step.get("uses", "")
     ]
-    assert len(checkouts) == 1
+    assert len(checkouts) == 2
     assert not any(
         "validate_file_paths.py" in (step.get("run") or "") for step in prepare["steps"]
     )
-    # An exact-head workspace cache never hit: each head has a new key.
-    assert "md-sparse" not in CI_WORKFLOW.read_text(encoding="utf-8")
-    assert not any(
-        "actions/cache/save@" in step.get("uses", "") for step in prepare["steps"]
-    )
-    assert checkout["with"]["fetch-depth"] == 1
-    assert checkout["with"]["sparse-checkout"] == (
-        "/tools/validation/ci_workspace_profile.txt"
-    )
-    materialize = next(
+    cache = next(
         step
         for step in prepare["steps"]
-        if step.get("name", "").startswith("Materialize")
+        if "actions/cache/restore@" in step.get("uses", "")
+        and step.get("with", {}).get("path")
+        and "sparse" in step.get("id", "")
     )
-    assert "if" not in materialize
-    assert "git sparse-checkout set --no-cone --stdin" in materialize["run"]
-    assert "ci_workspace_profile.txt" in materialize["run"]
+    assert "md-sparse-v3-${{ runner.os }}" in cache["with"]["key"]
+    assert "needs.detect-changes.outputs.head-sha" in cache["with"]["key"]
+    assert "if" not in cache
     valcache = next(
         step
         for step in prepare["steps"]
         if "actions/cache/restore@" in step.get("uses", "")
         and "validation_cache" in step.get("with", {}).get("path", "")
     )
-    assert "if" not in valcache
-    assert "MD_NO_CACHE" not in prepare["env"]
+    assert "full_suite != 'true'" in valcache["if"]
+    assert "workflow_dispatch" not in valcache["if"]
     assert "steps.toolshash.outputs.hash" in valcache["with"]["key"]
     assert "base-sha" not in valcache["with"]["key"]
+
+
+@pytest.mark.parametrize(
+    "path", ["gfx/interface/equipmentdesigner/graphic_db", "gfx/texticons"]
+)
+def test_graphic_assets_are_present_throughout_workspace_preparation(path):
+    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
+    checkout = workflow_step("prepare-workspace", "Checkout PR content")
+    cache = workflow_step("prepare-workspace", "Restore sparse workspace cache")
+    assert path in checkout["with"]["sparse-checkout"].split()
+    assert path in cache["with"]["path"].split()
+    assert path in workflow["env"]["WORKSPACE_PATHS"].split()
 
 
 def test_targeted_b_downloads_and_hands_off_party_loc_scope():
@@ -518,10 +665,14 @@ def test_mod_core_runs_extra_checks_after_batch():
     assert localisation.strict
 
 
-def test_report_job_only_generates_data():
+def test_pull_request_report_only_publishes_an_artifact():
     workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
     report = workflow["jobs"]["report"]
-    assert report["if"] == "${{ always() && !cancelled() }}"
+    assert report["if"] == (
+        "${{ always() && !cancelled() && "
+        "needs.detect-changes.result == 'success' && "
+        "needs.detect-changes.outputs.trusted-ref != '' }}"
+    )
     assert report["permissions"] == {"contents": "read"}
     assert all(
         "write" not in job.get("permissions", {}).values()
@@ -530,46 +681,39 @@ def test_report_job_only_generates_data():
     text = CI_WORKFLOW.read_text(encoding="utf-8")
     assert "--post-comment" not in text
     assert "--checks-api" not in text
-    assert "--comment-output comment.json" in text
+    assert "GITHUB_TOKEN:" not in text
     assert 'pattern: "*results"' in text
     assert any(step.get("name") == "Download changed files" for step in report["steps"])
     assert "full_suite == 'true'" in text
     checkout = next(
         step for step in report["steps"] if "actions/checkout@" in step.get("uses", "")
     )
-    assert "checkout-repository" in checkout["with"]["repository"]
-    assert "checkout-ref" in checkout["with"]["ref"]
+    assert checkout["with"]["repository"] == "${{ github.repository }}"
+    assert checkout["with"]["ref"] == (
+        "${{ needs.detect-changes.outputs.trusted-ref }}"
+    )
+    setup = next(
+        step for step in report["steps"] if step.get("name") == "Set up Python"
+    )
+    assert setup["uses"].startswith("actions/setup-python@")
+    coding_workflow = CI_WORKFLOW.parent / "coding-pipeline.yml"
+    trusted = yaml.safe_load(coding_workflow.read_text(encoding="utf-8"))
+    assert "pull_request_target" in _workflow_trigger(coding_workflow)
+    publisher = trusted["jobs"]["validation-report"]
+    assert publisher["permissions"]["checks"] == "write"
+    assert publisher["permissions"]["pull-requests"] == "write"
 
 
-def test_publisher_uses_trusted_code_and_comment_only_writes():
-    workflow = yaml.safe_load(REPORT_WORKFLOW.read_text(encoding="utf-8"))
-    assert _workflow_trigger(REPORT_WORKFLOW) == {
-        "workflow_run": {"workflows": ["Test Suite"], "types": ["completed"]}
-    }
-    assert workflow["permissions"] == {}
-    job = workflow["jobs"]["publish"]
-    assert job["permissions"] == {
-        "actions": "read",
-        "contents": "read",
-        "pull-requests": "write",
-    }
-    checkout, setup, download, publish = job["steps"]
-    assert checkout["with"]["ref"] == "${{ github.sha }}"
-    assert checkout["with"]["persist-credentials"] is False
-    assert setup["with"]["install"] == "false"
-    assert download["with"]["run-id"] == "${{ github.event.workflow_run.id }}"
-    assert download["with"]["name"] == "validation-report"
-    assert download["with"]["path"] == "${{ runner.temp }}/validation-report"
-    assert publish["env"]["COMMENT_PAYLOAD"] == (
-        "${{ runner.temp }}/validation-report/comment.json"
+def test_oem_report_has_no_competing_artifact_publisher():
+    assert not (CI_WORKFLOW.parent / "validation-report.yml").exists()
+    checkout = workflow_step("tools-tests", "Checkout tools test tree")
+    assert ".github/workflows/validation-report.yml" in (
+        checkout["with"]["sparse-checkout"].splitlines()
     )
-    assert publish["run"] == (
-        'python3 tools/publish_validation_report.py --payload "$COMMENT_PAYLOAD"'
-    )
-    workflow_path = REPORT_WORKFLOW.relative_to(REPO_ROOT).as_posix()
-    assert classify([workflow_path])["full_suite"]
-    tools_checkout = workflow_step("tools-tests", "Checkout tools test tree")
-    assert workflow_path in tools_checkout["with"]["sparse-checkout"].splitlines()
+    report = workflow_step("report", "Generate validation report")
+    assert "--comment-output" not in report["run"]
+    upload = workflow_step("report", "Upload combined report")
+    assert upload["with"]["path"] == "report.md"
 
 
 def test_empty_report_requires_every_validation_job_to_be_skipped():
@@ -599,7 +743,7 @@ def test_suite_gate_requires_every_validation_job():
     workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
     gate = workflow["jobs"]["gate"]
     assert gate["name"] == "Test suite gate"
-    assert gate["if"] == "${{ always() }}"
+    assert gate["if"] == "${{ always() && !cancelled() }}"
     assert set(gate["needs"]) == set(workflow["jobs"]) - {"gate"} - ADVISORY_JOBS
     assert ADVISORY_JOBS <= set(workflow["jobs"]["report"]["needs"])
     failure_step = gate["steps"][0]
@@ -636,7 +780,6 @@ CONTRACT_STRINGS = {
     "pytest-xdist": "pyproject.toml",
     "pytest-cov": "pyproject.toml",
     "--main-tools-baseline": "tools/generate_validation_report.py",
-    "--comment-output": "tools/generate_validation_report.py",
     "--renames": "tools/generate_validation_report.py",
     "--hunks": "tools/generate_validation_report.py",
     "--tooling-changed": "tools/generate_validation_report.py",
@@ -678,7 +821,13 @@ def test_detect_changes_stops_a_head_without_the_ci_contract(tmp_path, dropped):
 def test_contract_guard_covers_what_the_workflow_reads_from_the_head():
     text = CI_WORKFLOW.read_text(encoding="utf-8")
     guard = _contract_guard()
-    checkout = workflow_step("detect-changes", "Checkout PR head")
+    checkout = workflow_step("detect-changes", "Checkout change tooling")
+    assert (
+        workflow_step("detect-changes", "Check CI tooling contract")[
+            "working-directory"
+        ]
+        == "tooling"
+    )
     sparse = {path.lstrip("/") for path in checkout["with"]["sparse-checkout"].split()}
     profiles = set(re.findall(r"tools/validation/\w+_profile\.txt", text))
     assert profiles
@@ -715,119 +864,202 @@ def test_report_restores_baseline_for_full_and_dispatch_runs():
     assert restore["with"]["restore-keys"].strip().endswith("-${{ env.BASELINE_SHA }}-")
     assert '--baseline-commit "$BASELINE_SHA"' in script
     assert "--changed-files changed-files/changed-files.txt" in script
+    assert "--help" in script
+    assert "grep -Fq -- '--changed-files'" in script
     # Renames and hunks ride in the changed-files artifact, from the same
     # merge-base diff; a failed diff fails the step.
     assert "--renames changed-files/renames.txt" in script
     assert "--hunks changed-files/hunks.txt" in script
     assert '--diff-filter=R "$merge_base" "$HEAD_SHA"' in derive["run"]
-    assert "> hunks.txt" in derive["run"]
+    assert derive["working-directory"] == "pr-head"
+    assert "> ../renames.txt" in derive["run"]
+    assert "> ../hunks.txt" in derive["run"]
     assert derive["shell"] == "bash"
     upload = workflow_step("detect-changes", "Upload changed files")
     assert {"renames.txt", "hunks.txt"} <= set(upload["with"]["path"].split())
     assert "if [ -f .validation_baseline/baseline-meta.json ]" not in script
-    assert (
-        "github.event_name == 'workflow_dispatch'" in report["env"]["VALIDATION_SCOPE"]
-    )
+    assert "workflow_dispatch" not in report["env"]["VALIDATION_SCOPE"]
 
 
-@pytest.mark.parametrize(
-    ("job", "artifact"),
-    [
-        ("tools-tests", "tools-tests-${{ matrix.os }}-results"),
-        ("tools-quality", "tools-quality-results"),
-    ],
-)
-def test_tools_sidecars_have_stable_schema(job, artifact):
+def test_tools_sidecars_have_stable_schema():
     workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    steps = workflow["jobs"][job]["steps"]
+    steps = workflow["jobs"]["tools-tests"]["steps"]
     sidecar = next(step for step in steps if step.get("id") == "suite-sidecar")
     assert "suite-run.json" in sidecar["run"]
     for field in ('"suite":"tools"', '"status"', '"errors"', '"warnings"', '"issues"'):
         assert field in sidecar["run"]
-    # A step the sidecar does not count can fail without failing the report.
-    for step in steps:
-        if "id" in step and step is not sidecar:
-            assert f"steps.{step['id']}.outcome" in sidecar["run"], step["id"]
-    upload = next(step for step in steps if "upload-artifact@" in step.get("uses", ""))
-    assert upload["with"]["name"] == artifact
+    upload = next(
+        step for step in steps if step.get("name") == "Upload tools test results"
+    )
+    assert upload["with"]["name"] == "tools-tests-${{ matrix.os }}-results"
 
 
-def test_nightly_dispatches_test_suite_and_matches_its_runs():
-    config = yaml.safe_load(NIGHTLY_WORKFLOW.read_text(encoding="utf-8"))
-    job = config["jobs"]["revalidate-open-prs"]
+@pytest.mark.parametrize(
+    "workflow_name,job_name",
+    (
+        ("nightly-pr-validation.yml", "revalidate-open-prs"),
+        ("changelog-conflict-fixer.yml", "fix-changelog-conflicts"),
+    ),
+)
+def test_schedulers_select_only_eligible_pr_runs(workflow_name, job_name):
+    config = yaml.safe_load(
+        (CI_WORKFLOW.parent / workflow_name).read_text(encoding="utf-8")
+    )
+    job = config["jobs"][job_name]
     script = next(
-        step["run"] for step in job["steps"] if "gh workflow run" in step.get("run", "")
+        step["run"] for step in job["steps"] if "test-suite.yml" in step.get("run", "")
     )
     assert "test-suite.yml" in script
     assert "actions/workflows/test-suite.yml/runs" in script
-    assert "display_title" in script
-    assert "head=$head_sha" in script
-    assert "base=$base_sha" in script
-    assert "grep -Fqx" in script
-    assert "select(.head.repo.full_name == .base.repo.full_name)" in script
+    assert "event=pull_request" in script
+    assert 'event == "pull_request"' in script
+    assert "--paginate --slurp" in script
+    assert "any(.pull_requests[]?; .number == $number)" in script
+    assert "sort_by(.created_at) | reverse | first // empty" in script
+    assert "approve" not in script
+    assert 'if [ -z "$run" ]; then' in script
+    assert "failed=$((failed + 1))" in script
+    if workflow_name == "changelog-conflict-fixer.yml":
+        assert "--method GET" in script
+        assert '-f branch="$head"' in script
+        assert '.status == "completed"' in script
+        assert ".run_attempt <= 50" in script
+        assert "(.created_at | fromdateiso8601) > (now - 30 * 24 * 60 * 60)" in script
+        assert script.index("run_id=$(printf") < script.index("git push --quiet")
+        for condition in (
+            'if ! runs=$(gh api --paginate --slurp "$runs_url" '
+            '--method GET -f branch="$head"); then',
+            'if [ -z "$run" ]; then',
+        ):
+            branch = re.search(re.escape(condition) + r"(.*?)\n\s*fi", script, re.S)
+            assert branch is not None
+            assert "failed=$((failed + 1))" in branch[1]
+            assert "continue" in branch[1]
+        dispatch = re.search(
+            r"if ! gh workflow run test-suite\.yml --ref main \\\n"
+            r'\s+-f pr_number="\$num" -f head_sha="\$commit" \\\n'
+            r'\s+-f base_sha="\$base_sha"; then(.*?)\n\s*fi',
+            script,
+            re.S,
+        )
+        assert dispatch is not None
+        assert "failed=$((failed + 1))" in dispatch[1]
+        assert "continue" in dispatch[1]
+        assert 'gh workflow run changelog-lint.yml --ref "$head"' in script
+    else:
+        assert "actions/runs/$run_id/rerun" in script
+        assert "gh workflow run" not in script
+
+
+def test_exact_head_publisher_holds_the_only_new_write_permission():
+    path = CI_WORKFLOW.parent / "publish-conflict-validation.yml"
+    workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
+    assert workflow["permissions"] == {}
+    assert workflow["cache-mode"] == "none"
+    assert "concurrency" not in workflow
+    assert _workflow_trigger(path)["workflow_run"] == {
+        "workflows": ["Test Suite"],
+        "types": ["in_progress", "completed"],
+    }
+    job = workflow["jobs"]["publish"]
+    assert job["if"] == "github.event.workflow_run.event == 'workflow_dispatch'"
+    assert job["concurrency"] == {
+        "group": "publish-conflict-validation",
+        "queue": "max",
+        "cancel-in-progress": False,
+    }
+    assert job["permissions"] == {
+        "contents": "read",
+        "actions": "read",
+        "checks": "write",
+    }
+    assert "workflow_dispatch" in job["if"]
+    checkout, publish = job["steps"]
+    assert checkout["with"]["ref"] == "${{ github.workflow_sha }}"
+    assert checkout["with"]["persist-credentials"] is False
+    assert checkout["with"]["sparse-checkout"] == (
+        ".github/scripts/publish_conflict_validation.py"
+    )
+    assert publish["run"] == "python3 -I .github/scripts/publish_conflict_validation.py"
+    suite = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
+    for job in suite["jobs"].values():
+        assert job.get("cache-mode", suite["cache-mode"]) == "read"
+        assert "secrets" not in job
+        assert "write" not in job.get("permissions", {}).values()
+    docs = suite["jobs"]["docs-quality"]
+    assert docs["with"]["checkout-ref"] == (
+        "${{ needs.detect-changes.outputs.checkout-ref }}"
+    )
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="the step runs in bash on Linux")
 @pytest.mark.parametrize(
-    ("head_repository", "event", "allowed", "message"),
+    ("head_repository", "event", "allowed"),
     [
         pytest.param(
             "o/r",
-            {"INPUT_PR_NUMBER": "5", "INPUT_HEAD_SHA": "head"},
+            {"GITHUB_EVENT_NAME": "workflow_dispatch"},
             True,
-            None,
             id="same-repo dispatch",
         ),
         pytest.param(
             "fork/r",
-            {"INPUT_PR_NUMBER": "5", "INPUT_HEAD_SHA": "head"},
+            {"GITHUB_EVENT_NAME": "workflow_dispatch"},
             False,
-            "same-repository PRs only",
             id="fork dispatch",
         ),
         pytest.param(
-            "o/r",
-            {"INPUT_PR_NUMBER": "5"},
-            False,
-            "PR dispatch must pin head_sha",
-            id="unpinned dispatch",
+            "fork/r",
+            {"GITHUB_EVENT_NAME": "pull_request"},
+            True,
+            id="fork pull_request run",
         ),
         pytest.param(
-            "fork/r",
-            {"EVENT_PR_NUMBER": "5", "EVENT_HEAD_REPOSITORY": "fork/r"},
-            True,
-            None,
-            id="fork pull_request run",
+            "o/r",
+            {"GITHUB_EVENT_NAME": "workflow_dispatch", "REQUESTED_HEAD": "c" * 40},
+            False,
+            id="stale head pin",
+        ),
+        pytest.param(
+            "o/r",
+            {"GITHUB_EVENT_NAME": "workflow_dispatch", "REQUESTED_BASE": "c" * 40},
+            False,
+            id="stale base pin",
+        ),
+        pytest.param(
+            "o/r",
+            {
+                "GITHUB_EVENT_NAME": "workflow_dispatch",
+                "GITHUB_REF": "refs/heads/feature",
+            },
+            False,
+            id="unprotected dispatch ref",
+        ),
+        pytest.param(
+            "o/r",
+            {"GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_SHA": "c" * 40},
+            False,
+            id="moved protected revision",
         ),
     ],
 )
 def test_dispatch_validates_only_same_repository_prs(
-    tmp_path, head_repository, event, allowed, message
+    tmp_path, head_repository, event, allowed
 ):
-    pr = json.dumps({"head": {"sha": "head", "repo": {"full_name": head_repository}}})
-    gh = write_under_str(tmp_path, "bin/gh", f"#!/bin/sh\nprintf '%s' '{pr}'\n")
-    os.chmod(gh, 0o755)
-    env = {
-        "PATH": f"{tmp_path / 'bin'}{os.pathsep}{os.environ['PATH']}",
-        "GITHUB_OUTPUT": str(tmp_path / "output.txt"),
-        "GITHUB_REPOSITORY": "o/r",
-        "GITHUB_SHA": "main",
-        "EVENT_PR_NUMBER": "",
-        "EVENT_HEAD_REPOSITORY": "",
-        "EVENT_HEAD_SHA": "",
-        "EVENT_BASE_SHA": "base",
-        "INPUT_PR_NUMBER": "",
-        "INPUT_HEAD_SHA": "",
-        "INPUT_BASE_SHA": "",
-        **event,
-    }
+    env = _resolver_environment(tmp_path, head_repository, **event)
     step = workflow_step("detect-changes", "Resolve validation ref")
 
     result = run_bash_step(step["run"], tmp_path, env)
 
-    assert (result.returncode == 0) is allowed, result.stdout
-    if message:
-        assert message in result.stdout
+    assert (result.returncode == 0) is allowed, result.stdout + result.stderr
+    if allowed:
+        output = (tmp_path / "output.txt").read_text(encoding="utf-8")
+        assert f"repository={head_repository}\n" in output
+        assert f"head-sha={_LIVE_HEAD}\n" in output
+        assert f"base-sha={_LIVE_BASE}\n" in output
+    else:
+        assert "Dispatch requires main and the exact live PR head/base" in result.stdout
+        assert not (tmp_path / "output.txt").exists()
 
 
 def test_housekeeping_has_one_job_and_three_actions():
@@ -928,24 +1160,22 @@ def test_validation_config_reaches_every_validator_run():
     text = CI_WORKFLOW.read_text(encoding="utf-8")
     workflow = yaml.safe_load(text)
     assert "validation_config.json" in workflow["env"]["WORKSPACE_PATHS"].split()
-    profile = (VALIDATION_DIR / "ci_workspace_profile.txt").read_text(encoding="utf-8")
-    assert "/validation_config.json" in profile.split()
-    checkout = next(
-        step
-        for step in workflow["jobs"]["report"]["steps"]
-        if step.get("name") == "Checkout report tooling"
-    )
-    assert "validation_config.json" in checkout["with"]["sparse-checkout"].split()
+    for job, step_name in (
+        ("prepare-workspace", "Checkout validation tooling"),
+        ("report", "Checkout report tooling"),
+    ):
+        checkout = next(
+            step
+            for step in workflow["jobs"][job]["steps"]
+            if step.get("name") == step_name
+        )
+        assert "validation_config.json" in checkout["with"]["sparse-checkout"].split()
     for source in (text, VALIDATOR_CACHE_WORKFLOW.read_text(encoding="utf-8")):
         hashes = re.findall(
             r"hashFiles\('tools/validation/\*\*/\*\.py',[^)]*\)", source
         )
         assert hashes
-        assert all(
-            "'validation_config.json'" in h and "'tools/validation/**/*.txt'" in h
-            for h in hashes
-        )
-        assert "'tools/validation/**'" not in source
+        assert all("'validation_config.json'" in h for h in hashes)
     profile = (VALIDATION_DIR / "staged_sparse_profile.txt").read_text(encoding="utf-8")
     assert "/validation_config.json" in profile.split()
     assert classify(["validation_config.json"])["full_suite"] is True
@@ -1104,70 +1334,114 @@ def _stub_commands(tmp_path, **scripts):
     return f"{bin_dir}{os.pathsep}{os.environ['PATH']}"
 
 
-_LIVE_PR = '{"head":{"sha":"live","repo":{"full_name":"o/r"}},"base":{"ref":"main"}}'
+_LIVE_HEAD = "a" * 40
+_LIVE_BASE = "b" * 40
+_LIVE_PR = {
+    "head": {"sha": _LIVE_HEAD, "repo": {"full_name": "o/r"}},
+    "base": {"sha": _LIVE_BASE, "ref": "main", "repo": {"full_name": "o/r"}},
+    "state": "open",
+}
+
+
+def _resolver_environment(tmp_path, head_repository="o/r", **overrides):
+    pr = {
+        **_LIVE_PR,
+        "head": {"sha": _LIVE_HEAD, "repo": {"full_name": head_repository}},
+    }
+    gh = (
+        'case "$2" in\n'
+        f"repos/o/r/pulls/5) printf '%s' '{json.dumps(pr)}';;\n"
+        "repos/o/r) printf '%s' main;;\n"
+        f"repos/o/r/commits/main) printf '%s' '{_LIVE_BASE}';;\n"
+        "*) exit 1;;\nesac"
+    )
+    return {
+        "PATH": _stub_commands(tmp_path, gh=gh),
+        "GITHUB_OUTPUT": str(tmp_path / "output.txt"),
+        "GITHUB_REPOSITORY": "o/r",
+        "GITHUB_SHA": _LIVE_BASE,
+        "GITHUB_REF": "refs/heads/main",
+        "GITHUB_EVENT_NAME": "pull_request",
+        "EVENT_PR_NUMBER": "5",
+        "REQUESTED_HEAD": _LIVE_HEAD,
+        "REQUESTED_BASE": _LIVE_BASE,
+        **overrides,
+    }
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="the step runs in bash on Linux")
 @pytest.mark.parametrize(
-    ("event", "expected"),
+    "event",
     [
-        pytest.param(
-            {"EVENT_PR_NUMBER": "5", "EVENT_HEAD_SHA": "event"}, "event", id="re-run"
-        ),
-        pytest.param(
-            {"INPUT_PR_NUMBER": "5", "INPUT_HEAD_SHA": "live"},
-            "live",
-            id="dispatch refresh",
-        ),
+        pytest.param({"EVENT_HEAD_SHA": "c" * 40}, id="pull_request rerun refresh"),
+        pytest.param({"GITHUB_EVENT_NAME": "workflow_dispatch"}, id="pinned dispatch"),
     ],
 )
-def test_pull_request_runs_keep_their_event_head(tmp_path, event, expected):
-    output = tmp_path / "output.txt"
-    env = {
-        "PATH": _stub_commands(tmp_path, gh=f"printf '%s' '{_LIVE_PR}'"),
-        "GITHUB_OUTPUT": str(output),
-        "GITHUB_REPOSITORY": "o/r",
-        "GITHUB_SHA": "merge",
-        "EVENT_PR_NUMBER": "",
-        "EVENT_HEAD_REPOSITORY": "o/r",
-        "EVENT_HEAD_SHA": "",
-        "EVENT_BASE_SHA": "base",
-        "INPUT_PR_NUMBER": "",
-        "INPUT_HEAD_SHA": "",
-        "INPUT_BASE_SHA": "",
-        **event,
-    }
+def test_resolver_refreshes_the_live_head_and_preserves_dispatch_pins(tmp_path, event):
+    env = _resolver_environment(tmp_path, **event)
     step = workflow_step("detect-changes", "Resolve validation ref")
 
     result = run_bash_step(step["run"], tmp_path, env)
 
-    assert result.returncode == 0, result.stderr
-    assert f"head-sha={expected}\n" in output.read_text(encoding="utf-8")
+    assert result.returncode == 0, result.stdout + result.stderr
+    output = (tmp_path / "output.txt").read_text(encoding="utf-8")
+    assert f"head-sha={_LIVE_HEAD}\n" in output
+    assert f"protected-sha={_LIVE_BASE}\n" in output
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="the step runs in bash on Linux")
+@pytest.mark.parametrize(
+    "gh",
+    [
+        pytest.param("echo head", id="head unchanged"),
+        pytest.param("echo newer", id="head moved"),
+        pytest.param("exit 1", id="head unreadable"),
+    ],
+)
 @pytest.mark.parametrize("skipped", ["false", "true"])
-def test_report_prepares_payload_without_api_writes(tmp_path, skipped):
+@pytest.mark.parametrize("supports_no_tests", [False, True])
+def test_pull_request_report_never_posts_comments_or_checks_the_live_head(
+    tmp_path, gh, skipped, supports_no_tests
+):
     calls = tmp_path / "calls.txt"
-    path = _stub_commands(tmp_path, python3=f'echo "$@" > "{calls}"')
+    gh_calls = tmp_path / "gh-calls.txt"
+    report_help = "--baseline-commit"
+    if supports_no_tests:
+        report_help += " --no-tests-selected"
+    path = _stub_commands(
+        tmp_path,
+        gh=f'echo called >> "{gh_calls}"\n{gh}',
+        python3=f'if [ "$2" = --help ]; then echo "{report_help}"; else printf "%s\n" "$@" > "{calls}"; fi',
+    )
     step = workflow_step("report", "Generate validation report")
     script = substitute_expressions(step["run"], {"github.repository": "o/r"})
     env = {
         "PATH": path,
         "PR_NUMBER": "5",
-        "HEAD_SHA": "head",
+        "HEAD_SHA": _LIVE_HEAD,
         "GITHUB_REPOSITORY": "o/r",
+        "GITHUB_SERVER_URL": "https://github.com",
+        "GITHUB_RUN_ID": "42",
+        "VALIDATION_SCOPE": "full",
+        "BASELINE_SHA": _LIVE_BASE,
+        "TOOLSHASH": "hash",
+        "TOOLING_CHANGED": "false",
         "NO_TESTS_SELECTED": skipped,
     }
 
     result = run_bash_step(script, tmp_path, env)
 
-    assert result.returncode == 0, result.stderr
-    arguments = calls.read_text(encoding="utf-8")
-    assert "--comment-output comment.json" in arguments
+    assert result.returncode == 0, result.stdout + result.stderr
+    arguments = calls.read_text(encoding="utf-8").splitlines()
     assert "--post-comment" not in arguments
     assert "--checks-api" not in arguments
-    assert ("--no-tests-selected" in arguments) is (skipped == "true")
+    assert arguments[arguments.index("--commit-sha") + 1] == _LIVE_HEAD
+    assert arguments[arguments.index("--baseline-commit") + 1] == _LIVE_BASE
+    assert not gh_calls.exists()
+    assert "--comment-output" not in arguments
+    assert ("--no-tests-selected" in arguments) is (
+        skipped == "true" and supports_no_tests
+    )
     assert "GITHUB_TOKEN" not in step["env"]
 
 
@@ -1212,15 +1486,7 @@ def test_tools_quality_checks_are_wired_in_precommit_and_ci():
     assert "pylint tools" in text
     assert "mypy" in text
     pyproject = (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    for package in (
-        "black==",
-        "coverage==",
-        "mypy==",
-        "pylint==",
-        "pytest-cov==",
-        "pytest-xdist==",
-        "ruff==",
-    ):
+    for package in ("black==", "coverage==", "mypy==", "pylint==", "ruff=="):
         assert package in pyproject
     assert Coverage().config.include_namespace_packages is True
 
@@ -1412,3 +1678,42 @@ def test_nightly_and_cache_workflows_keep_expected_permissions():
     text = PR_CACHE_WORKFLOW.read_text(encoding="utf-8")
     assert '"${cache_url}?ref=${ref}&per_page=100"' in text
     assert text.count("cache_ids=$(gh api --paginate") == 2
+
+
+def test_validation_config_reaches_the_oem_pipelines():
+    pipeline_text = (CI_WORKFLOW.parent / "coding-pipeline.yml").read_text(
+        encoding="utf-8"
+    )
+    pipeline = yaml.safe_load(pipeline_text)
+    assert "validation_config.json" in pipeline["env"]["WORKSPACE_PATHS"].split()
+    for job, step_name in (
+        ("prepare-workspace", "Checkout trusted tooling"),
+        ("validate-paths", "Checkout trusted tooling"),
+        ("validation-report", "Checkout report tooling"),
+    ):
+        checkout = next(
+            step
+            for step in pipeline["jobs"][job]["steps"]
+            if step.get("name") == step_name
+        )
+        assert (
+            "validation_config.json" in checkout["with"]["sparse-checkout"].split()
+        ), job
+    hashes = re.findall(r"hashFiles\('tools/validation/\*\*',[^)]*\)", pipeline_text)
+    assert hashes and all("'validation_config.json'" in h for h in hashes)
+
+    suite = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
+    for job_name, step_name in (
+        ("tools-tests", "Checkout tools test tree"),
+        ("tools-quality", "Checkout tools quality tree"),
+    ):
+        checkout = next(
+            step
+            for step in suite["jobs"][job_name]["steps"]
+            if step.get("name") == step_name
+        )
+        assert "validation_config.json" in checkout["with"]["sparse-checkout"].split()
+    staged = workflow_step("tools-quality", "Create staged integration worktree")
+    assert "tools/validation/staged_sparse_profile.txt" in staged["run"]
+    profile = (VALIDATION_DIR / "staged_sparse_profile.txt").read_text(encoding="utf-8")
+    assert "/validation_config.json" in profile.split()

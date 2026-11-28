@@ -2,39 +2,55 @@
 
 The player-facing name is the AI Race.
 
-Status: upstream core port of the OEM four-stage race and strategic computer planning.
-The investment-owner offer guard and the corporate adapters for OEM-only systems follow
-in a later port. Natural campaign balance and UI acceptance remain separate from source
-and regression-test evidence.
-
-## Source organization
-
-Effects share `common/scripted_effects/00_ai_race_effects.txt`, with registry, capacity, finance,
-progression, and strategic planning sections. Triggers share `common/scripted_triggers/MD_ai_race.txt`.
-Both GUI bindings share `common/scripted_guis/01_ai_race_gui.txt`; both windows live in
-`interface/MD_ai_race.gui`, and English strings share `MD_ai_race_l_english.yml`.
-AI strategies, decision categories, dynamic modifiers, custom marker definitions, and scripted
-localisation retain their separate engine directories. This is the single feature architecture
-reference; tests discover feature source independently of how many files it occupies.
+Status: four-stage race and strategic computer planning in the OEM fork. Natural campaign balance
+and UI acceptance remain separate from source and regression-test evidence.
 
 ## Ownership and scope
 
 The race owns `ai_race_*` variables, `AI_RACE_*` country flags, its registries, declarative AI
-preferences, and operating dynamic modifier. National capability is 5 per AI technology tier
-for every country; physical readiness then scales the funded stock. Buildings, queues, research projects, trade, investment offers, and sovereign debt remain owned
-by their existing systems.
+preferences, and operating dynamic modifier. USA and China retain read-only corporate adapters.
+Other countries use technology, research slots, industry, Network Infrastructure, energy, and
+material supply. Buildings, queues, research projects, trade, investment offers, and sovereign debt
+remain owned by their existing systems.
 
-If Corporate History later joins upstream, its modes remain independent of the AI
-Race. National corporate state is never repaired, granted, or cleared by the race.
-Existing AI technologies, including the later AGI technology, retain their dates
-and effects.
+Corporate History and AI Race modes are independent. National corporate state is never repaired,
+granted, or cleared by the race. Existing AI technologies, including the later AGI technology,
+retain their dates and effects.
 
-Competing laboratories, model releases, crises, and broader policy systems are outside this
-implementation.
+Model releases, crises, and broader policy systems are outside this implementation. The only
+laboratory content is the USA lab layer below.
+
+## USA laboratory contributions and events
+
+While Corporate History is on, `ai_race_rebuild_country_metrics` adds four USA laboratories to the
+USA externals on both USA paths. Each lab's axes are 0 to 10. The race only reads them.
+
+| Lab       | Weight | Capability | Compute | Talent | Deployment              | Control               | Confidence |
+| --------- | ------ | ---------- | ------- | ------ | ----------------------- | --------------------- | ---------- |
+| Anthropic | x2     | frontier   | cloud   |        | commercial              | governance            | safety     |
+| OpenAI    | x2     | frontier   | compute |        | deployment              | mission               | safety     |
+| xAI       | x2     | frontier   | compute | talent | deployment              |                       | standing   |
+| Palantir  | x1     |            |         |        | government + commercial | deployment governance |            |
+
+`USA_ai_race_lab_pulse` runs from the monthly participant loop for the USA under Corporate History
+Full. It fires at most one of nine dated events a month (`events/USA_ai_race_lab_events.txt`), each
+once, and only while that lab's chain is initialized. The events belong to the USA corporate layer:
+their options change lab axes through each lab's clamp, never race state, so the race stays the
+sole writer of `ai_race_*`.
+
+## Antarctica
+
+A working Quantum Research Vault adds capability to its station's controller: +2, +4 or +6 at
+station tier 1, 2 or 3, shown as "Antarctic station" in the capability breakdown
+(`ai_race_antarctica_contribution`). The race reads Antarctica's own `antarctica_lab_cat_ai`, which
+is non-zero only for a treaty member whose Vault has fuel, power and no blizzard damage, and the
+tier from `global.antarctica_station_tier`. It never writes Antarctica state. While a racing AI's
+station has no Vault, its monthly laboratory install picks the Vault; the normal install checks
+still apply.
 
 ## Stages and centralized values
 
-`common/scripted_effects/00_ai_race_effects.txt` owns the stage requirement table.
+`common/scripted_effects/01_ai_race_capacity_effects.txt` owns the stage requirement table.
 Costs are billions of dollars. Work is completed monthly work after entry, not calendar catch-up.
 
 | Stage          | Entry from | AI tech | Work months | Upfront |
@@ -108,12 +124,6 @@ Battery withdrawal and curtailed fossil capacity must not be added again.
 
 The race modifier applies base electricity demand and resource costs. In the same modifier,
 four applied-demand markers identify the race portion actually applied by the engine.
-Actual demand uses `energy_use` and native `country_resource_cost_microchips`,
-`country_resource_cost_composites`, and `country_resource_cost_oil`. The markers impose no
-additional cost. Aggregate native modifier values also include other systems and cannot isolate
-the race share; requested `ai_race_demand_*` values can precede engine application. Removing
-the markers would therefore either credit unapplied demand or add back other consumers.
-The four markers remain paired with their native costs in one dynamic modifier.
 The energy owner samples its applied power marker and display multiplier during consumption,
 then publishes supporting capacity after the corresponding balance calculation. Only that
 sampled race load is added back; a newly requested stage cannot create apparent spare power.
@@ -142,10 +152,6 @@ weekly_installment = additional_principal / 520
 The fixed additional principal is 45% to 85% of approval-time GDP. It is additional to the upfront
 investment. There is no GDP destruction, treasury grant, or modeled IMF transfer.
 
-Finance projections use documented scripted math expressions: inactive slots contribute zero,
-active slots contribute the fixed installment, and the final slot uses the full remaining principal.
-Preview expressions never change the ledger.
-
 Each stage has one immutable original principal and weekly installment, plus remaining principal
 and installments. Concurrent packages add together. On installment 520, the exact remaining
 principal is due, including rounding residue. Even a rounded zero interim installment advances
@@ -154,7 +160,7 @@ its term after the corresponding zero charge enters weekly accounting.
 The first package cannot bill before seven days after approval. Later packages use the country's
 existing weekly cadence. A next-bill day prevents repeated weekly callbacks from collecting twice.
 
-Accounting entrypoints in `00_ai_race_effects.txt`:
+Accounting entrypoints in `02_ai_race_finance_effects.txt`:
 
 - `ai_race_refresh_finance_totals`: pure outstanding and installment projections.
 - `ai_race_refresh_finance_expense`: adds the fixed obligation after MD's inflation adjustment.
@@ -185,7 +191,7 @@ treasury remaining after upfront investment sufficient for a year of expenses.
 
 ## Strategic computer planning
 
-`00_ai_race_effects.txt` owns the controller and `MD_ai_race_ai.txt` owns declarative
+`04_ai_race_ai_effects.txt` owns the controller and `MD_ai_race_ai.txt` owns declarative
 AI strategies. Policy state uses `ai_race_ai_*`. Preparation has its own
 `global.ai_race_ai_countries` registry and never initializes a public stage or grants technology.
 
@@ -256,27 +262,41 @@ those expenses. A prospective installment is added only when the race's emergenc
 it, including its debt and projected-budget checks.
 
 After weekly economy calculation and treasury accounting, a pure refresh updates the monetary
-target before automatic stockpile debt repayment. Both gradual and full debt payoff preserve the
-active race target; cash above that reserve remains available for repayment. Mandatory
+target before automatic stockpile debt repayment. MD uses the greater of its ordinary reserve
+and the active race target; cash above that reserve remains available for repayment. Mandatory
 expenses, scheduled installments, ordinary borrowing, and separate weekly-surplus debt repayment
 retain their existing behavior. Live expansion guards release protection during war or crisis.
 
-A race purchase waits while upstream's seven-day `investments_ai_pending` flag marks an
-outgoing offer in flight. Outgoing investments subtract the reserve only while the live
-`ai_race_ai_expansion_permitted` guard passes. The AI checks spendable treasury before
-scoring targets and checks the calculated cost before sending an offer. Acceptance rechecks
-the saved offer cost against spendable treasury. An investor-side funding failure never
-blacklists the target; an accepted offer that can no longer be funded notifies the investor
-that it lapsed. A frozen, generation-bound offer record remains part of the investment-owner port.
+The investment owner checks the reserve before scoring new discretionary outgoing projects and
+again against the selected project's exact cost before dispatch. A failed reserve check defers
+without failure penalties or success cooldowns. Selected-state quotes use the actual recipient
+controller, and project slots remain distinct from building types.
+
+Dispatched autonomous offers have an investment-owned frozen record of recipient, state, type,
+amount, cost, duration, and original response date. An unresolved offer blocks another autonomous
+proposal and delays race purchases. Matching acceptance or rejection resolves the record;
+acceptance retains the existing charges. The native 13-day response timeout remains in force.
+An orphan is removed only after recipient disappearance and the response window plus a two-day
+dispatch margin. An investment-owned annexation generation records disappearance even when the
+recipient returns between weekly passes. Reload does not renew the deadline.
+
+Each investor assigns a monotonically increasing offer generation. The 21 generation bits are
+captured as saved event targets pointing to the investor or recipient, so their immutable scope
+identities survive delayed dispatch, popup lifetime, annexation, and reload. Matching every bit
+prevents a retired popup from accepting or rejecting a newer offer to the same recipient and
+state. The counter is never cleared or wrapped; exhausting 2,097,151 generations defers further
+autonomous offers without spending or penalties. Dispatch also checks identity before sending.
+Refusal notifications cannot clear a newer offer, and race-mode cleanup never clears investment
+commitments.
 
 ## Decisions and notifications
 
 One Decisions dashboard shows national progress, current physical requirements, benefits, rank,
 next investment, and financing. The public leaderboard lives in its own International Systems
-tab, The AI Race (`01_ai_race_gui.txt`, `MD_ai_race.gui`): every
+tab, The AI Race (`01_international_ai_race_gui.txt`, `MD_international_ai_race.gui`): every
 ranked participant's stage and capability, the first Frontier AI finisher, and a status line for
-Off, before 2016, no participants, and Outcomes Only. It refreshes on `global.ai_race_view_dirty`, and
-opening it calls `ai_race_bump_view` only while the race is enabled, so Off creates no state.
+Off, before 2016, no participants, and Outcomes Only. It refreshes on `ai_race_gui_dirty`, and
+opening it calls `ai_race_refresh_gui` only while the race is enabled, so Off creates no state.
 Foreign financial ledgers are never rendered. Country-scope dynamic rows avoid per-country
 localisation or interface definitions.
 
@@ -308,22 +328,15 @@ retaining the assessment registry and any historical first-finisher identity. Of
 initialized country, including dormant countries, then clears global race state. Both modes clear
 preparation-only countries, their preferences, and protected savings. Neither path reverses
 buildings, native queues, trade, investment commitments, or sovereign debt already incurred by MD.
-Any future Corporate History mode must remain independent of the race mode.
+Corporate History Full, Outcomes Only, and Off may be combined with each race mode.
 
 ## Acceptance evidence
-
-Generic encoding, YAML style, decision localisation/logging and AI weight-order checks use
-the shared production validators, including diplomatic `ai_desire`. AI Race content fixtures
-exercise those checks with both current source and deliberately broken temporary copies.
-The feature suite retains transaction, accounting and owner-order contracts that generic
-syntax validators cannot infer. Exact game-rule label fields and player-facing terms remain
-content contracts; a fixed list of source files is not a contract.
 
 Executable state regressions cover actual progression/transaction scripts with bounded owner
 stubs. Separate accounting and capacity models test conservation, timing, shocks, and cleanup,
 with structural checks binding them to the shipped owner hooks. These are source-level evidence.
-Strategic regressions execute the planner, construction and research predicates, and savings
-hooks against explicit native-state fixtures. They do not simulate native AI
+Strategic regressions execute the planner, construction and research predicates, savings hooks,
+and investment resolution against explicit native-state fixtures. They do not simulate native AI
 research scoring, construction scheduling, diplomacy, or campaign economics.
 
 Natural HOI4 acceptance is still required:
@@ -332,6 +345,8 @@ Natural HOI4 acceptance is still required:
   special projects, construction, and trade. Do not prescribe a winner or a January 2025 finish.
 - Observe saving toward a stage, repayment of cash above the reserve, wartime/crisis release,
   affordable operating recovery, and resumed preparation after supply restoration.
+- Exercise outgoing-offer acceptance, rejection, native expiry, annexation, and save/reload while
+  an offer is pending. Confirm the offer and a race purchase cannot spend the same reserved cash.
 - Start a January 2016 capable generic country and inspect the dashboard before and after funding.
 - Exercise normal, emergency, insufficient-funds, changed-quote, Defer, and seven-day expiry paths.
 - Verify exact boundary values and Ready/Shortfall labels, including near-100% rounded ratios.
@@ -343,6 +358,7 @@ Natural HOI4 acceptance is still required:
 - Save/reload around entry, monthly progress, weekly accrual, and pending confirmations.
 - Produce simultaneous terminal candidates; verify one global first announcement and later
   human completion reports with historical leadership retained after capacity loss.
-- Exercise all three race modes, inactivity, annexation, return, and complete cleanup.
+- Exercise all nine race-mode/Corporate-History-mode combinations, inactivity, annexation,
+  return, and complete cleanup.
 
 Static checks, model tests, and console fixtures do not establish natural campaign balance.

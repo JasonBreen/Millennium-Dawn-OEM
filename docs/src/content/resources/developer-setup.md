@@ -23,11 +23,11 @@ branch. If you only want to play, use [Getting Started](/getting-started/) inste
 
 Optional but useful:
 
-| Tool                         | Purpose                                                                                 |
-| ---------------------------- | --------------------------------------------------------------------------------------- |
-| **Node.js 24 LTS** + **Bun** | Docs site development only (see the [Contributing Guide](/dev-resources/contributing/)) |
-| **GitHub Desktop**           | Git GUI (recommended)                                                                   |
-| **Claude Code**              | AI-assisted development (see [AI Modding Guide](/dev-resources/ai-modding-guide/))      |
+| Tool                         | Purpose                                                                                |
+| ---------------------------- | -------------------------------------------------------------------------------------- |
+| **Node.js 24 LTS** + **Bun** | Docs site development only (see the [Contributing Guide](/dev-resources/contributing/) |
+| **GitHub Desktop**           | Git GUI (recommended)                                                                  |
+| **Claude Code**              | AI-assisted development (see [AI Modding Guide](/dev-resources/ai-modding-guide/)      |
 
 ---
 

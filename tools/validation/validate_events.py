@@ -21,6 +21,7 @@ import disk_cache
 from check_common_mistakes import _iter_event_log_mismatches
 from image_size import read_image_size
 from shared_utils import (
+    DEFAULT_EXTRA_SKIP_PATTERNS,
     IS_AI_NO_RE,
     blank_quoted_strings,
     extract_block_from_text,
@@ -38,7 +39,6 @@ from shared_utils import TRIGGER_OPEN_RE as _TRIGGER_OPEN_RE
 from sprite_index import build_sprite_index, build_sprite_texture_index
 from validator_common import BANKRUPTCY_GUARD_RE as _BANKRUPTCY_GUARD_RE
 from validator_common import (
-    DEFAULT_EXTRA_SKIP_PATTERNS,
     MONEY_COMMITMENT_RE,
     BaseValidator,
     FileOpener,

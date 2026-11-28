@@ -9,10 +9,10 @@ Usage:
     python tools/generators/add_international_system.py forums "Economic Forums" \
         --description "Track the world's economic forums." --after un --icon handshake
 
---icon takes a premade icon name (--list-icons) or an image with a transparent
-background, such as a logo, and writes it in the tab style. Without it, the tool
-expects a 28x27 icon at gfx/interface/scripted_gui/missiles/ledger_icon_small_<key>.dds.
---preview draws the resulting tab strip to a PNG and changes nothing else.
+--icon takes a premade icon name (--list-icons) or any image, such as a logo,
+and writes it in the tab style. Without it, the tool expects a 28x27 icon at
+gfx/interface/scripted_gui/missiles/ledger_icon_small_<key>.dds. --preview
+draws the resulting tab strip to a PNG and changes nothing else.
 """
 
 import argparse
@@ -21,6 +21,7 @@ import os
 import re
 import sys
 from dataclasses import dataclass
+from io import BytesIO
 from pathlib import Path
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
@@ -326,8 +327,8 @@ def resolve_icon(repo, key, icon):
         )
     try:
         return tab_icon(repo, icon)
-    except (OSError, ValueError) as error:
-        raise ToolError(f"cannot use icon {icon!r}: {error}") from error
+    except (OSError, ValueError, NotImplementedError) as error:
+        raise ToolError(f"could not read icon {icon!r}: {error}") from error
 
 
 def write_preview(repo, key, gui, gfx, sprite, icon, preview):
@@ -340,28 +341,31 @@ def write_preview(repo, key, gui, gfx, sprite, icon, preview):
     )
     (_, wide, _), (_, narrow, _) = LAYOUTS
     art = os.path.join(repo, ART_DIR)
-    if sprite == WIDE_SPRITE:
-        frames, width = (
-            Image.open(os.path.join(art, "missiles_gui_ledger_btn.dds")),
-            wide,
+    try:
+        if sprite == WIDE_SPRITE:
+            frames, width = (
+                Image.open(os.path.join(art, "missiles_gui_ledger_btn.dds")),
+                wide,
+            )
+        elif os.path.exists(os.path.join(art, "missiles_gui_ledger_btn_narrow.dds")):
+            frames = Image.open(os.path.join(art, "missiles_gui_ledger_btn_narrow.dds"))
+            width = narrow
+        else:
+            frames, width = narrow_frames(repo, wide, narrow), narrow
+        if icon is None:
+            icon = Image.open(os.path.join(art, f"ledger_icon_small_{key}.dds"))
+        strip = render_strip(
+            repo,
+            gui[start:end],
+            gfx,
+            frames.convert("RGBA"),
+            width,
+            key,
+            icon.convert("RGBA"),
         )
-    elif os.path.exists(os.path.join(art, "missiles_gui_ledger_btn_narrow.dds")):
-        frames = Image.open(os.path.join(art, "missiles_gui_ledger_btn_narrow.dds"))
-        width = narrow
-    else:
-        frames, width = narrow_frames(repo, wide, narrow), narrow
-    if icon is None:
-        icon = Image.open(os.path.join(art, f"ledger_icon_small_{key}.dds"))
-    strip = render_strip(
-        repo,
-        gui[start:end],
-        gfx,
-        frames.convert("RGBA"),
-        width,
-        key,
-        icon.convert("RGBA"),
-    )
-    strip.save(preview)
+        strip.save(preview)
+    except (OSError, ValueError, NotImplementedError) as error:
+        raise ToolError(f"could not render preview: {error}") from error
 
 
 def loc_value(text):
@@ -524,7 +528,13 @@ def add_system(
         return [preview], order, openers
     written = sorted(files)
     if new_icon is not None:
-        new_icon.save(os.path.join(repo, ART_DIR, f"ledger_icon_small_{key}.dds"))
+        target = os.path.join(repo, ART_DIR, f"ledger_icon_small_{key}.dds")
+        try:
+            with BytesIO() as buffer:
+                new_icon.save(buffer, format="DDS")
+                atomic_write_bytes(target, buffer.getvalue())
+        except (OSError, ValueError, NotImplementedError) as error:
+            raise ToolError(f"could not write icon {target!r}: {error}") from error
         written.append(f"{ART_DIR}/ledger_icon_small_{key}.dds")
     if sprite == NARROW_SPRITE:
         narrow = make_narrow_sprite(repo)
@@ -551,8 +561,7 @@ def main(argv=None):
         "--after", help="existing tab key to place the new tab after; defaults to last"
     )
     parser.add_argument(
-        "--icon",
-        help="premade icon name or a transparent image path, converted to the tab style",
+        "--icon", help="premade icon name or an image path, converted to the tab style"
     )
     parser.add_argument(
         "--preview",

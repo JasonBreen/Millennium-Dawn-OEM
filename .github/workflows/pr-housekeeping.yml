@@ -25,7 +25,10 @@ jobs:
           sync-labels: false
 
       - name: Assign PR to author
-        if: github.event.action == 'opened' || github.event.action == 'reopened'
+        if: >-
+          (github.event.action == 'opened' || github.event.action == 'reopened') &&
+          github.event.pull_request.user.type == 'User' &&
+          github.event.pull_request.user.login != 'Copilot'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}

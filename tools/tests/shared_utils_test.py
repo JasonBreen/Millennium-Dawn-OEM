@@ -825,7 +825,8 @@ def _reference_blank_quoted_strings(text, keep_start=None):
     start = -1
     keep = keep_start or ()
     for i, c in enumerate(text):
-        if c == '"' and (i == 0 or text[i - 1] != "\\"):
+        backslashes = i - len(text[:i].rstrip("\\"))
+        if c == '"' and backslashes % 2 == 0:
             if not in_str:
                 start = i
             in_str = not in_str
@@ -1592,3 +1593,16 @@ def test_run_validator_main_exit_codes(tmp_path, monkeypatch, path, validator, c
     with pytest.raises(SystemExit) as exc:
         U.run_validator_main(validator)
     assert exc.value.code == code
+
+
+@pytest.mark.parametrize("backslashes", range(6))
+def test_backslash_parity_controls_quotes_comments_and_statements(backslashes):
+    value = "text" + "\\" * backslashes
+    if backslashes % 2:
+        value += '" # inside'
+    code = f'name = "{value}" x = 2 '
+    text = code + "# trailing comment"
+    assert U.strip_inline_comment(text) == code
+    assert U.strip_comments(text) == code
+    assert list(U.iter_statements(code)) == [("name", value, None), ("x", "2", None)]
+    assert U.blank_quoted_strings(code) == f'name = "{" " * len(value)}" x = 2 '
