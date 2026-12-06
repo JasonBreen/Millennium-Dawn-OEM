@@ -1,0 +1,54 @@
+"""Coverage for complete, interrupted, and branched archive exports."""
+
+import csv
+from pathlib import Path
+
+import pytest
+
+from market_tools.export_market_history import export_csv
+
+
+def sample_week(week: int, day: str, include_share: bool = True) -> str:
+    pairs = (1, 3, 5) if include_share else (1, 3)
+    return "".join(
+        f"MD_MARKET_ROW|{week}|{day}|{pair}|42.50|-1.25|END\n" for pair in pairs
+    )
+
+
+def test_repeat_export_replaces_campaign_history(tmp_path: Path):
+    source, destination = tmp_path / "dump.log", tmp_path / "portfolio.csv"
+    first = sample_week(1, "First Friday")
+    second = sample_week(2, "Second Friday", include_share=False)
+    for records, count in ((first + second, 5), (first, 3)):
+        source.write_text(
+            "MD_MARKET_BEGIN\n" + records + "MD_MARKET_END\n", encoding="utf-8"
+        )
+        assert export_csv(source, destination) == count
+        with destination.open(encoding="utf-8-sig", newline="") as stream:
+            rows = list(csv.DictReader(stream))
+        assert len(rows) == count
+        assert (rows[-1]["close_usd"], rows[-1]["weekly_return_pct"]) == (
+            "42.50",
+            "-1.25",
+        )
+        assert rows[0]["week_ending"] == "First Friday"
+
+
+@pytest.mark.parametrize(
+    "failure", ["truncated", "duplicate", "missing_basket", "bad_number"]
+)
+def test_invalid_dump_preserves_previous_csv(tmp_path: Path, failure: str):
+    source, destination = tmp_path / "dump.log", tmp_path / "report.csv"
+    records = sample_week(1, "Friday")
+    if failure == "duplicate":
+        records += records
+    elif failure == "missing_basket":
+        records = records.splitlines(keepends=True)[0]
+    elif failure == "bad_number":
+        records = records.replace("42.50", "invalid", 1)
+    end = "" if failure == "truncated" else "MD_MARKET_END\n"
+    source.write_text("MD_MARKET_BEGIN\n" + records + end, encoding="utf-8")
+    destination.write_text("previous export", encoding="utf-8")
+    with pytest.raises(ValueError):
+        export_csv(source, destination)
+    assert destination.read_text(encoding="utf-8") == "previous export"

@@ -1,0 +1,251 @@
+indian_market_advance_day = {
+	set_variable = { global.indian_market_last_day = global.num_days }
+	if = {
+		limit = { NOT = { has_global_flag = indian_market_opened } }
+		set_global_flag = indian_market_opened
+		set_variable = { global.indian_market_first_day = global.num_days }
+		# Illustrative prior closes and January 3 quotes, in dollars per unit.
+		add_to_array = { global.indian_market_prior = 100 }
+		add_to_array = { global.indian_market_prior = 100 }
+		add_to_array = { global.indian_market_prior = 80 }
+		add_to_array = { global.indian_market_quotes = 100 }
+		add_to_array = { global.indian_market_quotes = 110 }
+		add_to_array = { global.indian_market_quotes = 100 }
+	}
+	set_variable = { global.indian_market_weekday = { value = global.num_days subtract = global.indian_market_first_day } }
+	modulo_variable = { global.indian_market_weekday = 7 }
+	if = {
+		limit = { check_variable = { global.indian_market_weekday = 4 } }
+		set_variable = { global.indian_market_friday = global.date }
+	}
+	else_if = {
+		limit = { check_variable = { global.indian_market_weekday = 5 } }
+		indian_market_archive_week = yes
+	}
+	else_if = {
+		limit = {
+			check_variable = { global.indian_market_weekday = 0 }
+			check_variable = { global.indian_market_weeks > 0 }
+		}
+		for_loop_effect = {
+			start = 0
+			end = 3
+			value = market_asset
+			set_variable = { global.indian_market_prior^market_asset = global.indian_market_quotes^market_asset }
+		}
+		if = {
+			limit = { check_variable = { global.indian_market_weeks = 1 } }
+			# January 10 opening. The pilot keeps these quotes after its sample ends.
+			set_variable = { global.indian_market_quotes^0 = 110 }
+			set_variable = { global.indian_market_quotes^1 = 120 }
+			set_variable = { global.indian_market_quotes^2 = 125 }
+		}
+		clear_variable = global.indian_market_infosys_held
+		every_country = {
+			limit = { check_variable = { indian_market_positions^num > 0 } }
+			if = {
+				limit = { check_variable = { indian_market_positions^2 > 0 } }
+				set_variable = { global.indian_market_infosys_held = 1 }
+			}
+			indian_market_settle_queue = yes
+		}
+	}
+}
+
+indian_market_open_account = {
+	if = {
+		limit = { check_variable = { indian_market_positions^num = 0 } }
+		resize_array = { array = indian_market_positions size = 3 value = 0 }
+	}
+}
+
+# Effect: indian_market_order
+# Purpose: Submits the selected listing and signed quantity at the trading desk.
+# Parameters:
+# - market_order_lots: signed number of 200,000-unit lots (positive to buy).
+indian_market_order = {
+	indian_market_open_account = yes
+	set_temp_variable = { market_order_listing = indian_market_listing }
+	if = {
+		limit = {
+			check_variable = { market_order_lots > 0 }
+			has_active_mission = debt_default_main_mission
+		}
+		set_variable = { indian_market_result = 5 }
+	}
+	else_if = {
+		limit = { check_variable = { global.indian_market_weekday > 4 } }
+		if = {
+			limit = { check_variable = { indian_market_queue_lots^num < 1000 } }
+			add_to_array = { indian_market_queue_lots = market_order_lots }
+			add_to_array = { indian_market_queue_listings = market_order_listing }
+			set_variable = { indian_market_result = 2 }
+		}
+		else = { set_variable = { indian_market_result = 6 } }
+	}
+	else = { indian_market_fill_order = yes }
+}
+
+indian_market_settle_queue = {
+	for_each_loop = {
+		array = indian_market_queue_lots
+		value = market_order_lots
+		index = market_order_index
+		set_temp_variable = { market_order_listing = indian_market_queue_listings^market_order_index }
+		indian_market_fill_order = yes
+	}
+	clear_array = indian_market_queue_lots
+	clear_array = indian_market_queue_listings
+}
+
+# Effect: indian_market_fill_order
+# Purpose: Settles cash and ownership together at the current common asset quote.
+# Parameters:
+# - market_order_listing: 0 Mumbai basket, 1 NSE basket, 2 or 3 Infosys.
+# - market_order_lots: signed number of 200,000-unit lots.
+indian_market_fill_order = {
+	set_temp_variable = { market_asset = { value = market_order_listing min = 2 } }
+	# 5,000 lots of 200,000 shares make one billion shares.
+	set_temp_variable = { market_cost = { value = global.indian_market_quotes^market_asset multiply = market_order_lots divide = 5000 } }
+	if = {
+		limit = {
+			check_variable = { market_order_lots > 0 }
+			has_active_mission = debt_default_main_mission
+		}
+		set_variable = { indian_market_result = 5 }
+	}
+	else_if = {
+		limit = {
+			check_variable = { market_cost > 0 }
+			check_variable = { treasury < market_cost }
+		}
+		set_variable = { indian_market_shortfall = { value = market_cost subtract = treasury } }
+		set_variable = { indian_market_result = 3 }
+	}
+	else_if = {
+		limit = { check_expr = { value = indian_market_positions^market_asset add = market_order_lots less_than = 0 } }
+		set_variable = { indian_market_result = 4 }
+	}
+	else_if = {
+		limit = { has_country_flag = MD_skip_treasury_cost }
+		set_variable = { indian_market_result = 7 }
+	}
+	else = {
+		set_temp_variable = { treasury_change = { value = market_cost multiply = -1 } }
+		modify_treasury_effect = yes
+		add_to_variable = { indian_market_positions^market_asset = market_order_lots }
+		if = {
+			limit = { check_variable = { market_asset = 2 } }
+			set_variable = { global.indian_market_infosys_held = 1 }
+		}
+		set_variable = { indian_market_fill_quote = global.indian_market_quotes^market_asset }
+		set_variable = { indian_market_fill_lots = market_order_lots }
+		set_variable = { indian_market_result = 1 }
+	}
+}
+
+indian_market_archive_week = {
+	add_to_variable = { global.indian_market_weeks = 1 }
+	set_temp_variable = { market_count = 2 }
+	if = {
+		limit = { check_variable = { global.indian_market_infosys_held = 1 } }
+		set_temp_variable = { market_count = 3 }
+	}
+	# Each completed week owns a short array: Friday date, then close/return pairs.
+	meta_effect = {
+		text = {
+			add_to_array = { global.indian_market_week_[W] = global.indian_market_friday }
+			for_loop_effect = {
+				start = 0
+				end = market_count
+				value = market_asset
+				set_temp_variable = {
+					market_return = {
+						value = global.indian_market_quotes^market_asset
+						subtract = global.indian_market_prior^market_asset
+						multiply = 100
+						divide = global.indian_market_prior^market_asset
+					}
+				}
+				add_to_array = { global.indian_market_week_[W] = global.indian_market_quotes^market_asset }
+				add_to_array = { global.indian_market_week_[W] = market_return }
+			}
+		}
+		W = "[?global.indian_market_weeks|0]"
+	}
+}
+
+# Effect: indian_market_read_week
+# Purpose: Reads the saved date and close/return pairs for display or export.
+# Parameters:
+# - market_read_week: completed week number, starting at 1.
+# Output: market_record array
+indian_market_read_week = {
+	clear_temp_array = market_record
+	meta_effect = {
+		text = {
+			for_each_loop = {
+				array = global.indian_market_week_[W]
+				value = market_field
+				add_to_temp_array = { market_record = market_field }
+			}
+		}
+		W = "[?market_read_week|0]"
+	}
+}
+
+indian_market_show_week = {
+	set_temp_variable = { market_read_week = indian_market_view_week }
+	indian_market_read_week = yes
+	clear_array = indian_market_view
+	for_each_loop = {
+		array = market_record
+		value = market_field
+		add_to_array = { indian_market_view = market_field }
+	}
+}
+
+indian_market_export = {
+	print_variables = {
+		file = md_indian_market
+		text = "MD_MARKET_BEGIN"
+		append = no
+		var_list = { indian_market_view_week }
+	}
+	for_loop_effect = {
+		start = 1
+		end = global.indian_market_weeks
+		compare = less_than_or_equals
+		value = market_read_week
+		indian_market_read_week = yes
+		for_loop_effect = {
+			start = 1
+			end = market_record^num
+			add = 2
+			value = market_pair
+			set_temp_variable = { market_next = { value = market_pair add = 1 } }
+			meta_effect = {
+				text = {
+					print_variables = {
+						file = md_indian_market
+						text = "MD_MARKET_ROW|[W]|[DAY]|[PAIR]|[PRICE]|[CHANGE]|END"
+						append = yes
+						var_list = { indian_market_view_week }
+					}
+				}
+				W = "[?market_read_week|0]"
+				DAY = "[?market_record^0.GetDateStringNoHourLong]"
+				PAIR = "[?market_pair|0]"
+				PRICE = "[?market_record^market_pair|.2]"
+				CHANGE = "[?market_record^market_next|.3]"
+			}
+		}
+	}
+	print_variables = {
+		file = md_indian_market
+		text = "MD_MARKET_END"
+		append = yes
+		var_list = { indian_market_view_week }
+	}
+	set_variable = { indian_market_result = 8 }
+}

@@ -1,0 +1,66 @@
+scripted_gui = {
+	indian_market_trading_desk = {
+		context_type = decision_category
+		window_name = "indian_market_panel"
+
+		effects = {
+			indian_market_choose_0_click = {
+				set_variable = { indian_market_listing = 0 }
+			}
+			indian_market_choose_1_click = {
+				set_variable = { indian_market_listing = 1 }
+			}
+			indian_market_choose_2_click = {
+				set_variable = { indian_market_listing = 2 }
+			}
+			indian_market_choose_3_click = {
+				set_variable = { indian_market_listing = 3 }
+			}
+			indian_market_size_small_click = {
+				set_variable = { indian_market_lots = 1 }
+			}
+			indian_market_size_medium_click = {
+				set_variable = { indian_market_lots = 2 }
+			}
+			indian_market_size_large_click = {
+				set_variable = { indian_market_lots = 5 }
+			}
+			indian_market_buy_click = {
+				set_temp_variable = { market_order_lots = { value = indian_market_lots max = 1 } }
+				indian_market_order = yes
+			}
+			indian_market_sell_click = {
+				set_temp_variable = { market_order_lots = { value = indian_market_lots max = 1 multiply = -1 } }
+				indian_market_order = yes
+			}
+			indian_market_prev_click = {
+				subtract_from_variable = { indian_market_view_week = 1 }
+				indian_market_show_week = yes
+			}
+			indian_market_latest_click = {
+				set_variable = { indian_market_view_week = global.indian_market_weeks }
+				indian_market_show_week = yes
+			}
+			indian_market_next_click = {
+				add_to_variable = { indian_market_view_week = 1 }
+				indian_market_show_week = yes
+			}
+			indian_market_export_click = {
+				indian_market_export = yes
+			}
+		}
+
+		triggers = {
+			indian_market_prev_click_enabled = { check_variable = { indian_market_view_week > 1 } }
+			indian_market_latest_click_enabled = { check_variable = { global.indian_market_weeks > 0 } }
+			indian_market_next_click_enabled = { check_variable = { indian_market_view_week < global.indian_market_weeks } }
+			indian_market_export_click_enabled = { check_variable = { global.indian_market_weeks > 0 } }
+			indian_market_history_rows_visible = { check_variable = { indian_market_view^num > 0 } }
+			indian_market_history_stock_visible = { check_variable = { indian_market_view^num = 7 } }
+			indian_market_history_empty_visible = { check_variable = { indian_market_view^num = 0 } }
+			indian_market_history_no_stock_visible = { check_variable = { indian_market_view^num = 5 } }
+		}
+
+		ai_enabled = { always = no }
+	}
+}
