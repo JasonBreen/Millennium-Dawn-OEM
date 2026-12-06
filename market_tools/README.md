@@ -4,7 +4,7 @@ In a fresh 2000 campaign, open **Decisions → Indian stock exchanges** from Jan
 
 The pilot uses illustrative dollar quotes. January 10 supplies the last quote change in the sample. Trading, settlement, and weekly archiving continue at those prices.
 
-After the first Saturday archive, select **Latest week** to see the Friday close and weekly percentage change. Select **Export history** to write all completed weeks for the current campaign. Find the file named `md_indian_market` with its game-generated extension under the HOI4 user folder. Use the file from the desired campaign before exporting another.
+After the first Saturday archive, select **Latest week** to see the Friday close and weekly percentage change. Select **Export history** to write all completed weeks for the current campaign. Open `logs/variable_dumps/` inside the HOI4 user folder and find the `md_indian_market` log. Convert it before exporting another campaign.
 
 From the mod folder, run the converter with Python 3.10 or newer. It uses the standard library.
 
