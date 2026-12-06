@@ -4,19 +4,25 @@ indian_market_advance_day = {
 		limit = { NOT = { has_global_flag = indian_market_opened } }
 		set_global_flag = indian_market_opened
 		set_variable = { global.indian_market_first_day = global.num_days }
-		# Illustrative prior closes and January 3 quotes, in dollars per unit.
-		add_to_array = { global.indian_market_prior = 100 }
-		add_to_array = { global.indian_market_prior = 100 }
-		add_to_array = { global.indian_market_prior = 80 }
-		add_to_array = { global.indian_market_quotes = 100 }
-		add_to_array = { global.indian_market_quotes = 110 }
-		add_to_array = { global.indian_market_quotes = 100 }
+		# December 30 close, then January 3 open: SENSEX, S&P CNX Nifty, INFOSYSTCH EQ.
+		add_to_array = { global.indian_market_prior = 5005.82 }
+		add_to_array = { global.indian_market_prior = 1480.45 }
+		add_to_array = { global.indian_market_prior = 14467.75 }
+		add_to_array = { global.indian_market_inr = 5209.54 }
+		add_to_array = { global.indian_market_inr = 1482.15 }
+		add_to_array = { global.indian_market_inr = 15625 }
+		resize_array = { array = global.indian_market_quotes size = 3 value = 0 }
+		indian_market_publish_quotes = yes
 	}
 	set_variable = { global.indian_market_weekday = { value = global.num_days subtract = global.indian_market_first_day } }
 	modulo_variable = { global.indian_market_weekday = 7 }
 	if = {
 		limit = { check_variable = { global.indian_market_weekday = 4 } }
 		set_variable = { global.indian_market_friday = global.date }
+		if = {
+			limit = { date < 2000.1.8 }
+			country_event = { id = indian_market.1 hours = 12 }
+		}
 	}
 	else_if = {
 		limit = { check_variable = { global.indian_market_weekday = 5 } }
@@ -31,14 +37,15 @@ indian_market_advance_day = {
 			start = 0
 			end = 3
 			value = market_asset
-			set_variable = { global.indian_market_prior^market_asset = global.indian_market_quotes^market_asset }
+			set_variable = { global.indian_market_prior^market_asset = global.indian_market_inr^market_asset }
 		}
 		if = {
 			limit = { check_variable = { global.indian_market_weeks = 1 } }
-			# January 10 opening. The pilot keeps these quotes after its sample ends.
-			set_variable = { global.indian_market_quotes^0 = 110 }
-			set_variable = { global.indian_market_quotes^1 = 120 }
-			set_variable = { global.indian_market_quotes^2 = 125 }
+			# January 10 open, applied before weekend orders settle.
+			set_variable = { global.indian_market_inr^0 = 5617.59 }
+			set_variable = { global.indian_market_inr^1 = 1615.65 }
+			set_variable = { global.indian_market_inr^2 = 13125.50 }
+			indian_market_publish_quotes = yes
 		}
 		clear_variable = global.indian_market_infosys_held
 		every_country = {
@@ -48,6 +55,23 @@ indian_market_advance_day = {
 				set_variable = { global.indian_market_infosys_held = 1 }
 			}
 			indian_market_settle_queue = yes
+		}
+	}
+}
+
+indian_market_publish_quotes = {
+	for_loop_effect = {
+		start = 0
+		end = 3
+		value = market_asset
+		set_variable = {
+			global.indian_market_quotes^market_asset = {
+				value = global.indian_market_inr^market_asset
+				divide = 43.55
+				multiply = 100
+				round = yes
+				divide = 100
+			}
 		}
 	}
 }
@@ -161,10 +185,13 @@ indian_market_archive_week = {
 				value = market_asset
 				set_temp_variable = {
 					market_return = {
-						value = global.indian_market_quotes^market_asset
+						value = global.indian_market_inr^market_asset
 						subtract = global.indian_market_prior^market_asset
 						multiply = 100
 						divide = global.indian_market_prior^market_asset
+						multiply = 1000
+						round = yes
+						divide = 1000
 					}
 				}
 				add_to_array = { global.indian_market_week_[W] = global.indian_market_quotes^market_asset }
