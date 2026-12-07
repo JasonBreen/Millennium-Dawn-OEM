@@ -12,6 +12,7 @@ indian_market_advance_day = {
 		add_to_array = { global.indian_market_inr = 1482.15 }
 		add_to_array = { global.indian_market_inr = 15625 }
 		resize_array = { array = global.indian_market_quotes size = 3 value = 0 }
+		set_temp_variable = { market_inr_per_usd = 43.55 }
 		indian_market_publish_quotes = yes
 	}
 	set_variable = { global.indian_market_weekday = { value = global.num_days subtract = global.indian_market_first_day } }
@@ -20,7 +21,7 @@ indian_market_advance_day = {
 		limit = { check_variable = { global.indian_market_weekday = 4 } }
 		set_variable = { global.indian_market_friday = global.date }
 		if = {
-			limit = { date < 2000.1.8 }
+			limit = { date < 2000.2.1 }
 			country_event = { id = indian_market.1 hours = 12 }
 		}
 	}
@@ -40,12 +41,8 @@ indian_market_advance_day = {
 			set_variable = { global.indian_market_prior^market_asset = global.indian_market_inr^market_asset }
 		}
 		if = {
-			limit = { check_variable = { global.indian_market_weeks = 1 } }
-			# January 10 open, applied before weekend orders settle.
-			set_variable = { global.indian_market_inr^0 = 5617.59 }
-			set_variable = { global.indian_market_inr^1 = 1615.65 }
-			set_variable = { global.indian_market_inr^2 = 13125.50 }
-			indian_market_publish_quotes = yes
+			limit = { date < 2000.2.1 }
+			indian_market_january_open = yes
 		}
 		clear_variable = global.indian_market_infosys_held
 		every_country = {
@@ -57,21 +54,86 @@ indian_market_advance_day = {
 			indian_market_settle_queue = yes
 		}
 	}
+	else_if = {
+		limit = {
+			NOT = { date < 2000.1.27 }
+			date < 2000.1.28
+		}
+		# NSE's January 27 EQ file is the first on the post-split price scale.
+		divide_variable = { global.indian_market_prior^2 = 2 }
+		every_country = {
+			limit = {
+				check_variable = { indian_market_positions^num > 2 }
+				check_variable = { indian_market_positions^2 > 0 }
+			}
+			multiply_variable = { indian_market_positions^2 = 2 }
+		}
+		set_variable = { global.indian_market_inr^2 = 7570.00 }
+		set_temp_variable = { market_inr_per_usd = 43.63 }
+		set_temp_variable = { market_asset = 2 }
+		indian_market_publish_quote = yes
+	}
 }
 
+indian_market_january_open = {
+	if = {
+		limit = { date < 2000.1.11 }
+		set_variable = { global.indian_market_inr^0 = 5617.59 }
+		set_variable = { global.indian_market_inr^1 = 1615.65 }
+		set_variable = { global.indian_market_inr^2 = 13125.50 }
+		set_temp_variable = { market_inr_per_usd = 43.55 }
+	}
+	else_if = {
+		limit = { date < 2000.1.18 }
+		set_variable = { global.indian_market_inr^0 = 5617.70 }
+		set_variable = { global.indian_market_inr^1 = 1623.50 }
+		set_variable = { global.indian_market_inr^2 = 12200.00 }
+		# The Federal Reserve has no January 17 print. Carry forward January 14.
+		set_temp_variable = { market_inr_per_usd = 43.55 }
+	}
+	else_if = {
+		limit = { date < 2000.1.25 }
+		set_variable = { global.indian_market_inr^0 = 5529.38 }
+		set_variable = { global.indian_market_inr^1 = 1623.05 }
+		set_variable = { global.indian_market_inr^2 = 13600.00 }
+		set_temp_variable = { market_inr_per_usd = 43.62 }
+	}
+	else = {
+		set_variable = { global.indian_market_inr^0 = 5338.67 }
+		set_variable = { global.indian_market_inr^1 = 1598.35 }
+		set_variable = { global.indian_market_inr^2 = 7535.50 }
+		set_temp_variable = { market_inr_per_usd = 43.65 }
+		country_event = { id = indian_market.1 hours = 12 }
+	}
+	indian_market_publish_quotes = yes
+}
+
+# Effect: indian_market_publish_quotes
+# Purpose: Publishes all three local observations in US dollars.
+# Parameters:
+# - market_inr_per_usd: rupees per US dollar for the observation.
 indian_market_publish_quotes = {
 	for_loop_effect = {
 		start = 0
 		end = 3
 		value = market_asset
-		set_variable = {
-			global.indian_market_quotes^market_asset = {
-				value = global.indian_market_inr^market_asset
-				divide = 43.55
-				multiply = 100
-				round = yes
-				divide = 100
-			}
+		indian_market_publish_quote = yes
+	}
+}
+
+# Effect: indian_market_publish_quote
+# Purpose: Sets one executable dollar quote, rounded to the nearest cent.
+# Parameters:
+# - market_asset: 0 Mumbai basket, 1 NSE basket, 2 Infosys.
+# - market_inr_per_usd: rupees per US dollar for the observation.
+indian_market_publish_quote = {
+	set_variable = {
+		global.indian_market_quotes^market_asset = {
+			value = global.indian_market_inr^market_asset
+			divide = market_inr_per_usd
+			multiply = 100
+			round = yes
+			divide = 100
 		}
 	}
 }
