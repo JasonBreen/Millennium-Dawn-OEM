@@ -22,7 +22,9 @@ WORLD_ASSETS = {
     "11": ASSETS["5"],
 }
 FIELDS = ("week", "week_ending", "asset", "close_usd", "weekly_return_pct")
-ROW = re.compile(r"MD_MARKET_ROW\|([^|]+)\|([^|]+)\|([^|]+)\|([^|]+)\|([^|]+)\|END")
+ROW = re.compile(
+    r"MD_MARKET_(ROW|SHARE)\|([^|]+)\|([^|]+)\|([^|]+)\|([^|]+)\|([^|]+)\|END"
+)
 NUMBER = re.compile(r"[+-]?\d+(?:\.\d+)?")
 
 
@@ -30,7 +32,9 @@ def archive_rows(source: Path) -> list[tuple[int, str, str, str, str]]:
     """Read a complete snapshot. Reject partial weeks before replacing an existing CSV."""
     rows = []
     assets = ASSETS
+    companies = {}
     final_basket = 3
+    last_share = 0
     began = ended = False
     last_week = last_pair = 0
     last_date = ""
@@ -48,36 +52,67 @@ def archive_rows(source: Path) -> list[tuple[int, str, str, str, str]]:
             elif "MD_MARKET_END" in line:
                 ended = True
                 break
-            elif "MD_MARKET_ROW|" in line:
+            elif "MD_MARKET_ROW|" in line or "MD_MARKET_SHARE|" in line:
                 match = ROW.search(line)
                 if not began or not match:
                     raise ValueError(
                         "Malformed market record. Export again from the market terminal."
                     )
-                week_text, date, pair_text, close, change = (
+                kind, week_text, date, pair_text, close, change = (
                     field.strip() for field in match.groups()
                 )
                 week = int(week_text)
+                if kind == "SHARE" and not companies:
+                    with (
+                        Path(__file__)
+                        .with_name("companies.csv")
+                        .open(encoding="utf-8", newline="") as catalog
+                    ):
+                        companies = {
+                            r["asset_id"]: r["name"]
+                            for r in csv.DictReader(catalog)
+                            if int(r["asset_id"]) >= 6
+                        }
+                names = companies if kind == "SHARE" else assets
                 if (
-                    pair_text not in assets
+                    pair_text not in names
                     or not date
                     or not all(NUMBER.fullmatch(n) for n in (close, change))
                 ):
                     raise ValueError(f"Invalid market record in week {week}.")
                 pair = int(pair_text)
-                if pair == 1:
+                if kind == "SHARE":
+                    if (
+                        assets is not WORLD_ASSETS
+                        or week != last_week
+                        or date != last_date
+                        or last_pair < final_basket
+                        or pair <= last_share
+                    ):
+                        raise ValueError(
+                            f"Unexpected held share or date in week {week}."
+                        )
+                    last_share = pair
+                elif pair == 1:
+                    last_share = 0
                     if week != last_week + 1 or (
                         last_week and last_pair < final_basket
                     ):
                         raise ValueError(
                             f"Missing or duplicate market records before week {week}."
                         )
-                elif week != last_week or date != last_date or pair != last_pair + 2:
+                elif (
+                    last_share
+                    or week != last_week
+                    or date != last_date
+                    or pair != last_pair + 2
+                ):
                     raise ValueError(f"Unexpected asset or date in week {week}.")
                 if Decimal(close) <= 0:
                     raise ValueError(f"Invalid closing quote in week {week}.")
-                rows.append((week, date, assets[pair_text], close, change))
-                last_week, last_pair, last_date = week, pair, date
+                rows.append((week, date, names[pair_text], close, change))
+                if kind == "ROW":
+                    last_week, last_pair, last_date = week, pair, date
     if not (began and ended and rows and last_pair >= final_basket):
         raise ValueError(
             "Incomplete weekly archive. Export again after the weekend archive is available."

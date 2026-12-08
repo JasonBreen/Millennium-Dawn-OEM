@@ -68,3 +68,43 @@ def test_world_archive_requires_all_baskets(tmp_path: Path, with_share: bool):
     with pytest.raises(ValueError, match="Incomplete"):
         export_csv(source, dest)
     assert dest.read_bytes() == previous
+
+
+@pytest.mark.parametrize("with_existing_share", [True, False])
+def test_world_archive_with_held_companies(
+    tmp_path: Path, monkeypatch, with_existing_share
+):
+    from market_tools import export_market_history
+
+    monkeypatch.setattr(
+        export_market_history, "__file__", str(tmp_path / "converter.py")
+    )
+    (tmp_path / "companies.csv").write_text(
+        "asset_id,name\n6,Example Motors\n7,Example Software\n"
+    )
+    source, destination = tmp_path / "dump.log", tmp_path / "market.csv"
+    baskets = [f"MD_MARKET_ROW|1|Friday|{pair}|25|0|END" for pair in (1, 3, 5, 7, 9)]
+    original = ["MD_MARKET_ROW|1|Friday|11|35|1|END"] if with_existing_share else []
+    share = "MD_MARKET_SHARE|1|Friday|6|52.50|-2.125|END"
+
+    def dump(records):
+        source.write_text(
+            "\n".join(["MD_MARKET_BEGIN_WORLD", *records, "MD_MARKET_END"])
+        )
+
+    dump(baskets + original + [share])
+    assert export_csv(source, destination) == len(baskets) + len(original) + 1
+    with destination.open(encoding="utf-8-sig") as stream:
+        assert list(csv.DictReader(stream))[-1]["asset"] == "Example Motors"
+    previous = destination.read_bytes()
+    for invalid in [
+        baskets[:-1] + [share],
+        baskets + [share, share],
+        baskets + [share.replace("Friday", "Thursday")],
+        baskets + [share.replace("|6|", "|9|")],
+        baskets + [share, "MD_MARKET_ROW|1|Friday|11|35|1|END"],
+    ]:
+        dump(invalid)
+        with pytest.raises(ValueError):
+            export_csv(source, destination)
+        assert destination.read_bytes() == previous

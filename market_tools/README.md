@@ -1,10 +1,22 @@
 # World Markets terminal
 
-Open **Markets** on the main map from January 3 in a fresh 2000 campaign. The same button is available under **Decisions → World markets**. Choose a listing, select the order size and press **Buy** or **Sell**. One lot is 200,000 units. Both Infosys listings share the same position. The treasury settles in US dollars.
+Open **Markets** on the main map from January 3 in a fresh 2000 campaign, or open the terminal under **Decisions → World markets**. Select a company on the heatmap, choose an order size, then press **Buy** or **Sell**. One lot is 200,000 units. The treasury settles in US dollars.
 
-![World Markets on February 28, 2000, with the Nasdaq ticket and the February 25 archive](world-markets.png)
+The global view shows 38 companies once each. The exchange filters show seven Nasdaq companies, four London companies, six Tokyo companies, 17 Mumbai companies, and 21 NSE companies. A share listed on both Indian exchanges has one executable quote and one portfolio position. The **Exchange desk** button opens the five basket tickets and history export.
 
-The five tiles show each basket's last completed weekly return in local currency. Green indicates a gain and red indicates a loss. Each tile shows its signed return and its own series of weekly closes dating back to the end of 1999. Tile area is equal across exchanges. The directory displays the executable USD quote, which can change before the next Saturday updates the tiles.
+### Reading the heatmap
+
+Sector and company areas use the historical company capitalizations in the [company catalogue](companies.csv). Each ticket shows its capitalization in US dollars and its observation date. Most dates fall in December 1999. Diageo's observation is from October 15. Areas stay fixed during the January and February pilot. Small rectangles have hover details and are easier to select in the exchange view.
+
+Color shows the signed percentage change between consecutive local-currency weekly closes. The opening week compares against the last 1999 close. A holiday uses the last local session of the week. Before the first weekend, tiles are neutral. Use **Previous**, **Latest**, and **Next** to browse completed weeks. The ticket always displays the current executable dollar quote. The footer shows the historical closing quote when the selected company was held during that week.
+
+The bundled [session data](company_sessions.csv) contain period opens and closes plus the exchange rate used for dollar settlement. NSE ordinary-share trading files supply the shared Indian prices. The London series use pence and the Federal Reserve's dollars-per-pound rate. Japanese prices use yen, and Indian prices use rupees per dollar. Missing US holiday FX observations use the preceding available rate. US prices are on the share basis traded in 2000. London HSBC and AstraZeneca series are rebased to their issuer-reported year-end price. Each catalogue entry links its capitalization and price sources. [NSE market review](https://nsearchives.nseindia.com/web/sites/default/files/inline-files/ismr1999ch4c.pdf) · [SEBI January bulletin](https://www.sebi.gov.in/sebi_data/attachdocs/1293437125945.pdf) · [Federal Reserve historical exchange rates](https://www.federalreserve.gov/releases/h10/hist/)
+
+To rebuild the bundled game files after updating the tables, run `python market_tools/build_company_quotes.py` and `python market_tools/build_company_heatmap.py` from the checkout. The second command requires Pillow with DDS/DXT1 writing support.
+
+The **Exchange desk** has five equal-size basket tiles, each with its signed weekly return and close history. Its directory displays the executable dollar quote.
+
+![Exchange desk with Nasdaq selected and the February 25 basket archive](world-markets.png)
 
 Weekend orders settle at the Monday opening quote. A basket order expires if its venue is closed on Monday. Both Indian listings also observe the January 26 Republic Day closure.
 
@@ -20,7 +32,7 @@ From the mod folder, run the converter with Python 3.10 or newer. It uses the st
 python market_tools/export_market_history.py "path/to/md_indian_market.log" "market-history.csv"
 ```
 
-The CSV has five basket rows per week and one for Infosys in weeks when a portfolio held the shares. The return column is in percentage points. A value of 10 means a 10% gain.
+The CSV has five basket rows per week and one row per named company held in a government portfolio at any time during that week. The return column is in percentage points. A value of 10 means a 10% gain.
 
 Trades settle at the displayed cent price. In a 200,000-share lot, each cent per share is worth exactly $2,000. The treasury posts in $10,000 increments. Each fill posts the nearest treasury increment and carries the difference in whole $2,000 units into the next trade. A buy requires enough cash to cover its full value including the carry. An unfilled order shows how much more the treasury needs and preserves the carry.
 
