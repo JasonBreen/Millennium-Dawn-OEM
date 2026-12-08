@@ -1,6 +1,10 @@
-# Export the Indian market history
+# World Markets terminal
 
-In a fresh 2000 campaign, open **Decisions → Indian stock exchanges** from January 3. Select a basket or an Infosys listing, choose a quantity, then buy or sell. Both Infosys listings use the same holdings. The desk shows holdings in lots of 200,000 units. Weekend orders settle at the next Monday opening quote.
+Open **Markets** on the main map from January 3 in a fresh 2000 campaign. The same button is available under **Decisions → World markets**. Choose a listing, select the order size and press **Buy** or **Sell**. One lot is 200,000 units. Both Infosys listings share the same position. The treasury settles in US dollars.
+
+The five tiles show each basket's last completed weekly return in local currency. Green indicates a gain and red indicates a loss. Each tile shows its signed return and its own series of weekly closes dating back to the end of 1999. Tile area is equal across exchanges. The directory displays the executable USD quote, which can change before the next Saturday updates the tiles.
+
+Weekend orders settle at the Monday opening quote. A basket order expires if its venue is closed on Monday. Both Indian listings also observe the January 26 Republic Day closure.
 
 Each trading week opens at Monday's historical quotes before queued orders settle. Friday afternoon brings the closing quotes, and Saturday archives the completed week. The four February archives end on February 4, 11, 18, and 25. The first spans January 31 through February 4 and uses the January 28 close to calculate its return. The January 31 afternoon quote remains available for trading that week.
 
@@ -14,9 +18,19 @@ From the mod folder, run the converter with Python 3.10 or newer. It uses the st
 python market_tools/export_market_history.py "path/to/md_indian_market.log" "market-history.csv"
 ```
 
-The CSV has one row for each exchange basket and one for Infosys in weeks when a portfolio held the shares. The return column is in percentage points. A value of 10 means a 10% gain.
+The CSV has five basket rows per week and one for Infosys in weeks when a portfolio held the shares. The return column is in percentage points. A value of 10 means a 10% gain.
 
-## Historical observations
+Trades settle at the displayed cent price. In a 200,000-share lot, each cent per share is worth exactly $2,000. The treasury posts in $10,000 increments. Each fill posts the nearest treasury increment and carries the difference in whole $2,000 units into the next trade. A buy requires enough cash to cover its full value including the carry. An unfilled order shows how much more the treasury needs and preserves the carry.
+
+## International baskets
+
+Nasdaq follows the Nasdaq Composite at $0.01 per index point. London follows the FTSE 100 at £0.01 per point. Tokyo follows the Nikkei 225 at ¥1 per point. These are game exchange baskets. The percentage return uses the benchmark in its local currency. The executable USD quote uses the dated foreign exchange rate. The ledger records the actual local session date, index points, FX rate and resulting quote for each observation. [Bundled observations](international_baskets.csv)
+
+Weeks open at the first available local session. Friday's mark uses the week's last local close, including Tokyo's Thursday close on February 10. A closed venue keeps its last quote visible and rejects weekday orders. Holiday Mondays expire queued orders before the exchange reopens. The three international series cover January and February 2000. The grid retains the date of its last complete historical week. [Nasdaq Composite history](https://finance.yahoo.com/quote/%5EIXIC/history/) · [FTSE 100 history](https://finance.yahoo.com/quote/%5EFTSE/history/) · [Nikkei 225 history](https://finance.yahoo.com/quote/%5EN225/history/)
+
+The London FX column is USD per GBP. Tokyo uses JPY per USD. When a US holiday interrupts the FX series, the ledger uses the last published rate. [Federal Reserve GBP](https://www.federalreserve.gov/releases/h10/Hist/dat00_uk.htm) · [Federal Reserve JPY](https://www.federalreserve.gov/releases/h10/Hist/dat00_ja.htm) · [1999 year-end rates](https://www.federalreserve.gov/releases/h10/20000103/h10.htm)
+
+## Indian historical observations
 
 The Mumbai basket follows the BSE SENSEX. The NSE basket follows the S&P CNX Nifty. Each game basket unit represents one rupee per index point. Infosys uses the unadjusted price of one ordinary share from NSE's `INFOSYSTCH`, series `EQ`, for both listings. The December 30 close was the last trading close of 1999. [NSE year-end benchmark levels, Table 5](https://nsearchives.nseindia.com/web/sites/default/files/inline-files/ismr1999ch4a.pdf) · [SEBI year-end trading calendar](https://www.sebi.gov.in/sebi_data/commondocs/ar9900_p.pdf)
 

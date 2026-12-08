@@ -1,4 +1,4 @@
-"""Convert the file written by the Indian stock market's Export history button to CSV."""
+"""Convert the file written by the market terminal's Export history button to CSV."""
 
 import argparse
 import csv
@@ -13,6 +13,14 @@ ASSETS = {
     "3": "National Stock Exchange of India basket",
     "5": "Infosys ordinary shares",
 }
+WORLD_ASSETS = {
+    "1": ASSETS["1"],
+    "3": ASSETS["3"],
+    "5": "Nasdaq basket",
+    "7": "London Stock Exchange basket",
+    "9": "Tokyo Stock Exchange basket",
+    "11": ASSETS["5"],
+}
 FIELDS = ("week", "week_ending", "asset", "close_usd", "weekly_return_pct")
 ROW = re.compile(r"MD_MARKET_ROW\|([^|]+)\|([^|]+)\|([^|]+)\|([^|]+)\|([^|]+)\|END")
 NUMBER = re.compile(r"[+-]?\d+(?:\.\d+)?")
@@ -21,6 +29,8 @@ NUMBER = re.compile(r"[+-]?\d+(?:\.\d+)?")
 def archive_rows(source: Path) -> list[tuple[int, str, str, str, str]]:
     """Read a complete snapshot. Reject partial weeks before replacing an existing CSV."""
     rows = []
+    assets = ASSETS
+    final_basket = 3
     began = ended = False
     last_week = last_pair = 0
     last_date = ""
@@ -31,6 +41,9 @@ def archive_rows(source: Path) -> list[tuple[int, str, str, str, str]]:
                     raise ValueError(
                         "Multiple snapshots in the export. Export again from the desired save."
                     )
+                if "MD_MARKET_BEGIN_WORLD" in line:
+                    assets = WORLD_ASSETS
+                    final_basket = 9
                 began = True
             elif "MD_MARKET_END" in line:
                 ended = True
@@ -39,21 +52,23 @@ def archive_rows(source: Path) -> list[tuple[int, str, str, str, str]]:
                 match = ROW.search(line)
                 if not began or not match:
                     raise ValueError(
-                        "Malformed market record. Export again from the Decisions screen."
+                        "Malformed market record. Export again from the market terminal."
                     )
                 week_text, date, pair_text, close, change = (
                     field.strip() for field in match.groups()
                 )
                 week = int(week_text)
                 if (
-                    pair_text not in ASSETS
+                    pair_text not in assets
                     or not date
                     or not all(NUMBER.fullmatch(n) for n in (close, change))
                 ):
                     raise ValueError(f"Invalid market record in week {week}.")
                 pair = int(pair_text)
                 if pair == 1:
-                    if week != last_week + 1 or last_pair == 1:
+                    if week != last_week + 1 or (
+                        last_week and last_pair < final_basket
+                    ):
                         raise ValueError(
                             f"Missing or duplicate market records before week {week}."
                         )
@@ -61,9 +76,9 @@ def archive_rows(source: Path) -> list[tuple[int, str, str, str, str]]:
                     raise ValueError(f"Unexpected asset or date in week {week}.")
                 if Decimal(close) <= 0:
                     raise ValueError(f"Invalid closing quote in week {week}.")
-                rows.append((week, date, ASSETS[pair_text], close, change))
+                rows.append((week, date, assets[pair_text], close, change))
                 last_week, last_pair, last_date = week, pair, date
-    if not (began and ended and rows and last_pair >= 3):
+    if not (began and ended and rows and last_pair >= final_basket):
         raise ValueError(
             "Incomplete weekly archive. Export again after the weekend archive is available."
         )

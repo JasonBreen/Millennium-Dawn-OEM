@@ -52,3 +52,19 @@ def test_invalid_dump_preserves_previous_csv(tmp_path: Path, failure: str):
     with pytest.raises(ValueError):
         export_csv(source, destination)
     assert destination.read_text(encoding="utf-8") == "previous export"
+
+
+@pytest.mark.parametrize("with_share", [True, False])
+def test_world_archive_requires_all_baskets(tmp_path: Path, with_share: bool):
+    source, dest = tmp_path / "world.log", tmp_path / "world.csv"
+    pairs = [1, 3, 5, 7, 9] + ([11] if with_share else [])
+    records = [f"MD_MARKET_ROW|1|Friday|{pair}|30.20|0.125|END" for pair in pairs]
+    source.write_text("\n".join(["MD_MARKET_BEGIN_WORLD", *records, "MD_MARKET_END"]))
+    assert export_csv(source, dest) == len(records)
+    previous = dest.read_bytes()
+    source.write_text(
+        "\n".join(["MD_MARKET_BEGIN_WORLD", *records[:4], "MD_MARKET_END"])
+    )
+    with pytest.raises(ValueError, match="Incomplete"):
+        export_csv(source, dest)
+    assert dest.read_bytes() == previous
