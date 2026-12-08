@@ -4,6 +4,10 @@ From January 3 in a fresh 2000 campaign, open **Trade → Economy → World Mark
 
 The global view shows 38 companies once each. The exchange filters show seven Nasdaq companies, four London companies, six Tokyo companies, 17 Mumbai companies, and 21 NSE companies. A share listed on both Indian exchanges has one executable quote and one portfolio position. The **Exchange desk** button opens the five basket tickets and history export.
 
+![Five exchanges grouped by sector in the running OEM campaign, week ending February 4, 2000](screenshots/global-february-04.png)
+
+In-game exchange views: [Mumbai and Reliance](screenshots/mumbai-reliance.png) · [NSE and Infosys](screenshots/nse-infosys.png) · [Nasdaq and Apple Computer](screenshots/nasdaq-apple.png) · [London and HSBC](screenshots/london-hsbc.png) · [Tokyo and Sony](screenshots/tokyo-sony.png). [Global view for February 25](screenshots/global-february-25.png).
+
 ### Reading the heatmap
 
 Sector and company areas use the historical company capitalizations in the [company catalogue](companies.csv). Each ticket shows its capitalization in US dollars and its observation date. Most dates fall in December 1999. Diageo's observation is from October 15. Areas stay fixed during the January and February pilot. Small rectangles have hover details and are easier to select in the exchange view.
@@ -16,7 +20,7 @@ To rebuild the bundled game files after updating the tables, run `python market_
 
 The **Exchange desk** has five equal-size basket tiles, each with its signed weekly return and close history. Its directory displays the executable dollar quote.
 
-![Exchange desk with Nasdaq selected and the February 25 basket archive](world-markets.png)
+![The exchange desk after exporting all eight weeks, with the five February 25 basket closes](world-markets.png)
 
 Weekend orders settle at the Monday opening quote. A basket order expires if its venue is closed on Monday. Both Indian listings also observe the January 26 Republic Day closure.
 
