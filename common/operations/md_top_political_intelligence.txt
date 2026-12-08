@@ -10,6 +10,7 @@ operation_collect_political_intelligence = {
 	operatives = 1
 
 	visible = {
+		has_dlc = "La Resistance"
 		ROOT = { TOP_human_offense = yes }
 		network_national_coverage = { target = FROM value > 0 }
 	}
@@ -37,8 +38,23 @@ operation_collect_political_intelligence = {
 				ROOT = { TOP_human_offense = yes }
 				FROM = { exists = yes }
 			}
-			# The event inherits the operation target as FROM.FROM.
-			ROOT = { country_event = { id = top_political_intelligence.1 hours = 1 } }
+			FROM = { save_event_target_as = top_assessed_country }
+			ROOT = {
+				set_temp_variable = { TOP_subject = event_target:top_assessed_country }
+				set_temp_variable = { TOP_source = THIS }
+				set_temp_variable = { TOP_date = global.date }
+				set_temp_variable = { TOP_band = 3 }
+				if = {
+					limit = { event_target:top_assessed_country = { has_stability < 0.4 } }
+					set_temp_variable = { TOP_band = 1 }
+				}
+				else_if = {
+					limit = { event_target:top_assessed_country = { has_stability < 0.7 } }
+					set_temp_variable = { TOP_band = 2 }
+				}
+				TOP_file_report = yes
+				country_event = { id = top_political_intelligence.1 hours = 1 }
+			}
 		}
 	}
 
