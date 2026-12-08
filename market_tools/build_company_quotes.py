@@ -189,6 +189,11 @@ def compile_market():
                     )
                 ],
                 assignment("world_heat_colors", "market_asset", "market_color"),
+                assignment(
+                    "world_heat_changes",
+                    "market_asset",
+                    "{ value = market_gain multiply = 100 round = yes divide = 100 }",
+                ),
             ],
         ),
     ]
