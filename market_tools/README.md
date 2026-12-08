@@ -1,6 +1,6 @@
 # World Markets terminal
 
-Open **Markets** on the main map from January 3 in a fresh 2000 campaign, or open the terminal under **Decisions → World markets**. Select a company on the heatmap, choose an order size, then press **Buy** or **Sell**. One lot is 200,000 units. The treasury settles in US dollars.
+From January 3 in a fresh 2000 campaign, open **Trade → Economy → World Markets**. The **Markets** map button and **Decisions → World markets** also open the heatmap. Select a company, choose an order size, then press **Buy** or **Sell**. One lot is 200,000 units. The treasury settles in US dollars.
 
 The global view shows 38 companies once each. The exchange filters show seven Nasdaq companies, four London companies, six Tokyo companies, 17 Mumbai companies, and 21 NSE companies. A share listed on both Indian exchanges has one executable quote and one portfolio position. The **Exchange desk** button opens the five basket tickets and history export.
 

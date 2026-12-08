@@ -28,6 +28,64 @@ TRIGGERS = {}
 FRAMES = {}
 
 
+# Glyph advances from the game fonts used for company labels and sector headings.
+FONT_ADVANCES = {
+    "hoi_36header": [
+        (16, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 +-&.%")
+    ],
+    "hoi_26header": [
+        (5, " ."),
+        (6, "ijlI-"),
+        (8, "frt"),
+        (9, "cs"),
+        (10, "yzJ"),
+        (11, "aekvxFLS0123456789+"),
+        (12, "bdghnopquEPTZ"),
+        (13, "BCKRXY"),
+        (14, "AGHUV&"),
+        (15, "DN"),
+        (16, "wOQ"),
+        (17, "m"),
+        (18, "M%"),
+        (19, "W"),
+    ],
+    "hoi_18mbs": [
+        (3, " "),
+        (4, "ijlI"),
+        (5, "."),
+        (6, "fr-"),
+        (7, "cstvyzJ"),
+        (8, "abdeghknpquxEFLSTY0123456789+"),
+        (9, "oABCPRVXZ"),
+        (10, "DGHKNU&"),
+        (11, "wOQ"),
+        (12, "m"),
+        (13, "MW%"),
+    ],
+    "hoi_16mbs": [
+        (3, " ."),
+        (4, "ijlI-"),
+        (5, "fr"),
+        (6, "cstz"),
+        (7, "abdeghknopquvxEFJLSZ0123456789+"),
+        (8, "yBCKPRTXY"),
+        (9, "ADGHNUV&"),
+        (10, "wOQ"),
+        (11, "mM%"),
+        (12, "W"),
+    ],
+}
+
+
+def label_width(label, font):
+    return sum(
+        advance
+        for letter in label
+        for advance, glyphs in FONT_ADVANCES[font]
+        if letter in glyphs
+    )
+
+
 def split_rectangles(entries, rect):
     """Partition along the longest side near half weight. Round only pixel boundaries."""
     x, y, w, h = rect
@@ -86,13 +144,16 @@ def text(name, x, y, w, label, font="hoi_16mbs", align="left", h=22):
             f"maxWidth = {w}",
             f"maxHeight = {h}",
             f"format = {align}",
+            "fixedsize = yes",
             "alwaystransparent = yes",
         ],
     )
 
 
-def button(name, x, y, sprite, label=None, tip=None):
+def button(name, x, y, sprite, label=None, tip=None, scale=1):
     props = [pos(x, y), f'quadTextureSprite = "GFX_{sprite}"']
+    if scale != 1:
+        props.append(f"scale = {scale}")
     if label:
         props += ['buttonFont = "hoi_16mbs"', f'buttonText = "{label}"']
     if tip:
@@ -125,22 +186,35 @@ def tile_texture(w, h):
     return "company_" + name
 
 
-def chrome():
-    image = Image.new("RGB", (WIDTH, HEIGHT), "#0a131c")
-    d = ImageDraw.Draw(image)
-    d.rectangle((0, 0, WIDTH - 1, HEIGHT - 1), outline="#728597")
-    d.rectangle((1, 1, WIDTH - 2, 44), fill="#122331")
-    d.rectangle((1, 1, WIDTH - 2, 3), fill="#edb35f")
-    for i, h in enumerate([7, 13, 20]):
-        d.rectangle((18 + i * 6, 30 - h, 21 + i * 6, 30), fill="#ffc36e")
-    d.rectangle((13, 92, 786, 527), fill="#0a1118", outline="#334b5b")
-    d.rectangle((797, 92, 1066, 527), fill="#142430", outline="#3b5262")
-    for y in (193, 305, 419):
-        d.line((811, y, 1052, y), fill="#3b5262")
-    d.line((14, 537, 1066, 537), fill="#385061")
-    for i, c in enumerate([*COLORS[1:5], COLORS[0], *COLORS[5:]]):
-        d.rectangle((18 + i * 66, 550, 82 + i * 66, 574), fill=c)
-    register("board", image)
+def panel(name, x, y, width, height, skin):
+    return node(
+        "containerWindowType",
+        name,
+        [
+            pos(x, y),
+            size(width, height),
+            block(
+                "background",
+                ['name = "background"', f'quadTextureSprite = "GFX_{skin}"'],
+            ),
+        ],
+    )
+
+
+def icon(name, x, y, sprite):
+    return node(
+        "iconType",
+        name,
+        [pos(x, y), f'spriteType = "GFX_{sprite}"', "alwaystransparent = yes"],
+    )
+
+
+def legend():
+    image = Image.new("RGB", (9 * 66, 23))
+    draw = ImageDraw.Draw(image)
+    for i, color in enumerate([*COLORS[1:5], COLORS[0], *COLORS[5:]]):
+        draw.rectangle((66 * i, 0, 66 * (i + 1) - 2, 22), fill=color)
+    register("legend", image)
 
 
 def action(name, code):
@@ -175,6 +249,23 @@ def view_panel(index, view, companies, listing_ids):
                     "Industrials": "Industry",
                     "Health Care": "Health",
                 }.get(short, short)
+            for candidate in (
+                short,
+                {
+                    "Financials": "Finance",
+                    "Technology": "Tech",
+                    "Cons. staples": "Staples",
+                    "Materials": "Matls.",
+                    "Industrials": "Ind.",
+                    "Utilities": "Util.",
+                }.get(short),
+            ):
+                if candidate and label_width(candidate, "hoi_16mbs") <= w - 10:
+                    short = candidate
+                    break
+            else:
+                caption = 0
+        if caption:
             sid = sector.replace(" ", "_").lower()
             heading = f"sector_{index}_{sid}"
             TRIGGERS[heading + "_visible"] = selected
@@ -187,7 +278,7 @@ def view_panel(index, view, companies, listing_ids):
                     key(
                         "heat_sector_"
                         + short.lower().replace(".", "").replace(" ", "_"),
-                        short.upper(),
+                        short,
                     ),
                     h=18,
                 )
@@ -218,27 +309,22 @@ def view_panel(index, view, companies, listing_ids):
             label = symbol
             if tw >= 185 and th >= 105 and c["symbol"].isdigit():
                 label = c["name"].split(" ")[0]
-            if tw < len(label) * 7 + 6 or th < 16:
+            choices = [
+                ("hoi_36header", 40),
+                ("hoi_26header", 32),
+                ("hoi_18mbs", 21),
+                ("hoi_16mbs", 18),
+            ]
+            for header, height in choices:
+                if th >= height + 5 and label_width(label, header) <= tw - 10:
+                    break
+            else:
                 continue
-            header = (
-                "hoi_36header"
-                if tw > 175 and th > 82 and len(label) < 10
-                else "hoi_26header"
-                if tw > 110 and th > 51
-                else "hoi_18mbs"
-                if tw > 65
-                else "hoi_16mbs"
+            ret_font = "hoi_18mbs" if tw >= 115 else "hoi_16mbs"
+            has_return = (
+                th >= height + 26 and tw >= label_width("+100.00%", ret_font) + 8
             )
-            has_return = tw >= 64 and th >= 45
-            height = {
-                "hoi_36header": 40,
-                "hoi_26header": 32,
-                "hoi_18mbs": 21,
-                "hoi_16mbs": 18,
-            }[header]
-            if len(label) * (height * 0.56) > tw - 6:
-                header, height = "hoi_16mbs", 18
-            top = by + max(0, (th - height - (21 if has_return else 0)) // 2)
+            top = by + max(2, (th - height - (21 if has_return else 0)) // 2)
             TRIGGERS[name + "_symbol_visible"] = selected
             panel.append(
                 text(
@@ -267,7 +353,7 @@ def view_panel(index, view, companies, listing_ids):
                             "heat_gain_" + str(asset),
                             "[?world_heat_changes^" + str(asset) + "|=W.2]%",
                         ),
-                        "hoi_18mbs" if tw > 115 else "hoi_16mbs",
+                        ret_font,
                         "center",
                     )
                 )
@@ -303,29 +389,42 @@ def build():
     ART.mkdir(parents=True, exist_ok=True)
     companies = catalogue()
     listing_ids = listings(companies)
-    chrome()
+    legend()
     board = [
         block(
             "background",
-            ['name = "heat_background"', 'quadTextureSprite = "GFX_company_board"'],
+            [
+                'name = "heat_background"',
+                'quadTextureSprite = "GFX_MD_tiled_window1_close"',
+            ],
         )
     ]
+
+    board.extend(
+        [
+            panel("map_frame", 10, 89, 781, 444, "MD_tiled_window2_border"),
+            panel("ticket_frame", 794, 89, 275, 444, "MD_tiled_window1"),
+            panel("ticket_identity", 801, 96, 260, 101, "MD_tiled_window3_border"),
+            icon("market_emblem", 16, 15, "int_investments"),
+            icon("treasury_icon", 601, 16, "treasury"),
+            icon("return_scale", 18, 548, "company_legend"),
+        ]
+    )
 
     def line(name, x, y, w, val, font="hoi_16mbs", align="left", h=22):
         board.append(text(name, x, y, w, key(name, val), font, align, h))
 
-    line("heat_title", 48, 9, 355, "EQUITY HEATMAP", "hoi_26header", h=32)
+    line("heat_title", 55, 6, 535, "World Markets", "hoi_30", h=42)
     board.append(
-        button("heat_desk", 860, 11, "market_export", key("heat_desk", "Exchange desk"))
+        button("heat_desk", 873, 10, "button_123x34", key("heat_desk", "Exchange desk"))
     )
-    board.append(button("heat_close", 1026, 12, "market_close", "world_market_x"))
+    board.append(button("heat_close", 1038, 9, "closebutton"))
     line(
         "heat_account",
-        410,
+        629,
         16,
-        432,
-        "[This.GetName]    /    Treasury  $$[?treasury|.3] bn",
-        align="right",
+        231,
+        "Treasury   $$[?treasury|.3] bn",
     )
     action(
         "heat_close",
@@ -339,8 +438,8 @@ def build():
                 "heat_filter_" + str(idx),
                 x,
                 55,
-                "market_nav",
-                key("heat_region_" + str(idx), view.upper()),
+                "button_94x31",
+                key("heat_region_" + str(idx), view),
             )
         )
     line(
@@ -351,13 +450,13 @@ def build():
         "Area   §YHistorical market cap§!     Color   §YWeekly return§!",
         align="right",
     )
-    line("heat_universe", 21, 96, 390, "§Y[GetWorldHeatUniverse]§!  /  BY SECTOR")
+    line("heat_universe", 21, 96, 390, "§Y[GetWorldHeatUniverse]§!   by sector")
     line("heat_asof", 372, 96, 405, "[GetWorldHeatAsOf]", align="right")
     for idx, view in enumerate(VIEWS):
         board.extend(view_panel(idx, view, companies, listing_ids))
-    line("heat_ticket", 811, 104, 243, "§YCOMPANY TICKET§!")
-    line("heat_ticker", 811, 132, 238, "[GetWorldHeatSymbol]", "hoi_30header", h=40)
-    line("heat_name", 812, 166, 242, "[GetWorldHeatName]")
+    line("heat_ticket", 811, 104, 243, "§YCompany order§!")
+    line("heat_ticker", 811, 132, 238, "[GetWorldHeatSymbol]", "hoi_24header", h=29)
+    line("heat_name", 812, 161, 242, "[GetWorldHeatName]", h=34)
     line("heat_venue", 812, 204, 242, "[GetWorldHeatVenue]   /   [GetWorldHeatSector]")
     line("heat_cap", 812, 232, 241, "Historical cap   §Y[GetWorldHeatCap]§!")
     line("heat_cap_date", 812, 254, 241, "As of [GetWorldHeatCapDate]")
@@ -383,20 +482,33 @@ def build():
         name = "heat_size_" + tag
         board.append(
             button(
-                name, 812 + i * 80, 392, "company_order_size", "world_market_qty_" + tag
+                name,
+                812 + i * 81,
+                389,
+                "button_94x31",
+                "world_market_qty_" + tag,
+                scale=0.82,
             )
         )
         action(name, f"set_variable = {{ indian_market_lots = {lots} }}")
     for x, tag, val in [(812, "buy", "1"), (937, "sell", "-1")]:
         name = "heat_" + tag
-        board.append(button(name, x, 431, "company_" + tag, "world_market_" + tag))
+        board.append(
+            button(
+                name,
+                x,
+                425,
+                "button_121x38_" + ("green" if tag == "buy" else "red"),
+                "world_market_" + tag,
+            )
+        )
         action(
             name,
             "set_temp_variable = { market_order_lots = { value = indian_market_lots max = 1 multiply = "
             + val
             + " } }\nindian_market_order = yes",
         )
-    line("heat_result", 812, 465, 239, "[GetIndianMarketResult]", h=45)
+    line("heat_result", 812, 466, 239, "[GetIndianMarketResult]", h=37)
     line("heat_pending", 812, 505, 240, "Queued   [?indian_market_queue_lots^num|.0]")
     for i, label in enumerate(
         [
@@ -411,8 +523,8 @@ def build():
             "> 8%",
         ]
     ):
-        line("heat_scale_" + str(i), 18 + i * 66, 554, 63, label, align="center")
-    line("heat_archived", 18, 578, 700, "[GetWorldHeatArchived]", h=17)
+        line("heat_scale_" + str(i), 18 + i * 66, 551, 63, label, align="center")
+    line("heat_archived", 18, 575, 720, "[GetWorldHeatArchived]", h=17)
     for i, (name, label) in enumerate(
         [
             ("prev", "indian_market_prev"),
@@ -420,7 +532,7 @@ def build():
             ("next", "indian_market_next"),
         ]
     ):
-        board.append(button("heat_" + name, 745 + i * 105, 549, "market_nav", label))
+        board.append(button("heat_" + name, 745 + i * 105, 544, "button_94x31", label))
         action(
             "heat_" + name,
             {
@@ -435,14 +547,6 @@ def build():
         heat_latest_click_enabled="check_variable = { global.indian_market_weeks > 0 }",
         heat_next_click_enabled="check_variable = { indian_market_view_week < global.indian_market_weeks }\ncheck_variable = { indian_market_view_week < 8 }",
     )
-    for name, w, h, bg, edge in [
-        ("order_size", 75, 24, "#203443", "#476078"),
-        ("buy", 116, 29, "#17543f", "#428869"),
-        ("sell", 116, 29, "#67353c", "#a06063"),
-    ]:
-        im = Image.new("RGB", (w, h), bg)
-        ImageDraw.Draw(im).rectangle((0, 0, w - 1, h - 1), outline=edge)
-        register(name, im, clickable=True)
     key("world_heat_tab", "Company heatmap")
     key("world_heat_name", "[GetWorldHeatName]")
     key("world_heat_price", "$$[?global.indian_market_quotes^world_heat_asset|.2]")
@@ -481,7 +585,7 @@ def build():
             + "   /   "
             + c["venues"].replace("|", " + ")
             + "\\nHistorical cap   "
-            + LOC["heat_data_cap_usd_millions_" + a]
+            + LOC["heat_data_cap_usd_millions_" + a].replace("$$", "USD ")
             + "   /   "
             + LOC["heat_data_cap_date_" + a]
             + "\\nSelect to view the quote and trade.",
@@ -492,7 +596,7 @@ def build():
                 "GetWorldHeatUniverse",
                 "world_heat_filter",
                 [
-                    (i, key("heat_universe_" + str(i), v.upper() + " EQUITIES"))
+                    (i, key("heat_universe_" + str(i), v + " equities"))
                     for i, v in enumerate(VIEWS)
                 ],
             ),
