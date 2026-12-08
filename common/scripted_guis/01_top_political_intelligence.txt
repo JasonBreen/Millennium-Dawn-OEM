@@ -15,23 +15,6 @@ scripted_gui = {
 		}
 	}
 
-	top_faction_service_gui = {
-		context_type = player_context
-		parent_window_name = countryfactionview
-		window_name = top_faction_service_entry
-		visible = {
-			TOP_human_offense = yes
-			is_in_faction = yes
-		}
-		effects = {
-			top_faction_service_click = {
-				clear_array = TOP_public_countries
-				clear_variable = TOP_public_subject
-				set_variable = { TOP_report_desk_mode = 2 }
-			}
-		}
-	}
-
 	TOP_report_desk_gui = {
 		context_type = player_context
 		window_name = TOP_report_desk
@@ -63,6 +46,11 @@ scripted_gui = {
 		}
 
 		triggers = {
+			top_faction_service_visible = {
+				check_variable = { TOP_report_desk_mode = 1 }
+				is_in_faction = yes
+			}
+			top_national_return_visible = { check_variable = { TOP_report_desk_mode = 2 } }
 			TOP_report_detail_visible = {
 				has_variable = TOP_selected_subject
 				NOT = { has_variable = TOP_public_subject }
@@ -81,6 +69,15 @@ scripted_gui = {
 		}
 
 		effects = {
+			top_faction_service_click = {
+				if = {
+					limit = { is_in_faction = yes }
+					clear_array = TOP_public_countries
+					clear_variable = TOP_public_subject
+					set_variable = { TOP_report_desk_mode = 2 }
+				}
+			}
+			top_national_return_click = { TOP_open_national_service = yes }
 			TOP_report_close_click = {
 				clear_variable = TOP_report_desk_mode
 				clear_variable = TOP_public_subject
