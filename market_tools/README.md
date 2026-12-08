@@ -2,6 +2,8 @@
 
 Open **Markets** on the main map from January 3 in a fresh 2000 campaign. The same button is available under **Decisions → World markets**. Choose a listing, select the order size and press **Buy** or **Sell**. One lot is 200,000 units. Both Infosys listings share the same position. The treasury settles in US dollars.
 
+![World Markets on February 28, 2000, with the Nasdaq ticket and the February 25 archive](world-markets.png)
+
 The five tiles show each basket's last completed weekly return in local currency. Green indicates a gain and red indicates a loss. Each tile shows its signed return and its own series of weekly closes dating back to the end of 1999. Tile area is equal across exchanges. The directory displays the executable USD quote, which can change before the next Saturday updates the tiles.
 
 Weekend orders settle at the Monday opening quote. A basket order expires if its venue is closed on Monday. Both Indian listings also observe the January 26 Republic Day closure.

@@ -242,7 +242,10 @@ indian_market_order = {
 		}
 		else = { set_variable = { indian_market_result = 6 } }
 	}
-	else = { indian_market_fill_order = yes }
+	else = {
+		set_temp_variable = { market_fill_lots = market_order_lots }
+		indian_market_fill_order = yes
+	}
 }
 
 indian_market_settle_queue = {
@@ -251,6 +254,7 @@ indian_market_settle_queue = {
 		value = market_order_lots
 		index = market_order_index
 		set_temp_variable = { market_order_listing = indian_market_queue_listings^market_order_index }
+		set_temp_variable = { market_fill_lots = market_order_lots }
 		indian_market_fill_order = yes
 	}
 	clear_array = indian_market_queue_lots
@@ -261,7 +265,7 @@ indian_market_settle_queue = {
 # Purpose: Settles cash and ownership together at the current common asset quote.
 # Parameters:
 # - market_order_listing: Mumbai, NSE, Infosys on Mumbai or NSE, Nasdaq, London or Tokyo.
-# - market_order_lots: signed number of 200,000-unit lots.
+# - market_fill_lots: signed number of 200,000-unit lots.
 indian_market_fill_order = {
 	set_temp_variable = { market_asset = market_order_listing }
 	if = {
@@ -274,7 +278,7 @@ indian_market_fill_order = {
 			value = global.indian_market_quotes^market_asset
 			multiply = 100
 			round = yes
-			multiply = market_order_lots
+			multiply = market_fill_lots
 			add = indian_market_unposted_units
 		}
 	}
@@ -282,7 +286,7 @@ indian_market_fill_order = {
 	set_temp_variable = { market_cash_required = { value = market_cost_units add = 2 divide = 5 round = yes divide = 100000 } }
 	if = {
 		limit = {
-			check_variable = { market_order_lots > 0 }
+			check_variable = { market_fill_lots > 0 }
 			has_active_mission = debt_default_main_mission
 		}
 		set_variable = { indian_market_result = 5 }
@@ -293,14 +297,14 @@ indian_market_fill_order = {
 	}
 	else_if = {
 		limit = {
-			check_variable = { market_order_lots > 0 }
+			check_variable = { market_fill_lots > 0 }
 			check_variable = { treasury < market_cash_required }
 		}
 		set_variable = { indian_market_shortfall_million = { value = market_cash_required subtract = treasury multiply = 1000 } }
 		set_variable = { indian_market_result = 3 }
 	}
 	else_if = {
-		limit = { check_expr = { value = indian_market_positions^market_asset add = market_order_lots less_than = 0 } }
+		limit = { check_expr = { value = indian_market_positions^market_asset add = market_fill_lots less_than = 0 } }
 		set_variable = { indian_market_result = 4 }
 	}
 	else_if = {
@@ -313,13 +317,13 @@ indian_market_fill_order = {
 		modify_treasury_effect = yes
 		set_temp_variable = { market_posted_units = { value = market_cash_before subtract = treasury multiply = 500000 round = yes } }
 		set_variable = { indian_market_unposted_units = { value = market_cost_units subtract = market_posted_units } }
-		add_to_variable = { indian_market_positions^market_asset = market_order_lots }
+		add_to_variable = { indian_market_positions^market_asset = market_fill_lots }
 		if = {
 			limit = { check_variable = { market_asset = 2 } }
 			set_variable = { global.indian_market_infosys_held = 1 }
 		}
 		set_variable = { indian_market_fill_quote = global.indian_market_quotes^market_asset }
-		set_variable = { indian_market_fill_lots = market_order_lots }
+		set_variable = { indian_market_fill_lots = market_fill_lots }
 		set_variable = { indian_market_result = 1 }
 	}
 }
