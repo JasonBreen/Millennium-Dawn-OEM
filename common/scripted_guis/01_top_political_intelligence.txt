@@ -96,7 +96,21 @@ scripted_gui = {
 				clear_variable = TOP_public_subject
 				set_variable = { TOP_selected_subject = v }
 			}
-			TOP_partner_button_click = { TOP_offer_report = yes }
+			TOP_partner_button_click = {
+				if = {
+					limit = { TOP_can_offer_report = yes }
+					save_event_target_as = top_liaison_sender
+					var:TOP_selected_subject = { save_event_target_as = top_shared_subject }
+					set_temp_variable = { TOP_band = TOP_report_band@var:TOP_selected_subject }
+					set_temp_variable = { TOP_date = TOP_report_date@var:TOP_selected_subject }
+					var:v = {
+						set_variable = { TOP_offer_subject@PREV = PREV.TOP_selected_subject }
+						set_variable = { TOP_offer_band@PREV = TOP_band }
+						set_variable = { TOP_offer_date@PREV = TOP_date }
+						country_event = top_political_intelligence.2
+					}
+				}
+			}
 		}
 	}
 }
