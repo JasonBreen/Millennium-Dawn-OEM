@@ -16,12 +16,17 @@ indian_market_advance_day = {
 		indian_market_publish_quotes = yes
 	}
 	set_variable = { global.indian_market_weekday = { value = global.num_days subtract = global.indian_market_first_day } }
+	# HOI4 skips February 29. Keep the market on real weekdays after the leap day.
+	if = {
+		limit = { NOT = { date < 2000.3.1 } }
+		add_to_variable = { global.indian_market_weekday = 1 }
+	}
 	modulo_variable = { global.indian_market_weekday = 7 }
 	if = {
 		limit = { check_variable = { global.indian_market_weekday = 4 } }
 		set_variable = { global.indian_market_friday = global.date }
 		if = {
-			limit = { date < 2000.2.1 }
+			limit = { date < 2000.3.1 }
 			country_event = { id = indian_market.1 hours = 12 }
 		}
 	}
@@ -43,6 +48,10 @@ indian_market_advance_day = {
 		if = {
 			limit = { date < 2000.2.1 }
 			indian_market_january_open = yes
+		}
+		else_if = {
+			limit = { date < 2000.3.1 }
+			indian_market_february_open = yes
 		}
 		clear_variable = global.indian_market_infosys_held
 		every_country = {
@@ -72,6 +81,18 @@ indian_market_advance_day = {
 		set_temp_variable = { market_inr_per_usd = 43.63 }
 		set_temp_variable = { market_asset = 2 }
 		indian_market_publish_quote = yes
+	}
+	else_if = {
+		limit = {
+			NOT = { date < 2000.3.1 }
+			date < 2000.3.2
+		}
+		# Publish the historical leap-day close at the next representable date.
+		set_variable = { global.indian_market_inr^0 = 5446.98 }
+		set_variable = { global.indian_market_inr^1 = 1654.80 }
+		set_variable = { global.indian_market_inr^2 = 8779.40 }
+		set_temp_variable = { market_inr_per_usd = 43.65 }
+		indian_market_publish_quotes = yes
 	}
 }
 
@@ -104,6 +125,37 @@ indian_market_january_open = {
 		set_variable = { global.indian_market_inr^2 = 7535.50 }
 		set_temp_variable = { market_inr_per_usd = 43.65 }
 		country_event = { id = indian_market.1 hours = 12 }
+	}
+	indian_market_publish_quotes = yes
+}
+
+indian_market_february_open = {
+	if = {
+		limit = { date < 2000.2.8 }
+		set_variable = { global.indian_market_inr^0 = 5431.55 }
+		set_variable = { global.indian_market_inr^1 = 1599.80 }
+		set_variable = { global.indian_market_inr^2 = 7899.00 }
+		set_temp_variable = { market_inr_per_usd = 43.64 }
+	}
+	else_if = {
+		limit = { date < 2000.2.15 }
+		set_variable = { global.indian_market_inr^0 = 6130.23 }
+		set_variable = { global.indian_market_inr^1 = 1777.75 }
+		set_variable = { global.indian_market_inr^2 = 10741.45 }
+		set_temp_variable = { market_inr_per_usd = 43.65 }
+	}
+	else_if = {
+		limit = { date < 2000.2.22 }
+		set_variable = { global.indian_market_inr^0 = 5874.25 }
+		set_variable = { global.indian_market_inr^1 = 1719.55 }
+		set_variable = { global.indian_market_inr^2 = 9850.00 }
+		set_temp_variable = { market_inr_per_usd = 43.68 }
+	}
+	else = {
+		set_variable = { global.indian_market_inr^0 = 5737.53 }
+		set_variable = { global.indian_market_inr^1 = 1711.15 }
+		set_variable = { global.indian_market_inr^2 = 8900.00 }
+		set_temp_variable = { market_inr_per_usd = 43.68 }
 	}
 	indian_market_publish_quotes = yes
 }
