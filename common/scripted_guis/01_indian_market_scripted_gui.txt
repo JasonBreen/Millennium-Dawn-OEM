@@ -1,0 +1,114 @@
+scripted_gui = {
+	world_market_terminal_gui = {
+		context_type = player_context
+		window_name = "world_market_terminal"
+		visible = {
+			has_country_flag = world_market_terminal_open
+			NOT = { has_country_flag = world_heat_open }
+		}
+
+		effects = {
+			world_market_tape_nasdaq_click = { set_variable = { indian_market_listing = 4 } }
+			world_market_tape_london_click = { set_variable = { indian_market_listing = 5 } }
+			world_market_tape_tokyo_click = { set_variable = { indian_market_listing = 6 } }
+			world_market_tape_mumbai_click = { set_variable = { indian_market_listing = 0 } }
+			world_market_tape_nse_click = { set_variable = { indian_market_listing = 1 } }
+			world_heat_tab_click = { world_market_open_terminal = yes }
+			world_market_close_click = { clr_country_flag = world_market_terminal_open }
+			indian_market_choose_4_click = { set_variable = { indian_market_listing = 4 } }
+			indian_market_choose_5_click = { set_variable = { indian_market_listing = 5 } }
+			indian_market_choose_6_click = { set_variable = { indian_market_listing = 6 } }
+
+			indian_market_choose_0_click = {
+				set_variable = { indian_market_listing = 0 }
+			}
+			indian_market_choose_1_click = {
+				set_variable = { indian_market_listing = 1 }
+			}
+			indian_market_choose_2_click = {
+				set_variable = { indian_market_listing = 2 }
+			}
+			indian_market_choose_3_click = {
+				set_variable = { indian_market_listing = 3 }
+			}
+			indian_market_size_small_click = {
+				set_variable = { indian_market_lots = 1 }
+			}
+			indian_market_size_medium_click = {
+				set_variable = { indian_market_lots = 2 }
+			}
+			indian_market_size_large_click = {
+				set_variable = { indian_market_lots = 5 }
+			}
+			indian_market_buy_click = {
+				set_temp_variable = { market_order_lots = { value = indian_market_lots max = 1 } }
+				indian_market_order = yes
+			}
+			indian_market_sell_click = {
+				set_temp_variable = { market_order_lots = { value = indian_market_lots max = 1 multiply = -1 } }
+				indian_market_order = yes
+			}
+			indian_market_prev_click = {
+				subtract_from_variable = { indian_market_view_week = 1 }
+				indian_market_show_week = yes
+			}
+			indian_market_latest_click = {
+				set_variable = { indian_market_view_week = global.indian_market_weeks }
+				indian_market_show_week = yes
+			}
+			indian_market_next_click = {
+				add_to_variable = { indian_market_view_week = 1 }
+				indian_market_show_week = yes
+			}
+			indian_market_export_click = {
+				indian_market_export = yes
+			}
+		}
+
+		triggers = {
+			indian_market_prev_click_enabled = { check_variable = { indian_market_view_week > 1 } }
+			indian_market_latest_click_enabled = { check_variable = { global.indian_market_weeks > 0 } }
+			indian_market_next_click_enabled = { check_variable = { indian_market_view_week < global.indian_market_weeks } }
+			indian_market_export_click_enabled = { check_variable = { global.indian_market_weeks > 0 } }
+			world_market_selected_0_visible = { check_variable = { indian_market_listing = 0 } }
+			world_market_selected_1_visible = { check_variable = { indian_market_listing = 1 } }
+			world_market_selected_2_visible = { check_variable = { indian_market_listing = 2 } }
+			world_market_selected_3_visible = { check_variable = { indian_market_listing = 3 } }
+			world_market_selected_4_visible = { check_variable = { indian_market_listing = 4 } }
+			world_market_selected_5_visible = { check_variable = { indian_market_listing = 5 } }
+			world_market_selected_6_visible = { check_variable = { indian_market_listing = 6 } }
+			world_market_archive_0_visible = { check_variable = { indian_market_view^num > 0 } }
+			world_market_archive_1_visible = { check_variable = { indian_market_view^num > 0 } }
+			world_market_archive_2_visible = { check_variable = { indian_market_view^num > 0 } }
+			world_market_archive_3_visible = { check_variable = { indian_market_view^num > 0 } }
+			world_market_archive_4_visible = { check_variable = { indian_market_view^num > 0 } }
+			world_market_archive_5_visible = { check_variable = { indian_market_view^num > 11 } }
+			indian_market_history_empty_visible = { check_variable = { indian_market_view^num = 0 } }
+			indian_market_history_no_stock_visible = { check_variable = { indian_market_view^num = 11 } }
+		}
+
+		properties = {
+			world_market_tape_nasdaq = { frame = global.world_market_frame }
+			world_market_tape_london = { frame = global.world_market_frame }
+			world_market_tape_tokyo = { frame = global.world_market_frame }
+			world_market_tape_mumbai = { frame = global.world_market_frame }
+			world_market_tape_nse = { frame = global.world_market_frame }
+		}
+
+		ai_enabled = { always = no }
+	}
+
+	world_market_hud_gui = {
+		context_type = player_context
+		parent_window_token = top_bar
+		window_name = "world_market_hud"
+		visible = { has_global_flag = indian_market_opened }
+		effects = { world_market_launch_click = { world_market_open_terminal = yes } }
+	}
+
+	indian_market_trading_desk = {
+		context_type = decision_category
+		window_name = "indian_market_panel"
+		effects = { world_market_launch_click = { world_market_open_terminal = yes } }
+	}
+}

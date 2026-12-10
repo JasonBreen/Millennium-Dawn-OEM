@@ -1,0 +1,85 @@
+# World Markets terminal
+
+From January 3 in a fresh 2000 campaign, open **Trade → Economy → World Markets**. The **Markets** map button and **Decisions → World markets** also open the heatmap. Select a company, choose an order size, then press **Buy** or **Sell**. One lot is 200,000 units. The treasury settles in US dollars.
+
+The global view shows 38 companies once each. The exchange filters show seven Nasdaq companies, four London companies, six Tokyo companies, 17 Mumbai companies, and 21 NSE companies. A share listed on both Indian exchanges has one executable quote and one portfolio position. The **Exchange desk** button opens the five basket tickets and history export.
+
+![Five exchanges grouped by sector in the running OEM campaign, week ending February 4, 2000](screenshots/global-february-04.png)
+
+In-game exchange views: [Mumbai and Reliance](screenshots/mumbai-reliance.png) · [NSE and Infosys](screenshots/nse-infosys.png) · [Nasdaq and Apple Computer](screenshots/nasdaq-apple.png) · [London and HSBC](screenshots/london-hsbc.png) · [Tokyo and Sony](screenshots/tokyo-sony.png). [Global view for February 25](screenshots/global-february-25.png).
+
+### Reading the heatmap
+
+Sector and company areas use the historical company capitalizations in the [company catalogue](companies.csv). Each ticket shows its capitalization in US dollars and its observation date. Most dates fall in December 1999. Diageo's observation is from October 15. Areas stay fixed during the January and February pilot. Small rectangles have hover details and are easier to select in the exchange view.
+
+Color shows the signed percentage change between consecutive local-currency weekly closes. The opening week compares against the last 1999 close. A holiday uses the last local session of the week. Before the first weekend, tiles are neutral. Use **Earlier week**, **Latest week**, and **Later week** to browse completed weeks. The ticket always displays the current executable dollar quote. The footer shows the historical closing quote when the selected company was held during that week.
+
+The bundled [session data](company_sessions.csv) contain period opens and closes plus the exchange rate used for dollar settlement. NSE ordinary-share trading files supply the shared Indian prices. The London series use pence and the Federal Reserve's dollars-per-pound rate. Japanese prices use yen, and Indian prices use rupees per dollar. Missing US holiday FX observations use the preceding available rate. US prices are on the share basis traded in 2000. London HSBC and AstraZeneca series are rebased to their issuer-reported year-end price. Each catalogue entry links its capitalization and price sources. [NSE market review](https://nsearchives.nseindia.com/web/sites/default/files/inline-files/ismr1999ch4c.pdf) · [SEBI January bulletin](https://www.sebi.gov.in/sebi_data/attachdocs/1293437125945.pdf) · [Federal Reserve historical exchange rates](https://www.federalreserve.gov/releases/h10/hist/)
+
+To rebuild the bundled game files after updating the tables, run `python market_tools/build_company_quotes.py` and `python market_tools/build_company_heatmap.py` from the checkout. The second command requires Pillow with DDS/DXT1 writing support.
+
+The **Exchange desk** has five equal-size basket tiles, each with its signed weekly return and close history. Its directory displays the executable dollar quote.
+
+![The exchange desk after exporting all eight weeks, with the five February 25 basket closes](world-markets.png)
+
+Weekend orders settle at the Monday opening quote. A basket order expires if its venue is closed on Monday. Both Indian listings also observe the January 26 Republic Day closure.
+
+Each trading week opens at Monday's historical quotes before queued orders settle. Friday afternoon brings the closing quotes, and Saturday archives the completed week. The four February archives end on February 4, 11, 18, and 25. The first spans January 31 through February 4 and uses the January 28 close to calculate its return. The January 31 afternoon quote remains available for trading that week.
+
+February 28 starts a new week. HOI4 advances directly from February 28 to March 1, so the desk publishes the historical February 29 close at the first March 1 daily tick. It keeps that quote until more observations are available. The February 29 close does not create a weekly archive.
+
+After the first Saturday archive, select **Latest week** to see the Friday close and weekly percentage change. Select **Export history** to write all completed weeks for the current campaign. Open `logs/variable_dumps/` inside the HOI4 user folder and find the `md_indian_market` log. Convert it before exporting another campaign.
+
+From the mod folder, run the converter with Python 3.10 or newer. It uses the standard library.
+
+```sh
+python market_tools/export_market_history.py "path/to/md_indian_market.log" "market-history.csv"
+```
+
+The CSV has five basket rows per week and one row per named company held in a government portfolio at any time during that week. The return column is in percentage points. A value of 10 means a 10% gain.
+
+Trades settle at the displayed cent price. In a 200,000-share lot, each cent per share is worth exactly $2,000. The treasury posts in $10,000 increments. Each fill posts the nearest treasury increment and carries the difference in whole $2,000 units into the next trade. A buy requires enough cash to cover its full value including the carry. An unfilled order shows how much more the treasury needs and preserves the carry.
+
+## International baskets
+
+Nasdaq follows the Nasdaq Composite at $0.01 per index point. London follows the FTSE 100 at £0.01 per point. Tokyo follows the Nikkei 225 at ¥1 per point. These are game exchange baskets. The percentage return uses the benchmark in its local currency. The executable USD quote uses the dated foreign exchange rate. The ledger records the actual local session date, index points, FX rate and resulting quote for each observation. [Bundled observations](international_baskets.csv)
+
+Weeks open at the first available local session. Friday's mark uses the week's last local close, including Tokyo's Thursday close on February 10. A closed venue keeps its last quote visible and rejects weekday orders. Holiday Mondays expire queued orders before the exchange reopens. The three international series cover January and February 2000. The grid retains the date of its last complete historical week. [Nasdaq Composite history](https://finance.yahoo.com/quote/%5EIXIC/history/) · [FTSE 100 history](https://finance.yahoo.com/quote/%5EFTSE/history/) · [Nikkei 225 history](https://finance.yahoo.com/quote/%5EN225/history/)
+
+The London FX column is USD per GBP. Tokyo uses JPY per USD. When a US holiday interrupts the FX series, the ledger uses the last published rate. [Federal Reserve GBP](https://www.federalreserve.gov/releases/h10/Hist/dat00_uk.htm) · [Federal Reserve JPY](https://www.federalreserve.gov/releases/h10/Hist/dat00_ja.htm) · [1999 year-end rates](https://www.federalreserve.gov/releases/h10/20000103/h10.htm)
+
+## Indian historical observations
+
+The Mumbai basket follows the BSE SENSEX. The NSE basket follows the S&P CNX Nifty. Each game basket unit represents one rupee per index point. Infosys uses the unadjusted price of one ordinary share from NSE's `INFOSYSTCH`, series `EQ`, for both listings. The December 30 close was the last trading close of 1999. [NSE year-end benchmark levels, Table 5](https://nsearchives.nseindia.com/web/sites/default/files/inline-files/ismr1999ch4a.pdf) · [SEBI year-end trading calendar](https://www.sebi.gov.in/sebi_data/commondocs/ar9900_p.pdf)
+
+| Observation | SENSEX points | Nifty points | Infosys INR per share | INR per USD | Infosys source |
+| --- | ---: | ---: | ---: | ---: | --- |
+| December 30, 1999 close | 5,005.82 | 1,480.45 | 14,467.75 | 43.55 | [NSE trading file](https://nsearchives.nseindia.com/content/historical/EQUITIES/1999/DEC/cm30DEC1999bhav.csv.zip) |
+| January 3, 2000 open | 5,209.54 | 1,482.15 | 15,625.00 | 43.55 | [NSE trading file](https://nsearchives.nseindia.com/content/historical/EQUITIES/2000/JAN/cm03JAN2000bhav.csv.zip) |
+| January 7, 2000 close | 5,414.48 | 1,613.30 | 13,125.50 | 43.55 | [NSE trading file](https://nsearchives.nseindia.com/content/historical/EQUITIES/2000/JAN/cm07JAN2000bhav.csv.zip) |
+| January 10, 2000 open | 5,617.59 | 1,615.65 | 13,125.50 | 43.55 | [NSE trading file](https://nsearchives.nseindia.com/content/historical/EQUITIES/2000/JAN/cm10JAN2000bhav.csv.zip) |
+| January 14, 2000 close | 5,471.27 | 1,622.75 | 12,176.40 | 43.55 | [NSE trading file](https://nsearchives.nseindia.com/content/historical/EQUITIES/2000/JAN/cm14JAN2000bhav.csv.zip) |
+| January 17, 2000 open | 5,617.70 | 1,623.50 | 12,200.00 | 43.55 | [NSE trading file](https://nsearchives.nseindia.com/content/historical/EQUITIES/2000/JAN/cm17JAN2000bhav.csv.zip) |
+| January 21, 2000 close | 5,423.05 | 1,620.60 | 13,420.20 | 43.60 | [NSE trading file](https://nsearchives.nseindia.com/content/historical/EQUITIES/2000/JAN/cm21JAN2000bhav.csv.zip) |
+| January 24, 2000 open | 5,529.38 | 1,623.05 | 13,600.00 | 43.62 | [NSE trading file](https://nsearchives.nseindia.com/content/historical/EQUITIES/2000/JAN/cm24JAN2000bhav.csv.zip) |
+| January 27, 2000 split open | n/a | n/a | 7,570.00 | 43.63 | [NSE trading file](https://nsearchives.nseindia.com/content/historical/EQUITIES/2000/JAN/cm27JAN2000bhav.csv.zip) |
+| January 28, 2000 close | 5,335.80 | 1,599.10 | 7,611.55 | 43.65 | [NSE trading file](https://nsearchives.nseindia.com/content/historical/EQUITIES/2000/JAN/cm28JAN2000bhav.csv.zip) |
+| January 31, 2000 open | 5,338.67 | 1,598.35 | 7,535.50 | 43.65 | [NSE trading file](https://nsearchives.nseindia.com/content/historical/EQUITIES/2000/JAN/cm31JAN2000bhav.csv.zip) |
+| January 31, 2000 close | 5,205.29 | 1,546.20 | 7,221.70 | 43.65 | [NSE trading file](https://nsearchives.nseindia.com/content/historical/EQUITIES/2000/JAN/cm31JAN2000bhav.csv.zip) |
+| February 4, 2000 close | 5,313.59 | 1,599.75 | 7,896.95 | 43.65 | [NSE trading file](https://nsearchives.nseindia.com/content/historical/EQUITIES/2000/FEB/cm04FEB2000bhav.csv.zip) |
+| February 7, 2000 open | 5,431.55 | 1,599.80 | 7,899.00 | 43.64 | [NSE trading file](https://nsearchives.nseindia.com/content/historical/EQUITIES/2000/FEB/cm07FEB2000bhav.csv.zip) |
+| February 11, 2000 close | 5,933.56 | 1,756.00 | 9,945.75 | 43.65 | [NSE trading file](https://nsearchives.nseindia.com/content/historical/EQUITIES/2000/FEB/cm11FEB2000bhav.csv.zip) |
+| February 14, 2000 open | 6,130.23 | 1,777.75 | 10,741.45 | 43.65 | [NSE trading file](https://nsearchives.nseindia.com/content/historical/EQUITIES/2000/FEB/cm14FEB2000bhav.csv.zip) |
+| February 18, 2000 close | 5,721.65 | 1,717.80 | 9,864.60 | 43.68 | [NSE trading file](https://nsearchives.nseindia.com/content/historical/EQUITIES/2000/FEB/cm18FEB2000bhav.csv.zip) |
+| February 21, 2000 open | 5,874.25 | 1,719.55 | 9,850.00 | 43.68 | [NSE trading file](https://nsearchives.nseindia.com/content/historical/EQUITIES/2000/FEB/cm21FEB2000bhav.csv.zip) |
+| February 25, 2000 close | 5,623.08 | 1,710.45 | 8,987.20 | 43.65 | [NSE trading file](https://nsearchives.nseindia.com/content/historical/EQUITIES/2000/FEB/cm25FEB2000bhav.csv.zip) |
+| February 28, 2000 open | 5,737.53 | 1,711.15 | 8,900.00 | 43.68 | [NSE trading file](https://nsearchives.nseindia.com/content/historical/EQUITIES/2000/FEB/cm28FEB2000bhav.csv.zip) |
+| February 29, 2000 close | 5,446.98 | 1,654.80 | 8,779.40 | 43.65 | [NSE trading file](https://nsearchives.nseindia.com/content/historical/EQUITIES/2000/FEB/cm29FEB2000bhav.csv.zip) |
+
+January index levels come from SEBI tables 15 and 17. Dollar quotes use the observation day's Federal Reserve rate and round to the nearest cent for display, execution, and export. January 17 uses the January 14 rate because the Fed published no rate for January 17. Weekly returns compare consecutive closes in local currency on the same share basis and round to three decimal places. [SEBI January bulletin](https://www.sebi.gov.in/sebi_data/attachdocs/1293437125945.pdf) · [Federal Reserve daily INR/USD series](https://www.federalreserve.gov/releases/h10/Hist/dat00_in.htm)
+
+February index levels come from BSE's daily SENSEX file and NSE Indices' Nifty 50 price history. The February 21 opening uses the February 18 exchange rate of ₹43.68 per dollar because the Fed published no rate on February 21. Infosys continues on the post-split share basis introduced in January. [BSE SENSEX daily CSV](https://api.bseindia.com/BseIndiaAPI/api/ProduceCSVForDate/w?strIndex=SENSEX&dtFromDate=28%2F01%2F2000&dtToDate=29%2F02%2F2000&period=D) · [Nifty historical index data](https://www.niftyindices.com/reports/historical-data) · [Federal Reserve daily rates](https://www.federalreserve.gov/releases/h10/Hist/dat00_in.htm)
+
+Infosys reported a two-for-one split and different start dates for trading the new shares on NSE and Mumbai. The NSE ordinary-share files used for the shared game quote still show ₹14,109.40 at the January 25 close and ₹7,570.00 at the January 27 open. The desk follows that observed price transition for both listings. At the January 27 open it doubles each portfolio's Infosys lots and halves the January 21 comparison price to ₹6,710.10. This gives a January 28 weekly return of +13.434%. The baskets keep their Monday quotes until Friday. [Infosys annual report, stock market data](https://www.infosys.com/investors/reports-filings/annual-report/annual/documents/infosys-ar-2k.pdf#page=175) · [NSE January 25 trading file](https://nsearchives.nseindia.com/content/historical/EQUITIES/2000/JAN/cm25JAN2000bhav.csv.zip) · [NSE January 27 trading file](https://nsearchives.nseindia.com/content/historical/EQUITIES/2000/JAN/cm27JAN2000bhav.csv.zip)
+
+To replay the shared position, buy 1,000,000 Infosys shares through Mumbai after the Friday quote changes to $301.39. Queue a sale of 400,000 through NSE on Sunday, then save and reload. The Monday opening is also $301.39. The sale is worth $120,556,000 and leaves 600,000 shares. The Friday archive should show Mumbai at +8.164%, NSE at +8.974%, and one Infosys entry at −9.278%.
