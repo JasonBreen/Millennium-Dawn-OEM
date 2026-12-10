@@ -50,11 +50,12 @@ def archive_rows(source: Path) -> list[tuple[int, str, str, str, str]]:
                     final_basket = 9
                 began = True
             elif "MD_MARKET_END" in line:
+                if not began or ended:
+                    raise ValueError("Unexpected market snapshot end marker.")
                 ended = True
-                break
             elif "MD_MARKET_ROW|" in line or "MD_MARKET_SHARE|" in line:
                 match = ROW.search(line)
-                if not began or not match:
+                if not began or ended or not match:
                     raise ValueError(
                         "Malformed market record. Export again from the market terminal."
                     )
