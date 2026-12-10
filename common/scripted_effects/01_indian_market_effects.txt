@@ -1,0 +1,628 @@
+indian_market_advance_day = {
+	set_variable = { global.indian_market_last_day = global.num_days }
+	if = {
+		limit = { NOT = { has_global_flag = indian_market_opened } }
+		set_global_flag = indian_market_opened
+		set_variable = { global.indian_market_first_day = global.num_days }
+		# December 30 close, then January 3 open: SENSEX, S&P CNX Nifty, INFOSYSTCH EQ.
+		add_to_array = { global.indian_market_prior = 5005.82 }
+		add_to_array = { global.indian_market_prior = 1480.45 }
+		add_to_array = { global.indian_market_prior = 14467.75 }
+		add_to_array = { global.indian_market_inr = 5209.54 }
+		add_to_array = { global.indian_market_inr = 1482.15 }
+		add_to_array = { global.indian_market_inr = 15625 }
+		add_to_array = { global.world_market_archive_assets = 0 }
+		add_to_array = { global.world_market_archive_assets = 1 }
+		add_to_array = { global.world_market_archive_assets = 3 }
+		add_to_array = { global.world_market_archive_assets = 4 }
+		add_to_array = { global.world_market_archive_assets = 5 }
+		add_to_array = { global.world_market_archive_assets = 2 }
+		resize_array = { array = global.world_market_closed size = 6 value = 0 }
+		resize_array = { array = global.world_market_tape_change size = 6 value = 0 }
+		set_variable = { global.world_market_frame = 1 }
+		world_company_setup = yes
+		set_temp_variable = { market_inr_per_usd = 43.55 }
+		indian_market_publish_quotes = yes
+	}
+	set_variable = { global.world_market_day = { value = global.num_days subtract = global.indian_market_first_day } }
+	if = {
+		limit = { date < 2000.3.2 }
+		world_market_open_quotes = yes
+		world_company_open_quotes = yes
+	}
+	set_variable = { global.indian_market_weekday = global.world_market_day }
+	# HOI4 skips February 29. Keep the market on real weekdays after the leap day.
+	if = {
+		limit = { NOT = { date < 2000.3.1 } }
+		add_to_variable = { global.indian_market_weekday = 1 }
+	}
+	modulo_variable = { global.indian_market_weekday = 7 }
+	if = {
+		limit = { check_variable = { global.indian_market_weekday = 4 } }
+		set_variable = { global.indian_market_friday = global.date }
+		if = {
+			limit = { date < 2000.3.1 }
+			country_event = { id = indian_market.1 hours = 12 }
+		}
+	}
+	else_if = {
+		limit = {
+			check_variable = { global.indian_market_weekday = 5 }
+			date < 2000.3.1
+		}
+		indian_market_archive_week = yes
+	}
+	else_if = {
+		limit = {
+			check_variable = { global.indian_market_weekday = 0 }
+			check_variable = { global.indian_market_weeks > 0 }
+		}
+		for_loop_effect = {
+			start = 0
+			end = 3
+			value = market_asset
+			set_variable = { global.indian_market_prior^market_asset = global.indian_market_inr^market_asset }
+		}
+		if = {
+			limit = { date < 2000.2.1 }
+			indian_market_january_open = yes
+		}
+		else_if = {
+			limit = { date < 2000.3.1 }
+			indian_market_february_open = yes
+		}
+		if = {
+			limit = { NOT = { date < 2000.3.2 } }
+			set_variable = { global.world_market_change^3 = 0 }
+			set_variable = { global.world_market_change^4 = 0 }
+			set_variable = { global.world_market_change^5 = 0 }
+		}
+		for_each_loop = {
+			array = global.world_market_held
+			index = market_asset
+			value = market_was_held
+			set_variable = { global.world_market_held^market_asset = 0 }
+			if = {
+				limit = {
+					check_variable = { market_asset > 5 }
+					NOT = { date < 2000.3.2 }
+				}
+				set_variable = { global.world_market_change^market_asset = 0 }
+			}
+		}
+		clear_variable = global.indian_market_infosys_held
+		every_country = {
+			limit = { check_variable = { indian_market_positions^num > 0 } }
+			if = {
+				limit = { check_variable = { indian_market_positions^2 > 0 } }
+				set_variable = { global.indian_market_infosys_held = 1 }
+			}
+			for_each_loop = {
+				array = indian_market_positions
+				index = market_asset
+				value = market_position
+				if = {
+					limit = {
+						check_variable = { market_asset > 5 }
+						check_variable = { market_position > 0 }
+					}
+					set_variable = { global.world_market_held^market_asset = 1 }
+				}
+			}
+			indian_market_settle_queue = yes
+		}
+	}
+	else_if = {
+		limit = {
+			NOT = { date < 2000.1.27 }
+			date < 2000.1.28
+		}
+		# NSE's January 27 EQ file is the first on the post-split price scale.
+		divide_variable = { global.indian_market_prior^2 = 2 }
+		every_country = {
+			limit = {
+				check_variable = { indian_market_positions^num > 2 }
+				check_variable = { indian_market_positions^2 > 0 }
+			}
+			multiply_variable = { indian_market_positions^2 = 2 }
+		}
+		set_variable = { global.indian_market_inr^2 = 7570.00 }
+		set_temp_variable = { market_inr_per_usd = 43.63 }
+		set_temp_variable = { market_asset = 2 }
+		indian_market_publish_quote = yes
+	}
+	else_if = {
+		limit = {
+			NOT = { date < 2000.3.1 }
+			date < 2000.3.2
+		}
+		# Publish the historical leap-day close at the next representable date.
+		set_variable = { global.indian_market_inr^0 = 5446.98 }
+		set_variable = { global.indian_market_inr^1 = 1654.80 }
+		set_variable = { global.indian_market_inr^2 = 8779.40 }
+		set_temp_variable = { market_inr_per_usd = 43.65 }
+		indian_market_publish_quotes = yes
+	}
+}
+
+indian_market_january_open = {
+	if = {
+		limit = { date < 2000.1.11 }
+		set_variable = { global.indian_market_inr^0 = 5617.59 }
+		set_variable = { global.indian_market_inr^1 = 1615.65 }
+		set_variable = { global.indian_market_inr^2 = 13125.50 }
+		set_temp_variable = { market_inr_per_usd = 43.55 }
+	}
+	else_if = {
+		limit = { date < 2000.1.18 }
+		set_variable = { global.indian_market_inr^0 = 5617.70 }
+		set_variable = { global.indian_market_inr^1 = 1623.50 }
+		set_variable = { global.indian_market_inr^2 = 12200.00 }
+		# The Federal Reserve has no January 17 print. Carry forward January 14.
+		set_temp_variable = { market_inr_per_usd = 43.55 }
+	}
+	else_if = {
+		limit = { date < 2000.1.25 }
+		set_variable = { global.indian_market_inr^0 = 5529.38 }
+		set_variable = { global.indian_market_inr^1 = 1623.05 }
+		set_variable = { global.indian_market_inr^2 = 13600.00 }
+		set_temp_variable = { market_inr_per_usd = 43.62 }
+	}
+	else = {
+		set_variable = { global.indian_market_inr^0 = 5338.67 }
+		set_variable = { global.indian_market_inr^1 = 1598.35 }
+		set_variable = { global.indian_market_inr^2 = 7535.50 }
+		set_temp_variable = { market_inr_per_usd = 43.65 }
+		country_event = { id = indian_market.1 hours = 12 }
+	}
+	indian_market_publish_quotes = yes
+}
+
+indian_market_february_open = {
+	if = {
+		limit = { date < 2000.2.8 }
+		set_variable = { global.indian_market_inr^0 = 5431.55 }
+		set_variable = { global.indian_market_inr^1 = 1599.80 }
+		set_variable = { global.indian_market_inr^2 = 7899.00 }
+		set_temp_variable = { market_inr_per_usd = 43.64 }
+	}
+	else_if = {
+		limit = { date < 2000.2.15 }
+		set_variable = { global.indian_market_inr^0 = 6130.23 }
+		set_variable = { global.indian_market_inr^1 = 1777.75 }
+		set_variable = { global.indian_market_inr^2 = 10741.45 }
+		set_temp_variable = { market_inr_per_usd = 43.65 }
+	}
+	else_if = {
+		limit = { date < 2000.2.22 }
+		set_variable = { global.indian_market_inr^0 = 5874.25 }
+		set_variable = { global.indian_market_inr^1 = 1719.55 }
+		set_variable = { global.indian_market_inr^2 = 9850.00 }
+		set_temp_variable = { market_inr_per_usd = 43.68 }
+	}
+	else = {
+		set_variable = { global.indian_market_inr^0 = 5737.53 }
+		set_variable = { global.indian_market_inr^1 = 1711.15 }
+		set_variable = { global.indian_market_inr^2 = 8900.00 }
+		set_temp_variable = { market_inr_per_usd = 43.68 }
+	}
+	indian_market_publish_quotes = yes
+}
+
+# Effect: indian_market_publish_quotes
+# Purpose: Publishes all three local observations in US dollars.
+# Parameters:
+# - market_inr_per_usd: rupees per US dollar for the observation.
+indian_market_publish_quotes = {
+	for_loop_effect = {
+		start = 0
+		end = 3
+		value = market_asset
+		indian_market_publish_quote = yes
+	}
+}
+
+# Effect: indian_market_publish_quote
+# Purpose: Sets one executable dollar quote, rounded to the nearest cent.
+# Parameters:
+# - market_asset: 0 Mumbai basket, 1 NSE basket, 2 Infosys.
+# - market_inr_per_usd: rupees per US dollar for the observation.
+indian_market_publish_quote = {
+	set_variable = {
+		global.indian_market_quotes^market_asset = {
+			value = global.indian_market_inr^market_asset
+			divide = market_inr_per_usd
+			multiply = 100
+			round = yes
+			divide = 100
+		}
+	}
+}
+
+indian_market_open_account = {
+	if = {
+		limit = { check_variable = { indian_market_positions^num = 0 } }
+		resize_array = { array = indian_market_positions size = global.indian_market_quotes^num value = 0 }
+	}
+}
+
+# Effect: indian_market_order
+# Purpose: Submits the selected listing and signed quantity at the trading desk.
+# Parameters:
+# - market_order_lots: signed number of 200,000-unit lots (positive to buy).
+indian_market_order = {
+	indian_market_open_account = yes
+	set_temp_variable = { market_order_listing = indian_market_listing }
+	if = {
+		limit = {
+			check_variable = { market_order_lots > 0 }
+			has_active_mission = debt_default_main_mission
+		}
+		set_variable = { indian_market_result = 5 }
+	}
+	else_if = {
+		limit = { check_variable = { global.indian_market_weekday > 4 } }
+		if = {
+			limit = { check_variable = { indian_market_queue_lots^num < 1000 } }
+			add_to_array = { indian_market_queue_lots = market_order_lots }
+			add_to_array = { indian_market_queue_listings = market_order_listing }
+			set_variable = { indian_market_result = 2 }
+		}
+		else = { set_variable = { indian_market_result = 6 } }
+	}
+	else = {
+		set_temp_variable = { market_fill_lots = market_order_lots }
+		indian_market_fill_order = yes
+	}
+}
+
+indian_market_settle_queue = {
+	for_each_loop = {
+		array = indian_market_queue_lots
+		value = market_order_lots
+		index = market_order_index
+		set_temp_variable = { market_order_listing = indian_market_queue_listings^market_order_index }
+		set_temp_variable = { market_venue = global.world_market_venues^market_order_listing }
+		if = {
+			limit = { check_variable = { global.world_market_closed^market_venue = 1 } }
+			set_temp_variable = { market_asset = global.world_market_assets^market_order_listing }
+			for_each_loop = {
+				array = global.world_market_assets
+				index = market_alternate
+				value = market_candidate
+				if = {
+					limit = { check_variable = { market_candidate = market_asset } }
+					set_temp_variable = { market_venue = global.world_market_venues^market_alternate }
+					if = {
+						limit = { check_variable = { global.world_market_closed^market_venue = 0 } }
+						set_temp_variable = { market_order_listing = market_alternate }
+					}
+				}
+			}
+		}
+		set_temp_variable = { market_fill_lots = market_order_lots }
+		indian_market_fill_order = yes
+	}
+	clear_array = indian_market_queue_lots
+	clear_array = indian_market_queue_listings
+}
+
+# Effect: indian_market_fill_order
+# Purpose: Settles cash and ownership together at the current common asset quote.
+# Parameters:
+# - market_order_listing: listing index in the shared asset and venue lookup arrays.
+# - market_fill_lots: signed number of 200,000-unit lots.
+indian_market_fill_order = {
+	set_temp_variable = { market_asset = global.world_market_assets^market_order_listing }
+	set_temp_variable = { market_venue = global.world_market_venues^market_order_listing }
+	# One cent per share in one lot is exactly $2,000.
+	set_temp_variable = {
+		market_cost_units = {
+			value = global.indian_market_quotes^market_asset
+			multiply = 100
+			round = yes
+			multiply = market_fill_lots
+			add = indian_market_unposted_units
+		}
+	}
+	# For whole units, round((units + 2) / 5) gives the minimum funded treasury ticks.
+	set_temp_variable = { market_cash_required = { value = market_cost_units add = 2 divide = 5 round = yes divide = 100000 } }
+	if = {
+		limit = {
+			check_variable = { market_fill_lots > 0 }
+			has_active_mission = debt_default_main_mission
+		}
+		set_variable = { indian_market_result = 5 }
+	}
+	else_if = {
+		limit = { check_variable = { global.world_market_closed^market_venue = 1 } }
+		set_variable = { indian_market_result = 9 }
+	}
+	else_if = {
+		limit = {
+			check_variable = { market_fill_lots > 0 }
+			check_variable = { treasury < market_cash_required }
+		}
+		set_variable = { indian_market_shortfall_million = { value = market_cash_required subtract = treasury multiply = 1000 } }
+		set_variable = { indian_market_result = 3 }
+	}
+	else_if = {
+		limit = { check_expr = { value = indian_market_positions^market_asset add = market_fill_lots less_than = 0 } }
+		set_variable = { indian_market_result = 4 }
+	}
+	else_if = {
+		limit = { has_country_flag = MD_skip_treasury_cost }
+		set_variable = { indian_market_result = 7 }
+	}
+	else = {
+		set_temp_variable = { market_cash_before = treasury }
+		set_temp_variable = { treasury_change = { value = market_cost_units divide = 5 round = yes divide = 100000 multiply = -1 } }
+		modify_treasury_effect = yes
+		set_temp_variable = { market_posted_units = { value = market_cash_before subtract = treasury multiply = 500000 round = yes } }
+		set_variable = { indian_market_unposted_units = { value = market_cost_units subtract = market_posted_units } }
+		add_to_variable = { indian_market_positions^market_asset = market_fill_lots }
+		if = {
+			limit = { check_variable = { market_asset = 2 } }
+			set_variable = { global.indian_market_infosys_held = 1 }
+		}
+		if = {
+			limit = { check_variable = { market_asset > 5 } }
+			set_variable = { global.world_market_held^market_asset = 1 }
+		}
+		set_variable = { indian_market_fill_quote = global.indian_market_quotes^market_asset }
+		set_variable = { indian_market_fill_lots = market_fill_lots }
+		set_variable = { indian_market_result = 1 }
+	}
+}
+
+indian_market_archive_week = {
+	add_to_variable = { global.indian_market_weeks = 1 }
+	if = {
+		limit = { check_variable = { global.indian_market_weeks < 9 } }
+		add_to_variable = { global.world_market_frame = 1 }
+		set_variable = { global.world_market_asof = global.indian_market_friday }
+	}
+	set_temp_variable = { market_count = 5 }
+	if = {
+		limit = { check_variable = { global.indian_market_infosys_held = 1 } }
+		set_temp_variable = { market_count = 6 }
+	}
+	# Each completed week owns a short array: Friday date, then close/return pairs.
+	meta_effect = {
+		text = {
+			add_to_array = { global.indian_market_week_[W] = global.indian_market_friday }
+			for_loop_effect = {
+				start = 0
+				end = market_count
+				value = market_slot
+				set_temp_variable = { market_asset = global.world_market_archive_assets^market_slot }
+				if = {
+					limit = { check_variable = { market_asset < 3 } }
+					set_temp_variable = {
+						market_return = {
+							value = global.indian_market_inr^market_asset
+							subtract = global.indian_market_prior^market_asset
+							multiply = 100
+							divide = global.indian_market_prior^market_asset
+							multiply = 1000
+							round = yes
+							divide = 1000
+						}
+					}
+					set_variable = { global.world_market_change^market_asset = market_return }
+				}
+				else = { set_temp_variable = { market_return = global.world_market_change^market_asset } }
+				add_to_array = { global.indian_market_week_[W] = global.indian_market_quotes^market_asset }
+				add_to_array = { global.indian_market_week_[W] = market_return }
+			}
+			for_each_loop = {
+				array = global.world_market_held
+				index = market_asset
+				value = market_was_held
+				if = {
+					limit = { check_variable = { market_was_held > 0 } }
+					add_to_array = { global.world_share_week_[W] = market_asset }
+					add_to_array = { global.world_share_week_[W] = global.indian_market_quotes^market_asset }
+					add_to_array = { global.world_share_week_[W] = global.world_market_change^market_asset }
+				}
+			}
+		}
+		W = "[?global.indian_market_weeks|0]"
+	}
+	if = {
+		limit = { check_variable = { global.indian_market_weeks < 9 } }
+		for_each_loop = {
+			array = global.world_market_change
+			index = market_asset
+			value = market_gain
+			if = {
+				limit = { check_variable = { market_asset < 6 } }
+				set_variable = { global.world_market_tape_change^market_asset = market_gain }
+			}
+		}
+	}
+	every_country = {
+		limit = {
+			is_ai = no
+			has_country_flag = world_market_terminal_open
+			check_expr = { value = indian_market_view_week add = 1 equals = global.indian_market_weeks }
+		}
+		set_variable = { indian_market_view_week = global.indian_market_weeks }
+		indian_market_show_week = yes
+	}
+}
+
+# Effect: indian_market_read_week
+# Purpose: Reads the saved date and close/return pairs for display or export.
+# Parameters:
+# - market_read_week: completed week number, starting at 1.
+# Output: market_record array
+indian_market_read_week = {
+	clear_temp_array = market_record
+	clear_temp_array = market_company_record
+	meta_effect = {
+		text = {
+			for_each_loop = {
+				array = global.indian_market_week_[W]
+				value = market_field
+				add_to_temp_array = { market_record = market_field }
+			}
+			if = {
+				limit = { check_variable = { global.world_share_week_[W]^num > 0 } }
+				for_each_loop = {
+					array = global.world_share_week_[W]
+					value = market_field
+					add_to_temp_array = { market_company_record = market_field }
+				}
+			}
+		}
+		W = "[?market_read_week|0]"
+	}
+}
+
+indian_market_show_week = {
+	if = {
+		limit = { has_country_flag = world_heat_open }
+		clamp_variable = { var = indian_market_view_week min = 0 max = 8 }
+	}
+	set_temp_variable = { market_read_week = indian_market_view_week }
+	indian_market_read_week = yes
+	clear_array = indian_market_view
+	for_each_loop = {
+		array = market_record
+		value = market_field
+		add_to_array = { indian_market_view = market_field }
+	}
+	clear_array = world_heat_history
+	for_each_loop = {
+		array = market_company_record
+		value = market_field
+		add_to_array = { world_heat_history = market_field }
+	}
+	set_variable = { world_heat_week = { value = indian_market_view_week min = 8 } }
+	world_heat_refresh = yes
+	world_heat_read_position = yes
+}
+
+indian_market_export = {
+	print_variables = {
+		file = md_indian_market
+		text = "MD_MARKET_BEGIN_WORLD"
+		append = no
+		var_list = { indian_market_view_week }
+	}
+	for_loop_effect = {
+		start = 1
+		end = global.indian_market_weeks
+		compare = less_than_or_equals
+		value = market_read_week
+		indian_market_read_week = yes
+		for_loop_effect = {
+			start = 1
+			end = market_record^num
+			add = 2
+			value = market_pair
+			set_temp_variable = { market_next = { value = market_pair add = 1 } }
+			meta_effect = {
+				text = {
+					print_variables = {
+						file = md_indian_market
+						text = "MD_MARKET_ROW|[W]|[DAY]|[PAIR]|[PRICE]|[CHANGE]|END"
+						append = yes
+						var_list = { indian_market_view_week }
+					}
+				}
+				W = "[?market_read_week|0]"
+				DAY = "[?market_record^0.GetDateStringNoHourLong]"
+				PAIR = "[?market_pair|0]"
+				PRICE = "[?market_record^market_pair|.2]"
+				CHANGE = "[?market_record^market_next|.3]"
+			}
+		}
+		for_loop_effect = {
+			start = 0
+			end = market_company_record^num
+			add = 3
+			value = market_triple
+			set_temp_variable = { market_price_slot = { value = market_triple add = 1 } }
+			set_temp_variable = { market_gain_slot = { value = market_triple add = 2 } }
+			meta_effect = {
+				text = {
+					print_variables = {
+						file = md_indian_market
+						text = "MD_MARKET_SHARE|[W]|[DAY]|[ASSET]|[PRICE]|[CHANGE]|END"
+						append = yes
+						var_list = { indian_market_view_week }
+					}
+				}
+				W = "[?market_read_week|0]"
+				DAY = "[?market_record^0.GetDateStringNoHourLong]"
+				ASSET = "[?market_company_record^market_triple|0]"
+				PRICE = "[?market_company_record^market_price_slot|.2]"
+				CHANGE = "[?market_company_record^market_gain_slot|.3]"
+			}
+		}
+	}
+	print_variables = {
+		file = md_indian_market
+		text = "MD_MARKET_END"
+		append = yes
+		var_list = { indian_market_view_week }
+	}
+	set_variable = { indian_market_result = 8 }
+}
+
+world_market_open_terminal = {
+	indian_market_open_account = yes
+	set_country_flag = world_heat_open
+	set_variable = { world_heat_filter = 0 }
+	if = {
+		limit = {
+			NOT = { check_variable = { indian_market_listing = 2 } }
+			NOT = { check_variable = { indian_market_listing = 3 } }
+			check_variable = { indian_market_listing < 7 }
+		}
+		set_variable = { indian_market_listing = 7 }
+	}
+	world_heat_select = yes
+	if = {
+		limit = { check_variable = { global.indian_market_weeks = 0 } }
+		world_heat_refresh = yes
+	}
+	if = {
+		limit = { check_variable = { global.indian_market_weeks > 0 } }
+		set_variable = { indian_market_view_week = global.indian_market_weeks }
+		indian_market_show_week = yes
+	}
+	set_country_flag = world_market_terminal_open
+}
+
+world_heat_select = {
+	set_variable = { world_heat_asset = global.world_market_assets^indian_market_listing }
+	set_variable = { world_heat_venue = global.world_market_venues^indian_market_listing }
+	world_heat_read_position = yes
+}
+
+world_heat_read_position = {
+	clear_variable = world_heat_archived_quote
+	if = {
+		limit = {
+			check_variable = { world_heat_asset = 2 }
+			check_variable = { indian_market_view^num = 13 }
+		}
+		set_variable = { world_heat_archived_quote = indian_market_view^11 }
+	}
+	else = {
+		for_loop_effect = {
+			start = 0
+			end = world_heat_history^num
+			add = 3
+			value = market_triple
+			if = {
+				limit = { check_variable = { world_heat_history^market_triple = world_heat_asset } }
+				set_temp_variable = { market_price_slot = { value = market_triple add = 1 } }
+				set_variable = { world_heat_archived_quote = world_heat_history^market_price_slot }
+			}
+		}
+	}
+}
