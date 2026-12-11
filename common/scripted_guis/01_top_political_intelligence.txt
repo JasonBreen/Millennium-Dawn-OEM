@@ -42,7 +42,7 @@ scripted_gui = {
 				entry_container = TOP_public_country_entry
 			}
 			TOP_partner_grid = {
-				array = faction_members
+				array = TOP_partner_countries
 				entry_container = TOP_report_partner_entry
 			}
 			TOP_custody_grid = {
@@ -78,9 +78,9 @@ scripted_gui = {
 				NOT = { has_variable = TOP_public_subject }
 			}
 			TOP_country_heading_visible = { check_variable = { TOP_report_desk_mode < 3 } }
-			TOP_country_scroll_visible = { check_variable = { TOP_report_desk_mode < 3 } }
+			TOP_country_button_visible = { check_variable = { TOP_report_desk_mode < 3 } }
 			TOP_custody_heading_visible = { check_variable = { TOP_report_desk_mode = 3 } }
-			TOP_custody_scroll_visible = { check_variable = { TOP_report_desk_mode = 3 } }
+			TOP_custody_button_visible = { check_variable = { TOP_report_desk_mode = 3 } }
 			TOP_custody_detail_visible = {
 				check_variable = { TOP_report_desk_mode = 3 }
 				has_variable = TOP_selected_custody
@@ -106,7 +106,7 @@ scripted_gui = {
 			}
 			TOP_release_button_click_enabled = { TOP_custody_action_allowed = yes }
 			TOP_investigation_heading_visible = { check_variable = { TOP_report_desk_mode = 4 } }
-			TOP_investigation_scroll_visible = { check_variable = { TOP_report_desk_mode = 4 } }
+			TOP_investigation_button_visible = { check_variable = { TOP_report_desk_mode = 4 } }
 			TOP_investigation_detail_visible = {
 				check_variable = { TOP_report_desk_mode = 4 }
 				has_variable = TOP_selected_investigation
@@ -115,11 +115,8 @@ scripted_gui = {
 				check_variable = { TOP_report_desk_mode = 4 }
 				NOT = { has_variable = TOP_selected_investigation }
 			}
-			TOP_partner_scroll_visible = { check_variable = { TOP_report_desk_mode = 2 } }
 			TOP_partners_heading_visible = { check_variable = { TOP_report_desk_mode = 2 } }
 			TOP_public_heading_visible = { check_variable = { TOP_report_desk_mode = 1 } }
-			TOP_public_scroll_visible = { check_variable = { TOP_report_desk_mode = 1 } }
-			TOP_partner_button_visible = { NOT = { check_variable = { v = THIS } } }
 			TOP_partner_button_click_enabled = { TOP_can_offer_report = yes }
 		}
 
@@ -129,17 +126,27 @@ scripted_gui = {
 					limit = { is_in_faction = yes }
 					clear_array = TOP_public_countries
 					clear_variable = TOP_public_subject
+					clear_array = TOP_partner_countries
+					every_country = {
+						limit = {
+							is_in_faction_with = PREV
+							NOT = { tag = PREV }
+						}
+						add_to_array = { PREV.TOP_partner_countries = THIS }
+					}
 					set_variable = { TOP_report_desk_mode = 2 }
 				}
 			}
 			top_national_return_click = { TOP_open_national_service = yes }
 			top_custody_service_click = {
 				clear_array = TOP_public_countries
+				clear_array = TOP_partner_countries
 				clear_variable = TOP_public_subject
 				set_variable = { TOP_report_desk_mode = 3 }
 			}
 			top_investigation_service_click = {
 				clear_array = TOP_public_countries
+				clear_array = TOP_partner_countries
 				clear_variable = TOP_public_subject
 				set_variable = { TOP_report_desk_mode = 4 }
 			}
@@ -159,6 +166,7 @@ scripted_gui = {
 				clear_variable = TOP_report_desk_mode
 				clear_variable = TOP_public_subject
 				clear_array = TOP_public_countries
+				clear_array = TOP_partner_countries
 			}
 			TOP_public_button_click = {
 				if = {

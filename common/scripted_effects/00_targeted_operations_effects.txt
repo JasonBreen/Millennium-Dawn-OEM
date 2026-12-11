@@ -55,6 +55,7 @@ TOP_clear_liaison_offer = {
 
 TOP_open_national_service = {
 	clear_array = TOP_public_countries
+	clear_array = TOP_partner_countries
 	every_country = {
 		limit = { exists = yes }
 		add_to_array = { PREV.TOP_public_countries = THIS }
@@ -72,8 +73,8 @@ TOP_resolve_person_case = {
 	if = {
 		limit = { TOP_person_case_binding_valid = yes }
 		set_temp_variable = { TOP_case_result = 1 }
-		add_to_variable = { global.TOP_case_sequence = 1 }
-		set_temp_variable = { TOP_case_sequence = global.TOP_case_sequence }
+		add_to_variable = { global.TOP_case_count = 1 }
+		set_temp_variable = { TOP_case_sequence = global.TOP_case_count }
 		if = {
 			limit = { check_variable = { TOP_case_method = 1 } }
 			random_list = {
@@ -139,25 +140,36 @@ TOP_resolve_person_case = {
 }
 
 # Reads TOP_case_country, TOP_case_kind, TOP_case_method, TOP_case_result and TOP_case_evidence.
-# Results are kept per target so reports queued in the same hour for different targets stay separate.
+# HOI4 drops a second copy of an event queued in the same hour, so reports wait in TOP_case_report_queue and show one at a time.
 TOP_queue_case_report = {
 	if = {
 		limit = {
 			NOT = {
 				AND = {
 					check_variable = { TOP_case_result = 2 }
-					has_variable = TOP_case_report_pending@var:TOP_case_country
+					is_in_array = { array = TOP_case_report_queue value = TOP_case_country }
 				}
 			}
 		}
-		set_variable = { TOP_case_report_pending@var:TOP_case_country = 1 }
 		set_variable = { TOP_case_report_result@var:TOP_case_country = TOP_case_result }
 		set_variable = { TOP_case_report_kind@var:TOP_case_country = TOP_case_kind }
 		set_variable = { TOP_case_report_method@var:TOP_case_country = TOP_case_method }
 		set_variable = { TOP_case_report_evidence@var:TOP_case_country = TOP_case_evidence }
-		var:TOP_case_country = { save_event_target_as = top_case_country }
-		country_event = { id = top_person_cases.1 hours = 1 }
+		if = {
+			limit = { NOT = { is_in_array = { array = TOP_case_report_queue value = TOP_case_country } } }
+			add_to_array = { TOP_case_report_queue = TOP_case_country }
+			if = {
+				limit = { check_variable = { TOP_case_report_queue^num = 1 } }
+				TOP_show_next_case_report = yes
+			}
+		}
 	}
+}
+
+TOP_show_next_case_report = {
+	set_temp_variable = { top_next_case = TOP_case_report_queue^0 }
+	var:top_next_case = { save_event_target_as = top_case_country }
+	country_event = { id = top_person_cases.1 hours = 1 }
 }
 
 # Reads TOP_case_country, TOP_case_kind and TOP_case_method in the operating country.
