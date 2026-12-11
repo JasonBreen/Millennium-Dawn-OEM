@@ -11,7 +11,7 @@ Intelligence agencies, operatives, and operations come from the La Résistance e
 
 The Targeted Operations game rule adds player-only agency operations against real people. Each subject has a Capture and a Kill operation, listed in the Intelligence Agency when you have a network in the target country.
 
-- **Limited Sandbox** (default) allows only authored targets: Osama bin Laden while he is at large in his hideout country, Qasem Soleimani in Iran or Hezbollah, and the leader of the Islamic State.
+- **Limited Sandbox** (default) allows only authored targets: Osama bin Laden while he is at large in his hideout country, Qasem Soleimani in Iran, or in Hezbollah once the IRGC generals have fled there, and the leader of the Islamic State.
 - **Full Sandbox** also allows the current leader of any country. Removing a leader can break country content written around them.
 - **Off** hides these operations.
 

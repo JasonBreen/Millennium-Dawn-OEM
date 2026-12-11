@@ -357,27 +357,35 @@ TOP_close_exchange_offer = {
 
 # Runs in the country accepting the offer. Reads event_target:top_exchange_captor.
 TOP_accept_exchange = {
-	event_target:top_exchange_captor = {
-		set_temp_variable = { TOP_custody_index = -1 }
-		for_loop_effect = {
-			start = 0
-			end = TOP_custody_sequences^num
-			value = top_i
-			if = {
-				limit = { check_variable = { TOP_custody_sequences^top_i = TOP_exchange_sequence } }
-				set_temp_variable = { TOP_custody_index = top_i }
+	if = {
+		limit = { TOP_exchange_offer_valid = yes }
+		event_target:top_exchange_captor = {
+			set_temp_variable = { TOP_custody_index = -1 }
+			for_loop_effect = {
+				start = 0
+				end = TOP_custody_sequences^num
+				value = top_i
+				if = {
+					limit = { check_variable = { TOP_custody_sequences^top_i = TOP_exchange_sequence } }
+					set_temp_variable = { TOP_custody_index = top_i }
+				}
 			}
+			if = {
+				limit = { check_variable = { TOP_custody_index > -1 } }
+				TOP_remove_custody_row = yes
+			}
+			add_political_power = 75
+			set_variable = { TOP_exchange_answer = 1 }
 		}
-		if = {
-			limit = { check_variable = { TOP_custody_index > -1 } }
-			TOP_remove_custody_row = yes
-		}
-		add_political_power = 75
-		set_variable = { TOP_exchange_answer = 1 }
+		add_political_power = -50
+		add_opinion_modifier = { target = event_target:top_exchange_captor modifier = negotiate_operative_release }
+		TOP_close_exchange_offer = yes
 	}
-	add_political_power = -50
-	add_opinion_modifier = { target = event_target:top_exchange_captor modifier = negotiate_operative_release }
-	TOP_close_exchange_offer = yes
+	else = {
+		event_target:top_exchange_captor = {
+			ROOT = { clear_variable = TOP_exchange_offer@PREV }
+		}
+	}
 }
 
 # Runs in the country declining the offer. Reads event_target:top_exchange_captor.
