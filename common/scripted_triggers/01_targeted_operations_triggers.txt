@@ -69,6 +69,7 @@ TOP_person_case_binding_valid = {
 			var:TOP_case_country = {
 				has_variable = TOP_capture_party@PREV
 				check_variable = { ruling_party = TOP_capture_party@PREV }
+				check_variable = { country_leader = TOP_capture_leader@PREV }
 				NOT = { check_variable = { TOP_leader_removed_day > TOP_capture_start@PREV } }
 			}
 		}
@@ -76,6 +77,7 @@ TOP_person_case_binding_valid = {
 			var:TOP_case_country = {
 				has_variable = TOP_kill_party@PREV
 				check_variable = { ruling_party = TOP_kill_party@PREV }
+				check_variable = { country_leader = TOP_kill_leader@PREV }
 				NOT = { check_variable = { TOP_leader_removed_day > TOP_kill_start@PREV } }
 			}
 		}
@@ -108,6 +110,12 @@ TOP_can_interrogate_detainee = {
 	TOP_custody_action_allowed = yes
 	check_variable = { TOP_custody_interrogated^TOP_selected_custody = 0 }
 	var:TOP_custody_victims^TOP_selected_custody = { exists = yes }
+}
+
+TOP_exchange_pending_selected = {
+	has_variable = TOP_selected_custody
+	check_variable = { TOP_selected_custody < TOP_custody_sequences^num }
+	check_variable = { TOP_exchange_sequence = TOP_custody_sequences^TOP_selected_custody }
 }
 
 TOP_can_offer_exchange = {

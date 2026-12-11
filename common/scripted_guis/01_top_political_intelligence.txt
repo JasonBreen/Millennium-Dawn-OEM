@@ -95,7 +95,15 @@ scripted_gui = {
 			TOP_release_button_visible = { check_variable = { TOP_report_desk_mode = 3 } has_variable = TOP_selected_custody }
 			TOP_interrogate_button_click_enabled = { TOP_can_interrogate_detainee = yes }
 			TOP_try_button_click_enabled = { TOP_custody_action_allowed = yes }
-			TOP_exchange_button_click_enabled = { TOP_can_offer_exchange = yes }
+			TOP_exchange_button_click_enabled = {
+				OR = {
+					TOP_can_offer_exchange = yes
+					AND = {
+						TOP_human_offense = yes
+						TOP_exchange_pending_selected = yes
+					}
+				}
+			}
 			TOP_release_button_click_enabled = { TOP_custody_action_allowed = yes }
 			TOP_investigation_heading_visible = { check_variable = { TOP_report_desk_mode = 4 } }
 			TOP_investigation_scroll_visible = { check_variable = { TOP_report_desk_mode = 4 } }
@@ -139,7 +147,13 @@ scripted_gui = {
 			TOP_investigation_button_click = { set_variable = { TOP_selected_investigation = i } }
 			TOP_interrogate_button_click = { TOP_interrogate_detainee = yes }
 			TOP_try_button_click = { TOP_try_detainee = yes }
-			TOP_exchange_button_click = { TOP_offer_detainee_exchange = yes }
+			TOP_exchange_button_click = {
+				if = {
+					limit = { TOP_exchange_pending_selected = yes }
+					TOP_withdraw_exchange = yes
+				}
+				else = { TOP_offer_detainee_exchange = yes }
+			}
 			TOP_release_button_click = { TOP_release_detainee = yes }
 			TOP_report_close_click = {
 				clear_variable = TOP_report_desk_mode

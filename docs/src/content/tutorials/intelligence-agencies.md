@@ -15,7 +15,9 @@ The Targeted Operations game rule adds player-only agency operations against rea
 - **Full Sandbox** also allows the current leader of any country. Removing a leader can break country content written around them.
 - **Off** hides these operations.
 
-An operation resolves only if its target is still there at completion. A national leader must still lead the same governing party, and nobody else may have removed them first. Otherwise the team withdraws and nothing happens.
+An operation resolves only if its target is still there at completion. The same person must still lead the country under the same governing party. Otherwise the team withdraws and nothing happens.
+
+While an exchange offer waits for an answer, that detainee's other actions are locked. You can withdraw the offer at any time.
 
 Political Reports holds two more sections:
 

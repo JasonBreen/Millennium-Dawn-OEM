@@ -69,12 +69,9 @@ TOP_open_national_service = {
 # - TOP_case_kind: 1 country leader, 2 Osama bin Laden, 3 Qasem Soleimani
 # - TOP_case_method: 1 capture, 2 kill
 TOP_resolve_person_case = {
-	set_variable = { TOP_last_case_country = TOP_case_country }
-	set_variable = { TOP_last_case_kind = TOP_case_kind }
-	set_variable = { TOP_last_case_method = TOP_case_method }
 	if = {
 		limit = { TOP_person_case_binding_valid = yes }
-		set_variable = { TOP_last_case_result = 1 }
+		set_temp_variable = { TOP_case_result = 1 }
 		add_to_variable = { global.TOP_case_sequence = 1 }
 		set_temp_variable = { TOP_case_sequence = global.TOP_case_sequence }
 		if = {
@@ -92,7 +89,6 @@ TOP_resolve_person_case = {
 				25 = { set_temp_variable = { TOP_case_evidence = 3 } }
 			}
 		}
-		set_variable = { TOP_last_case_evidence = TOP_case_evidence }
 		TOP_remove_case_subject = yes
 		var:TOP_case_country = {
 			if = {
@@ -120,7 +116,8 @@ TOP_resolve_person_case = {
 		}
 	}
 	else = {
-		set_variable = { TOP_last_case_result = 2 }
+		set_temp_variable = { TOP_case_result = 2 }
+		set_temp_variable = { TOP_case_evidence = 0 }
 	}
 	if = {
 		limit = { check_variable = { TOP_case_kind = 1 } }
@@ -129,14 +126,38 @@ TOP_resolve_person_case = {
 				limit = { check_variable = { TOP_case_method = 1 } }
 				clear_variable = TOP_capture_party@PREV
 				clear_variable = TOP_capture_start@PREV
+				clear_variable = TOP_capture_leader@PREV
 			}
 			else = {
 				clear_variable = TOP_kill_party@PREV
 				clear_variable = TOP_kill_start@PREV
+				clear_variable = TOP_kill_leader@PREV
 			}
 		}
 	}
-	country_event = { id = top_person_cases.1 hours = 1 }
+	TOP_queue_case_report = yes
+}
+
+# Reads TOP_case_country, TOP_case_kind, TOP_case_method, TOP_case_result and TOP_case_evidence.
+# Results are kept per target so reports queued in the same hour for different targets stay separate.
+TOP_queue_case_report = {
+	if = {
+		limit = {
+			NOT = {
+				AND = {
+					check_variable = { TOP_case_result = 2 }
+					has_variable = TOP_case_report_pending@var:TOP_case_country
+				}
+			}
+		}
+		set_variable = { TOP_case_report_pending@var:TOP_case_country = 1 }
+		set_variable = { TOP_case_report_result@var:TOP_case_country = TOP_case_result }
+		set_variable = { TOP_case_report_kind@var:TOP_case_country = TOP_case_kind }
+		set_variable = { TOP_case_report_method@var:TOP_case_country = TOP_case_method }
+		set_variable = { TOP_case_report_evidence@var:TOP_case_country = TOP_case_evidence }
+		var:TOP_case_country = { save_event_target_as = top_case_country }
+		country_event = { id = top_person_cases.1 hours = 1 }
+	}
 }
 
 # Reads TOP_case_country, TOP_case_kind and TOP_case_method in the operating country.
@@ -297,10 +318,21 @@ TOP_offer_detainee_exchange = {
 		limit = { TOP_can_offer_exchange = yes }
 		save_event_target_as = top_exchange_captor
 		set_variable = { TOP_exchange_sequence = TOP_custody_sequences^TOP_selected_custody }
+		set_variable = { TOP_exchange_recipient = TOP_custody_victims^TOP_selected_custody }
 		var:TOP_custody_victims^TOP_selected_custody = {
 			set_variable = { TOP_exchange_offer@PREV = PREV.TOP_exchange_sequence }
 			country_event = { id = top_person_cases.3 hours = 1 }
 		}
+	}
+}
+
+# Lets the captor cancel its pending offer, including one whose recipient can no longer answer.
+TOP_withdraw_exchange = {
+	if = {
+		limit = { TOP_exchange_pending_selected = yes }
+		var:TOP_exchange_recipient = { clear_variable = TOP_exchange_offer@PREV }
+		clear_variable = TOP_exchange_sequence
+		clear_variable = TOP_exchange_recipient
 	}
 }
 
@@ -310,6 +342,7 @@ TOP_close_exchange_offer = {
 		ROOT = { clear_variable = TOP_exchange_offer@PREV }
 		set_variable = { TOP_exchange_partner = ROOT }
 		clear_variable = TOP_exchange_sequence
+		clear_variable = TOP_exchange_recipient
 		if = {
 			limit = { is_ai = no }
 			country_event = { id = top_person_cases.4 hours = 1 }
