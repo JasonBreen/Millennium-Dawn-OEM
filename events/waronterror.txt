@@ -1225,9 +1225,12 @@ country_event = {
 		name = wot.24.a #
 		log = "[GetDateText]: [This.GetName]: wot.24.a"
 		ai_chance = { base = 100 }
-		custom_effect_tooltip = TT_BIN_LADEN_KILLED
-		bin_laden_clear_hideout = yes
-		hidden_effect = { news_event = { id = wotnews.16 days = 4 } }
+		if = {
+			limit = { has_global_flag = GLOBAL_bin_laden_at_large }
+			custom_effect_tooltip = TT_BIN_LADEN_KILLED
+			bin_laden_clear_hideout = yes
+			hidden_effect = { news_event = { id = wotnews.16 days = 4 } }
+		}
 	}
 }
 
@@ -1327,18 +1330,21 @@ country_event = {
 			name = USA_unilateral_raid_threat
 		}
 		#Going in blind, over a border, without the host's help. It usually works. Usually.
-		random_list = {
-			75 = {
-				add_war_support = 0.05
-				bin_laden_clear_hideout = yes
-				hidden_effect = { news_event = { id = wotnews.16 days = 4 } }
-			}
-			25 = {
-				add_war_support = -0.10
-				add_stability = -0.05
-				unsc_members_condemn_us = yes
-				bin_laden_relocate_hideout = yes
-				hidden_effect = { news_event = { id = wotnews.20 days = 4 } }
+		if = {
+			limit = { has_global_flag = GLOBAL_bin_laden_at_large }
+			random_list = {
+				75 = {
+					add_war_support = 0.05
+					bin_laden_clear_hideout = yes
+					hidden_effect = { news_event = { id = wotnews.16 days = 4 } }
+				}
+				25 = {
+					add_war_support = -0.10
+					add_stability = -0.05
+					unsc_members_condemn_us = yes
+					bin_laden_relocate_hideout = yes
+					hidden_effect = { news_event = { id = wotnews.20 days = 4 } }
+				}
 			}
 		}
 	}
