@@ -38,3 +38,107 @@ TOP_liaison_offer_valid = {
 		ROOT = { has_variable = TOP_offer_subject@PREV }
 	}
 }
+
+TOP_full_sandbox = {
+	check_variable = { global.TOP_rule_mode = 2 }
+}
+
+# Country scope: the target. ROOT is the operating country.
+TOP_leader_case_target = {
+	exists = yes
+	NOT = { tag = ROOT }
+	OR = {
+		original_tag = ISI
+		TOP_full_sandbox = yes
+	}
+}
+
+# Trigger: TOP_person_case_binding_valid
+# Purpose: Confirms the person an operation started against is still where it was launched
+# Parameters:
+# - TOP_case_country: country the operation targeted
+# - TOP_case_kind: 1 country leader, 2 Osama bin Laden, 3 Qasem Soleimani
+# - TOP_case_method: 1 capture, 2 kill
+TOP_person_case_binding_valid = {
+	var:TOP_case_country = { exists = yes }
+	if = {
+		limit = { check_variable = { TOP_case_kind = 1 } }
+		var:TOP_case_country = { TOP_leader_case_target = yes }
+		if = {
+			limit = { check_variable = { TOP_case_method = 1 } }
+			var:TOP_case_country = {
+				has_variable = TOP_capture_party@PREV
+				check_variable = { ruling_party = TOP_capture_party@PREV }
+				check_variable = { country_leader = TOP_capture_leader@PREV }
+				NOT = { check_variable = { TOP_leader_removed_day > TOP_capture_start@PREV } }
+			}
+		}
+		else = {
+			var:TOP_case_country = {
+				has_variable = TOP_kill_party@PREV
+				check_variable = { ruling_party = TOP_kill_party@PREV }
+				check_variable = { country_leader = TOP_kill_leader@PREV }
+				NOT = { check_variable = { TOP_leader_removed_day > TOP_kill_start@PREV } }
+			}
+		}
+	}
+	else_if = {
+		limit = { check_variable = { TOP_case_kind = 2 } }
+		has_global_flag = GLOBAL_bin_laden_at_large
+		var:TOP_case_country = { check_variable = { global.wot_bin_laden_hideout = THIS } }
+	}
+	else = {
+		var:TOP_case_country = { TOP_soleimani_serves_here = yes }
+	}
+}
+
+# Hezbollah keeps a reserve copy of Soleimani that serves only after the IRGC generals flee there.
+TOP_soleimani_serves_here = {
+	OR = {
+		has_character = PER_qasem_soleimani
+		AND = {
+			has_character = HEZ_qasem_soleimani
+			has_country_flag = HEZ_IRGC_GENERALS
+		}
+	}
+}
+
+# Trigger: TOP_custody_action_allowed
+# Purpose: Allows an action on the selected detainee while no exchange offer for it is pending
+TOP_custody_action_allowed = {
+	TOP_human_offense = yes
+	has_variable = TOP_selected_custody
+	check_variable = { TOP_selected_custody < TOP_custody_sequences^num }
+	NOT = { check_variable = { TOP_exchange_sequence = TOP_custody_sequences^TOP_selected_custody } }
+}
+
+TOP_can_interrogate_detainee = {
+	TOP_custody_action_allowed = yes
+	check_variable = { TOP_custody_interrogated^TOP_selected_custody = 0 }
+	var:TOP_custody_victims^TOP_selected_custody = { exists = yes }
+}
+
+TOP_exchange_pending_selected = {
+	has_variable = TOP_selected_custody
+	check_variable = { TOP_selected_custody < TOP_custody_sequences^num }
+	check_variable = { TOP_exchange_sequence = TOP_custody_sequences^TOP_selected_custody }
+}
+
+TOP_can_offer_exchange = {
+	TOP_custody_action_allowed = yes
+	NOT = { has_variable = TOP_exchange_sequence }
+	var:TOP_custody_victims^TOP_selected_custody = {
+		exists = yes
+		NOT = { has_war_with = ROOT }
+	}
+}
+
+TOP_exchange_offer_valid = {
+	TOP_enabled = yes
+	event_target:top_exchange_captor = {
+		exists = yes
+		has_variable = TOP_exchange_sequence
+		is_in_array = { TOP_custody_sequences = TOP_exchange_sequence }
+		ROOT = { check_variable = { TOP_exchange_offer@PREV = PREV.TOP_exchange_sequence } }
+	}
+}
