@@ -26,6 +26,8 @@ scripted_gui = {
 					check_variable = { TOP_report_desk_mode = 2 }
 					is_in_faction = yes
 				}
+				check_variable = { TOP_report_desk_mode = 3 }
+				check_variable = { TOP_report_desk_mode = 4 }
 			}
 		}
 		ai_enabled = { always = no }
@@ -43,6 +45,14 @@ scripted_gui = {
 				array = faction_members
 				entry_container = TOP_report_partner_entry
 			}
+			TOP_custody_grid = {
+				array = TOP_custody_victims
+				entry_container = TOP_custody_entry
+			}
+			TOP_investigation_grid = {
+				array = TOP_investigation_dates
+				entry_container = TOP_investigation_entry
+			}
 		}
 
 		triggers = {
@@ -50,15 +60,52 @@ scripted_gui = {
 				check_variable = { TOP_report_desk_mode = 1 }
 				is_in_faction = yes
 			}
-			top_national_return_visible = { check_variable = { TOP_report_desk_mode = 2 } }
+			top_national_return_visible = { check_variable = { TOP_report_desk_mode > 1 } }
+			top_custody_service_visible = { NOT = { check_variable = { TOP_report_desk_mode = 3 } } }
+			top_investigation_service_visible = { NOT = { check_variable = { TOP_report_desk_mode = 4 } } }
 			TOP_report_detail_visible = {
+				check_variable = { TOP_report_desk_mode < 3 }
 				has_variable = TOP_selected_subject
 				NOT = { has_variable = TOP_public_subject }
 			}
-			TOP_public_detail_visible = { has_variable = TOP_public_subject }
+			TOP_public_detail_visible = {
+				check_variable = { TOP_report_desk_mode < 3 }
+				has_variable = TOP_public_subject
+			}
 			TOP_report_empty_visible = {
+				check_variable = { TOP_report_desk_mode < 3 }
 				NOT = { has_variable = TOP_selected_subject }
 				NOT = { has_variable = TOP_public_subject }
+			}
+			TOP_country_heading_visible = { check_variable = { TOP_report_desk_mode < 3 } }
+			TOP_country_scroll_visible = { check_variable = { TOP_report_desk_mode < 3 } }
+			TOP_custody_heading_visible = { check_variable = { TOP_report_desk_mode = 3 } }
+			TOP_custody_scroll_visible = { check_variable = { TOP_report_desk_mode = 3 } }
+			TOP_custody_detail_visible = {
+				check_variable = { TOP_report_desk_mode = 3 }
+				has_variable = TOP_selected_custody
+			}
+			TOP_custody_empty_visible = {
+				check_variable = { TOP_report_desk_mode = 3 }
+				NOT = { has_variable = TOP_selected_custody }
+			}
+			TOP_interrogate_button_visible = { check_variable = { TOP_report_desk_mode = 3 } has_variable = TOP_selected_custody }
+			TOP_try_button_visible = { check_variable = { TOP_report_desk_mode = 3 } has_variable = TOP_selected_custody }
+			TOP_exchange_button_visible = { check_variable = { TOP_report_desk_mode = 3 } has_variable = TOP_selected_custody }
+			TOP_release_button_visible = { check_variable = { TOP_report_desk_mode = 3 } has_variable = TOP_selected_custody }
+			TOP_interrogate_button_click_enabled = { TOP_can_interrogate_detainee = yes }
+			TOP_try_button_click_enabled = { TOP_custody_action_allowed = yes }
+			TOP_exchange_button_click_enabled = { TOP_can_offer_exchange = yes }
+			TOP_release_button_click_enabled = { TOP_custody_action_allowed = yes }
+			TOP_investigation_heading_visible = { check_variable = { TOP_report_desk_mode = 4 } }
+			TOP_investigation_scroll_visible = { check_variable = { TOP_report_desk_mode = 4 } }
+			TOP_investigation_detail_visible = {
+				check_variable = { TOP_report_desk_mode = 4 }
+				has_variable = TOP_selected_investigation
+			}
+			TOP_investigation_empty_visible = {
+				check_variable = { TOP_report_desk_mode = 4 }
+				NOT = { has_variable = TOP_selected_investigation }
 			}
 			TOP_partner_scroll_visible = { check_variable = { TOP_report_desk_mode = 2 } }
 			TOP_partners_heading_visible = { check_variable = { TOP_report_desk_mode = 2 } }
@@ -78,6 +125,22 @@ scripted_gui = {
 				}
 			}
 			top_national_return_click = { TOP_open_national_service = yes }
+			top_custody_service_click = {
+				clear_array = TOP_public_countries
+				clear_variable = TOP_public_subject
+				set_variable = { TOP_report_desk_mode = 3 }
+			}
+			top_investigation_service_click = {
+				clear_array = TOP_public_countries
+				clear_variable = TOP_public_subject
+				set_variable = { TOP_report_desk_mode = 4 }
+			}
+			TOP_custody_button_click = { set_variable = { TOP_selected_custody = i } }
+			TOP_investigation_button_click = { set_variable = { TOP_selected_investigation = i } }
+			TOP_interrogate_button_click = { TOP_interrogate_detainee = yes }
+			TOP_try_button_click = { TOP_try_detainee = yes }
+			TOP_exchange_button_click = { TOP_offer_detainee_exchange = yes }
+			TOP_release_button_click = { TOP_release_detainee = yes }
 			TOP_report_close_click = {
 				clear_variable = TOP_report_desk_mode
 				clear_variable = TOP_public_subject
