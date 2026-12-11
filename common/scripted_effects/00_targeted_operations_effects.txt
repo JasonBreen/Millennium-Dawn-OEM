@@ -61,3 +61,292 @@ TOP_open_national_service = {
 	}
 	set_variable = { TOP_report_desk_mode = 1 }
 }
+
+# Effect: TOP_resolve_person_case
+# Purpose: Resolves a completed person operation once against the person it was launched at
+# Parameters:
+# - TOP_case_country: country the operation targeted
+# - TOP_case_kind: 1 country leader, 2 Osama bin Laden, 3 Qasem Soleimani
+# - TOP_case_method: 1 capture, 2 kill
+TOP_resolve_person_case = {
+	set_variable = { TOP_last_case_country = TOP_case_country }
+	set_variable = { TOP_last_case_kind = TOP_case_kind }
+	set_variable = { TOP_last_case_method = TOP_case_method }
+	if = {
+		limit = { TOP_person_case_binding_valid = yes }
+		set_variable = { TOP_last_case_result = 1 }
+		add_to_variable = { global.TOP_case_sequence = 1 }
+		set_temp_variable = { TOP_case_sequence = global.TOP_case_sequence }
+		if = {
+			limit = { check_variable = { TOP_case_method = 1 } }
+			random_list = {
+				25 = { set_temp_variable = { TOP_case_evidence = 1 } }
+				40 = { set_temp_variable = { TOP_case_evidence = 2 } }
+				35 = { set_temp_variable = { TOP_case_evidence = 3 } }
+			}
+		}
+		else = {
+			random_list = {
+				40 = { set_temp_variable = { TOP_case_evidence = 1 } }
+				35 = { set_temp_variable = { TOP_case_evidence = 2 } }
+				25 = { set_temp_variable = { TOP_case_evidence = 3 } }
+			}
+		}
+		set_variable = { TOP_last_case_evidence = TOP_case_evidence }
+		TOP_remove_case_subject = yes
+		var:TOP_case_country = {
+			if = {
+				limit = { check_variable = { TOP_case_evidence > 1 } }
+				add_opinion_modifier = { target = PREV modifier = violated_territorial_sovereignty }
+			}
+			if = {
+				limit = {
+					check_variable = { TOP_case_kind = 1 }
+					check_variable = { TOP_case_evidence = 3 }
+					NOT = { has_war_with = PREV }
+				}
+				create_wargoal = { type = topple_government target = PREV }
+			}
+			set_temp_variable = { TOP_investigation_source = PREV }
+			TOP_record_investigation = yes
+			if = {
+				limit = { is_ai = no }
+				country_event = { id = top_person_cases.2 days = 14 }
+			}
+		}
+		if = {
+			limit = { check_variable = { TOP_case_method = 1 } }
+			TOP_take_custody = yes
+		}
+	}
+	else = {
+		set_variable = { TOP_last_case_result = 2 }
+	}
+	if = {
+		limit = { check_variable = { TOP_case_kind = 1 } }
+		var:TOP_case_country = {
+			if = {
+				limit = { check_variable = { TOP_case_method = 1 } }
+				clear_variable = TOP_capture_party@PREV
+				clear_variable = TOP_capture_start@PREV
+			}
+			else = {
+				clear_variable = TOP_kill_party@PREV
+				clear_variable = TOP_kill_start@PREV
+			}
+		}
+	}
+	country_event = { id = top_person_cases.1 hours = 1 }
+}
+
+# Reads TOP_case_country, TOP_case_kind and TOP_case_method in the operating country.
+TOP_remove_case_subject = {
+	if = {
+		limit = { check_variable = { TOP_case_kind = 1 } }
+		var:TOP_case_country = {
+			set_leader = yes
+			set_variable = { TOP_leader_removed_day = global.num_days }
+			if = {
+				limit = { original_tag = ISI }
+				add_timed_idea = { idea = ISI_decapitated_leadership days = 120 }
+			}
+		}
+	}
+	else_if = {
+		limit = { check_variable = { TOP_case_kind = 2 } }
+		bin_laden_clear_hideout = yes
+		clear_variable = global.wot_bin_laden_hideout
+	}
+	else = {
+		if = {
+			limit = {
+				country_exists = PER
+				PER = { has_character = PER_qasem_soleimani }
+			}
+			PER = { retire_character = PER_qasem_soleimani }
+		}
+		if = {
+			limit = {
+				country_exists = HEZ
+				HEZ = { has_character = HEZ_qasem_soleimani }
+			}
+			HEZ = { retire_character = HEZ_qasem_soleimani }
+		}
+		if = {
+			limit = {
+				check_variable = { TOP_case_method = 2 }
+				country_exists = PER
+				NOT = { tag = PER }
+			}
+			PER = { add_opinion_modifier = { target = PREV modifier = assassinated_qasem_soleimani } }
+		}
+	}
+}
+
+# Effect: TOP_record_investigation
+# Purpose: Opens the victim country's investigation of a case once, keeping the strongest evidence
+# Parameters:
+# - TOP_investigation_source: country that ran the operation
+# - TOP_case_sequence: global case number
+# - TOP_case_kind, TOP_case_method, TOP_case_evidence: case details from 1
+TOP_record_investigation = {
+	set_temp_variable = { top_record = -1 }
+	for_loop_effect = {
+		start = 0
+		end = TOP_investigation_sequences^num
+		value = top_i
+		if = {
+			limit = {
+				check_variable = { TOP_investigation_sources^top_i = TOP_investigation_source }
+				check_variable = { TOP_investigation_sequences^top_i = TOP_case_sequence }
+			}
+			set_temp_variable = { top_record = top_i }
+		}
+	}
+	if = {
+		limit = { check_variable = { top_record = -1 } }
+		add_to_array = { TOP_investigation_sources = TOP_investigation_source }
+		add_to_array = { TOP_investigation_sequences = TOP_case_sequence }
+		add_to_array = { TOP_investigation_kinds = TOP_case_kind }
+		add_to_array = { TOP_investigation_methods = TOP_case_method }
+		add_to_array = { TOP_investigation_evidence = TOP_case_evidence }
+		add_to_array = { TOP_investigation_dates = global.date }
+		set_temp_variable = { top_ready_day = global.num_days }
+		add_to_temp_variable = { top_ready_day = 14 }
+		add_to_array = { TOP_investigation_ready = top_ready_day }
+	}
+	else_if = {
+		limit = { check_variable = { TOP_case_evidence > TOP_investigation_evidence^top_record } }
+		set_variable = { TOP_investigation_evidence^top_record = TOP_case_evidence }
+	}
+}
+
+# Reads TOP_case_country, TOP_case_kind and TOP_case_sequence in the capturing country.
+TOP_take_custody = {
+	add_to_array = { TOP_custody_victims = TOP_case_country }
+	add_to_array = { TOP_custody_kinds = TOP_case_kind }
+	add_to_array = { TOP_custody_dates = global.date }
+	add_to_array = { TOP_custody_sequences = TOP_case_sequence }
+	add_to_array = { TOP_custody_interrogated = 0 }
+}
+
+# Reads TOP_custody_index, an array position from 0, in the custodian country.
+TOP_remove_custody_row = {
+	remove_from_array = { array = TOP_custody_victims index = TOP_custody_index }
+	remove_from_array = { array = TOP_custody_kinds index = TOP_custody_index }
+	remove_from_array = { array = TOP_custody_dates index = TOP_custody_index }
+	remove_from_array = { array = TOP_custody_sequences index = TOP_custody_index }
+	remove_from_array = { array = TOP_custody_interrogated index = TOP_custody_index }
+	clear_variable = TOP_selected_custody
+}
+
+TOP_interrogate_detainee = {
+	if = {
+		limit = { TOP_can_interrogate_detainee = yes }
+		set_variable = { TOP_custody_interrogated^TOP_selected_custody = 1 }
+		set_temp_variable = { TOP_subject = TOP_custody_victims^TOP_selected_custody }
+		set_temp_variable = { TOP_source = THIS }
+		set_temp_variable = { TOP_date = global.date }
+		set_temp_variable = { TOP_band = 3 }
+		var:TOP_subject = {
+			if = {
+				limit = { has_stability < 0.4 }
+				set_temp_variable = { TOP_band = 1 }
+			}
+			else_if = {
+				limit = { has_stability < 0.7 }
+				set_temp_variable = { TOP_band = 2 }
+			}
+		}
+		TOP_file_report = yes
+		if = {
+			limit = { has_dlc = "La Resistance" }
+			var:TOP_subject = {
+				ROOT = {
+					add_intel = {
+						target = PREV
+						civilian_intel = 15
+						army_intel = 10
+					}
+				}
+			}
+		}
+	}
+}
+
+TOP_try_detainee = {
+	if = {
+		limit = { TOP_custody_action_allowed = yes }
+		set_temp_variable = { TOP_custody_index = TOP_selected_custody }
+		TOP_remove_custody_row = yes
+		add_political_power = 50
+		add_stability = 0.02
+	}
+}
+
+TOP_release_detainee = {
+	if = {
+		limit = { TOP_custody_action_allowed = yes }
+		set_temp_variable = { TOP_custody_index = TOP_selected_custody }
+		TOP_remove_custody_row = yes
+	}
+}
+
+TOP_offer_detainee_exchange = {
+	if = {
+		limit = { TOP_can_offer_exchange = yes }
+		save_event_target_as = top_exchange_captor
+		set_variable = { TOP_exchange_sequence = TOP_custody_sequences^TOP_selected_custody }
+		var:TOP_custody_victims^TOP_selected_custody = {
+			set_variable = { TOP_exchange_offer@PREV = PREV.TOP_exchange_sequence }
+			country_event = { id = top_person_cases.3 hours = 1 }
+		}
+	}
+}
+
+# Runs in the country answering the offer. Reads event_target:top_exchange_captor.
+TOP_close_exchange_offer = {
+	event_target:top_exchange_captor = {
+		ROOT = { clear_variable = TOP_exchange_offer@PREV }
+		set_variable = { TOP_exchange_partner = ROOT }
+		clear_variable = TOP_exchange_sequence
+		if = {
+			limit = { is_ai = no }
+			country_event = { id = top_person_cases.4 hours = 1 }
+		}
+	}
+}
+
+# Runs in the country accepting the offer. Reads event_target:top_exchange_captor.
+TOP_accept_exchange = {
+	event_target:top_exchange_captor = {
+		set_temp_variable = { TOP_custody_index = -1 }
+		for_loop_effect = {
+			start = 0
+			end = TOP_custody_sequences^num
+			value = top_i
+			if = {
+				limit = { check_variable = { TOP_custody_sequences^top_i = TOP_exchange_sequence } }
+				set_temp_variable = { TOP_custody_index = top_i }
+			}
+		}
+		if = {
+			limit = { check_variable = { TOP_custody_index > -1 } }
+			TOP_remove_custody_row = yes
+		}
+		add_political_power = 75
+		set_variable = { TOP_exchange_answer = 1 }
+	}
+	add_political_power = -50
+	add_opinion_modifier = { target = event_target:top_exchange_captor modifier = negotiate_operative_release }
+	TOP_close_exchange_offer = yes
+}
+
+# Runs in the country declining the offer. Reads event_target:top_exchange_captor.
+TOP_decline_exchange = {
+	event_target:top_exchange_captor = {
+		set_variable = { TOP_exchange_answer = 2 }
+		add_opinion_modifier = { target = PREV modifier = rejected_negotiate_operative_release }
+	}
+	TOP_close_exchange_offer = yes
+}
