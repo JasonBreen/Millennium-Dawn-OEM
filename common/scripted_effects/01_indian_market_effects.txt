@@ -1,3 +1,25 @@
+# Buy and sell 0.5% away from the quote.
+@world_market_buy_factor = 1.005
+@world_market_sell_factor = 0.995
+# Paid on market value every 13 weekly archives.
+@world_market_dividend_rate = 0.005
+@world_market_fire_sale_factor = 0.9
+@world_market_max_shares_k = 1000000
+# Weekly venue return in percent after the historical window.
+@world_market_drift = 0.05
+# Quarterly GDP growth as a fraction, spread over 13 weeks and expressed in percent.
+@world_market_growth_weight = 7.692
+@world_market_stability_weight = 0.2
+@world_market_war_drag = -0.3
+@world_market_collapse_drag = -1.5
+@world_market_default_drag = -1
+@world_market_default_shock = -15
+@world_market_developed_noise = 2.4
+@world_market_india_noise = 3.7
+# The NSE basket tracks the BSE return with its own small weekly spread.
+@world_market_nse_spread = 0.5
+@world_market_company_noise = 3
+
 indian_market_advance_day = {
 	set_variable = { global.indian_market_last_day = global.num_days }
 	if = {
@@ -11,6 +33,7 @@ indian_market_advance_day = {
 		add_to_array = { global.indian_market_inr = 5209.54 }
 		add_to_array = { global.indian_market_inr = 1482.15 }
 		add_to_array = { global.indian_market_inr = 15625 }
+		# Export order: BSE, NSE, Nasdaq, London and Tokyo baskets, then Infosys.
 		add_to_array = { global.world_market_archive_assets = 0 }
 		add_to_array = { global.world_market_archive_assets = 1 }
 		add_to_array = { global.world_market_archive_assets = 3 }
@@ -19,7 +42,10 @@ indian_market_advance_day = {
 		add_to_array = { global.world_market_archive_assets = 2 }
 		resize_array = { array = global.world_market_closed size = 6 value = 0 }
 		resize_array = { array = global.world_market_tape_change size = 6 value = 0 }
-		set_variable = { global.world_market_frame = 1 }
+		resize_array = { array = global.world_market_venue_return size = 6 value = 0 }
+		# Eight weekly colour cells for each basket asset, oldest first.
+		resize_array = { array = global.world_market_strip size = 48 value = 1 }
+		set_variable = { global.world_market_oldest_week = 1 }
 		world_company_setup = yes
 		set_temp_variable = { market_inr_per_usd = 43.55 }
 		indian_market_publish_quotes = yes
@@ -46,10 +72,7 @@ indian_market_advance_day = {
 		}
 	}
 	else_if = {
-		limit = {
-			check_variable = { global.indian_market_weekday = 5 }
-			date < 2000.3.1
-		}
+		limit = { check_variable = { global.indian_market_weekday = 5 } }
 		indian_market_archive_week = yes
 	}
 	else_if = {
@@ -57,59 +80,33 @@ indian_market_advance_day = {
 			check_variable = { global.indian_market_weekday = 0 }
 			check_variable = { global.indian_market_weeks > 0 }
 		}
-		for_loop_effect = {
-			start = 0
-			end = 3
-			value = market_asset
-			set_variable = { global.indian_market_prior^market_asset = global.indian_market_inr^market_asset }
-		}
 		if = {
-			limit = { date < 2000.2.1 }
-			indian_market_january_open = yes
-		}
-		else_if = {
-			limit = { date < 2000.3.1 }
-			indian_market_february_open = yes
-		}
-		if = {
-			limit = { NOT = { date < 2000.3.2 } }
-			set_variable = { global.world_market_change^3 = 0 }
-			set_variable = { global.world_market_change^4 = 0 }
-			set_variable = { global.world_market_change^5 = 0 }
-		}
-		for_each_loop = {
-			array = global.world_market_held
-			index = market_asset
-			value = market_was_held
-			set_variable = { global.world_market_held^market_asset = 0 }
-			if = {
-				limit = {
-					check_variable = { market_asset > 5 }
-					NOT = { date < 2000.3.2 }
-				}
-				set_variable = { global.world_market_change^market_asset = 0 }
+			limit = { date < 2000.3.2 }
+			for_loop_effect = {
+				start = 0
+				end = 3
+				value = market_asset
+				set_variable = { global.indian_market_prior^market_asset = global.indian_market_inr^market_asset }
 			}
+			if = {
+				limit = { date < 2000.2.1 }
+				indian_market_january_open = yes
+			}
+			else = { indian_market_february_open = yes }
 		}
-		clear_variable = global.indian_market_infosys_held
+		else = { world_market_simulate_week = yes }
 		every_country = {
 			limit = { check_variable = { indian_market_positions^num > 0 } }
+			world_market_refresh_portfolio = yes
 			if = {
-				limit = { check_variable = { indian_market_positions^2 > 0 } }
-				set_variable = { global.indian_market_infosys_held = 1 }
-			}
-			for_each_loop = {
-				array = indian_market_positions
-				index = market_asset
-				value = market_position
-				if = {
-					limit = {
-						check_variable = { market_asset > 5 }
-						check_variable = { market_position > 0 }
-					}
-					set_variable = { global.world_market_held^market_asset = 1 }
+				limit = {
+					has_active_mission = debt_default_main_mission
+					check_variable = { world_market_portfolio_m > 0 }
 				}
+				world_market_fire_sale = yes
 			}
 			indian_market_settle_queue = yes
+			world_market_refresh_portfolio = yes
 		}
 	}
 	else_if = {
@@ -142,6 +139,13 @@ indian_market_advance_day = {
 		set_variable = { global.indian_market_inr^2 = 8779.40 }
 		set_temp_variable = { market_inr_per_usd = 43.65 }
 		indian_market_publish_quotes = yes
+	}
+	if = {
+		limit = { date < 2000.3.2 }
+		every_country = {
+			limit = { check_variable = { indian_market_positions^num > 0 } }
+			world_market_refresh_portfolio = yes
+		}
 	}
 }
 
@@ -239,23 +243,149 @@ indian_market_publish_quote = {
 	}
 }
 
+# Effect: world_market_simulate_week
+# Purpose: Moves every quote by one week after the historical window. Each home country's
+# growth, stability, war and default set its venue return. Companies add their own noise.
+world_market_simulate_week = {
+	set_temp_variable = { market_signal = 0 }
+	set_temp_variable = { market_home_missing = 1 }
+	if = {
+		limit = { country_exists = RAJ }
+		set_temp_variable = { market_home_missing = 0 }
+		RAJ = { world_market_home_signal = yes }
+	}
+	set_temp_variable = { market_venue = 0 }
+	set_temp_variable = { market_noise = @world_market_india_noise }
+	world_market_venue_week = yes
+	set_temp_variable_to_random = { var = market_draw_a min = -1 max = 1 }
+	set_temp_variable_to_random = { var = market_draw_b min = -1 max = 1 }
+	set_variable = { global.world_market_venue_return^1 = { value = market_draw_a add = market_draw_b multiply = @world_market_nse_spread add = global.world_market_venue_return^0 } }
+	set_variable = { global.world_market_closed^1 = global.world_market_closed^0 }
+	set_temp_variable = { market_signal = 0 }
+	set_temp_variable = { market_home_missing = 1 }
+	if = {
+		limit = { country_exists = USA }
+		set_temp_variable = { market_home_missing = 0 }
+		USA = { world_market_home_signal = yes }
+	}
+	set_temp_variable = { market_venue = 3 }
+	set_temp_variable = { market_noise = @world_market_developed_noise }
+	world_market_venue_week = yes
+	set_temp_variable = { market_signal = 0 }
+	set_temp_variable = { market_home_missing = 1 }
+	if = {
+		limit = { country_exists = ENG }
+		set_temp_variable = { market_home_missing = 0 }
+		ENG = { world_market_home_signal = yes }
+	}
+	set_temp_variable = { market_venue = 4 }
+	world_market_venue_week = yes
+	set_temp_variable = { market_signal = 0 }
+	set_temp_variable = { market_home_missing = 1 }
+	if = {
+		limit = { country_exists = JAP }
+		set_temp_variable = { market_home_missing = 0 }
+		JAP = { world_market_home_signal = yes }
+	}
+	set_temp_variable = { market_venue = 5 }
+	world_market_venue_week = yes
+	for_each_loop = {
+		array = global.indian_market_quotes
+		index = market_asset
+		value = market_quote
+		set_temp_variable = { market_venue = global.world_market_asset_venue^market_asset }
+		set_temp_variable = { market_return = 0 }
+		if = {
+			limit = { check_variable = { global.world_market_closed^market_venue = 0 } }
+			set_temp_variable = { market_return = global.world_market_venue_return^market_venue }
+			if = {
+				limit = {
+					OR = {
+						check_variable = { market_asset = 2 }
+						check_variable = { market_asset > 5 }
+					}
+				}
+				set_temp_variable_to_random = { var = market_draw_a min = -1 max = 1 }
+				set_temp_variable_to_random = { var = market_draw_b min = -1 max = 1 }
+				add_to_temp_variable = { market_return = { value = market_draw_a add = market_draw_b multiply = @world_market_company_noise } }
+			}
+			clamp_temp_variable = { var = market_return min = -20 max = 20 }
+			set_variable = { global.indian_market_quotes^market_asset = { value = market_quote divide = 100 multiply = market_return add = market_quote max = 1 } }
+		}
+		set_variable = { global.world_market_change^market_asset = market_return }
+	}
+}
+
+# Effect: world_market_home_signal
+# Purpose: Adds the scoped home country's weekly equity signal to market_signal, in percent.
+# Output: market_signal
+world_market_home_signal = {
+	add_to_temp_variable = { market_signal = { value = last_quarter_gdp_growth_rate multiply = @world_market_growth_weight clamp = { min = -1.5 max = 1.5 } } }
+	add_to_temp_variable = { market_signal = { value = stability subtract = 0.5 multiply = @world_market_stability_weight } }
+	if = {
+		limit = { has_war = yes }
+		add_to_temp_variable = { market_signal = @world_market_war_drag }
+	}
+	if = {
+		limit = { surrender_progress > 0.1 }
+		add_to_temp_variable = { market_signal = @world_market_collapse_drag }
+	}
+	if = {
+		limit = { has_active_mission = debt_default_main_mission }
+		add_to_temp_variable = { market_signal = @world_market_default_drag }
+		if = {
+			limit = { NOT = { has_country_flag = world_market_default_shocked } }
+			set_country_flag = world_market_default_shocked
+			add_to_temp_variable = { market_signal = @world_market_default_shock }
+		}
+	}
+	else = { clr_country_flag = world_market_default_shocked }
+}
+
+# Effect: world_market_venue_week
+# Purpose: Sets one venue's weekly return from its home signal and two uniform draws.
+# A venue whose home country no longer exists closes and keeps its last quotes.
+# Parameters:
+# - market_venue: venue index.
+# - market_signal: home country signal in percent.
+# - market_noise: half-width of each uniform draw in percent.
+# - market_home_missing: 1 when the home country does not exist.
+world_market_venue_week = {
+	set_temp_variable_to_random = { var = market_draw_a min = -1 max = 1 }
+	set_temp_variable_to_random = { var = market_draw_b min = -1 max = 1 }
+	set_variable = {
+		global.world_market_venue_return^market_venue = {
+			value = market_draw_a
+			add = market_draw_b
+			multiply = market_noise
+			add = market_signal
+			add = @world_market_drift
+		}
+	}
+	set_variable = { global.world_market_closed^market_venue = market_home_missing }
+}
+
 indian_market_open_account = {
 	if = {
 		limit = { check_variable = { indian_market_positions^num = 0 } }
 		resize_array = { array = indian_market_positions size = global.indian_market_quotes^num value = 0 }
+		resize_array = { array = world_market_cost_m size = global.indian_market_quotes^num value = 0 }
+		resize_array = { array = world_market_value_m size = global.indian_market_quotes^num value = 0 }
+		resize_array = { array = world_market_pnl_m size = global.indian_market_quotes^num value = 0 }
 	}
 }
 
 # Effect: indian_market_order
-# Purpose: Submits the selected listing and signed quantity at the trading desk.
+# Purpose: Submits the selected listing at the trading desk.
 # Parameters:
-# - market_order_lots: signed number of 200,000-unit lots (positive to buy).
+# - market_order_m: signed order size in millions of US dollars, positive to buy.
+#   -1 sells the whole position.
 indian_market_order = {
 	indian_market_open_account = yes
 	set_temp_variable = { market_order_listing = indian_market_listing }
 	if = {
 		limit = {
-			check_variable = { market_order_lots > 0 }
+			check_variable = { market_order_m > 0 }
 			has_active_mission = debt_default_main_mission
 		}
 		set_variable = { indian_market_result = 5 }
@@ -263,23 +393,21 @@ indian_market_order = {
 	else_if = {
 		limit = { check_variable = { global.indian_market_weekday > 4 } }
 		if = {
-			limit = { check_variable = { indian_market_queue_lots^num < 1000 } }
-			add_to_array = { indian_market_queue_lots = market_order_lots }
+			limit = { check_variable = { indian_market_queue_orders^num < 1000 } }
+			add_to_array = { indian_market_queue_orders = market_order_m }
 			add_to_array = { indian_market_queue_listings = market_order_listing }
 			set_variable = { indian_market_result = 2 }
 		}
 		else = { set_variable = { indian_market_result = 6 } }
 	}
-	else = {
-		set_temp_variable = { market_fill_lots = market_order_lots }
-		indian_market_fill_order = yes
-	}
+	else = { indian_market_fill_order = yes }
+	world_market_refresh_portfolio = yes
 }
 
 indian_market_settle_queue = {
 	for_each_loop = {
-		array = indian_market_queue_lots
-		value = market_order_lots
+		array = indian_market_queue_orders
+		value = market_order_m
 		index = market_order_index
 		set_temp_variable = { market_order_listing = indian_market_queue_listings^market_order_index }
 		set_temp_variable = { market_venue = global.world_market_venues^market_order_listing }
@@ -300,36 +428,25 @@ indian_market_settle_queue = {
 				}
 			}
 		}
-		set_temp_variable = { market_fill_lots = market_order_lots }
 		indian_market_fill_order = yes
 	}
-	clear_array = indian_market_queue_lots
+	clear_array = indian_market_queue_orders
 	clear_array = indian_market_queue_listings
 }
 
 # Effect: indian_market_fill_order
-# Purpose: Settles cash and ownership together at the current common asset quote.
+# Purpose: Settles cash and ownership together at the current asset quote.
 # Parameters:
 # - market_order_listing: listing index in the shared asset and venue lookup arrays.
-# - market_fill_lots: signed number of 200,000-unit lots.
+# - market_order_m (set by indian_market_order or indian_market_settle_queue): signed order size in millions of US dollars, -1 to sell everything.
 indian_market_fill_order = {
 	set_temp_variable = { market_asset = global.world_market_assets^market_order_listing }
 	set_temp_variable = { market_venue = global.world_market_venues^market_order_listing }
-	# One cent per share in one lot is exactly $2,000.
-	set_temp_variable = {
-		market_cost_units = {
-			value = global.indian_market_quotes^market_asset
-			multiply = 100
-			round = yes
-			multiply = market_fill_lots
-			add = indian_market_unposted_units
-		}
-	}
-	# For whole units, round((units + 2) / 5) gives the minimum funded treasury ticks.
-	set_temp_variable = { market_cash_required = { value = market_cost_units add = 2 divide = 5 round = yes divide = 100000 } }
+	set_temp_variable = { market_price = global.indian_market_quotes^market_asset }
+	set_temp_variable = { market_held_k = indian_market_positions^market_asset }
 	if = {
 		limit = {
-			check_variable = { market_fill_lots > 0 }
+			check_variable = { market_order_m > 0 }
 			has_active_mission = debt_default_main_mission
 		}
 		set_variable = { indian_market_result = 5 }
@@ -339,106 +456,270 @@ indian_market_fill_order = {
 		set_variable = { indian_market_result = 9 }
 	}
 	else_if = {
-		limit = {
-			check_variable = { market_fill_lots > 0 }
-			check_variable = { treasury < market_cash_required }
-		}
-		set_variable = { indian_market_shortfall_million = { value = market_cash_required subtract = treasury multiply = 1000 } }
-		set_variable = { indian_market_result = 3 }
-	}
-	else_if = {
-		limit = { check_expr = { value = indian_market_positions^market_asset add = market_fill_lots less_than = 0 } }
-		set_variable = { indian_market_result = 4 }
-	}
-	else_if = {
 		limit = { has_country_flag = MD_skip_treasury_cost }
 		set_variable = { indian_market_result = 7 }
 	}
+	else_if = {
+		limit = { check_variable = { market_order_m > 0 } }
+		world_market_buy = yes
+	}
+	else = { world_market_sell = yes }
+}
+
+# Effect: world_market_buy
+# Purpose: Spends exactly the order amount and credits the shares it buys above the quote.
+# Parameters:
+# - market_asset (set by indian_market_fill_order): asset index.
+# - market_price (set by indian_market_fill_order): quote in US dollars.
+# - market_held_k (set by indian_market_fill_order): current holding in thousands of shares.
+# - market_order_m (set by indian_market_fill_order): order size in millions of US dollars.
+world_market_buy = {
+	set_temp_variable = { market_cash_bn = { value = market_order_m divide = 1000 } }
+	set_temp_variable = { market_shares_k = { value = market_order_m multiply = 1000 divide = market_price divide = @world_market_buy_factor } }
+	if = {
+		limit = { check_variable = { treasury < market_cash_bn } }
+		set_variable = { indian_market_shortfall_million = { value = market_cash_bn subtract = treasury multiply = 1000 } }
+		set_variable = { indian_market_result = 3 }
+	}
+	else_if = {
+		limit = { check_expr = { value = market_held_k add = market_shares_k greater_than = @world_market_max_shares_k } }
+		set_variable = { indian_market_result = 11 }
+	}
 	else = {
-		set_temp_variable = { market_cash_before = treasury }
-		set_temp_variable = { treasury_change = { value = market_cost_units divide = 5 round = yes divide = 100000 multiply = -1 } }
+		set_temp_variable = { treasury_change = { value = market_cash_bn multiply = -1 } }
 		modify_treasury_effect = yes
-		set_temp_variable = { market_posted_units = { value = market_cash_before subtract = treasury multiply = 500000 round = yes } }
-		set_variable = { indian_market_unposted_units = { value = market_cost_units subtract = market_posted_units } }
-		add_to_variable = { indian_market_positions^market_asset = market_fill_lots }
-		if = {
-			limit = { check_variable = { market_asset = 2 } }
-			set_variable = { global.indian_market_infosys_held = 1 }
-		}
-		if = {
-			limit = { check_variable = { market_asset > 5 } }
-			set_variable = { global.world_market_held^market_asset = 1 }
-		}
-		set_variable = { indian_market_fill_quote = global.indian_market_quotes^market_asset }
-		set_variable = { indian_market_fill_lots = market_fill_lots }
+		add_to_variable = { indian_market_positions^market_asset = market_shares_k }
+		add_to_variable = { world_market_cost_m^market_asset = market_order_m }
+		set_variable = { indian_market_fill_quote = { value = market_price multiply = @world_market_buy_factor } }
+		set_variable = { indian_market_fill_shares_k = market_shares_k }
+		set_variable = { indian_market_fill_value_m = market_order_m }
 		set_variable = { indian_market_result = 1 }
+	}
+}
+
+# Effect: world_market_sell
+# Purpose: Sells up to the order amount below the quote and scales down the cost basis.
+# Parameters:
+# - market_asset (set by indian_market_fill_order): asset index.
+# - market_price (set by indian_market_fill_order): quote in US dollars.
+# - market_held_k (set by indian_market_fill_order): current holding in thousands of shares.
+# - market_order_m (set by indian_market_fill_order): negative order size in millions of US dollars, -1 for the whole position.
+world_market_sell = {
+	if = {
+		limit = { NOT = { check_variable = { market_held_k > 0 } } }
+		set_variable = { indian_market_result = 4 }
+	}
+	else = {
+		set_temp_variable = { market_shares_k = market_held_k }
+		if = {
+			limit = { check_variable = { market_order_m < -1 } }
+			set_temp_variable = { market_shares_k = { value = market_order_m multiply = -1000 divide = market_price min = market_held_k } }
+		}
+		set_variable = { world_market_cost_m^market_asset = { value = market_held_k subtract = market_shares_k divide = market_held_k multiply = world_market_cost_m^market_asset } }
+		subtract_from_variable = { indian_market_positions^market_asset = market_shares_k }
+		set_temp_variable = { market_price = { value = market_price multiply = @world_market_sell_factor } }
+		world_market_value_shares = yes
+		set_temp_variable = { market_cash_m = market_value_m }
+		world_market_post_cash = yes
+		set_variable = { indian_market_fill_quote = market_price }
+		set_variable = { indian_market_fill_shares_k = { value = market_shares_k multiply = -1 } }
+		set_variable = { indian_market_fill_value_m = market_value_m }
+		set_variable = { indian_market_result = 1 }
+	}
+}
+
+# Effect: world_market_value_shares
+# Purpose: Values a holding in millions of US dollars. Picks the multiplication order that
+# stays inside the variable range and keeps three significant decimals.
+# Parameters:
+# - market_shares_k: holding in thousands of shares.
+# - market_price: price per share in US dollars.
+# Output: market_value_m
+world_market_value_shares = {
+	if = {
+		limit = { check_variable = { market_price > 1000 } }
+		set_temp_variable = { market_value_m = { value = market_price divide = 1000 multiply = market_shares_k } }
+	}
+	else_if = {
+		limit = { check_variable = { market_shares_k > 1000 } }
+		set_temp_variable = { market_value_m = { value = market_shares_k divide = 1000 multiply = market_price } }
+	}
+	else = { set_temp_variable = { market_value_m = { value = market_shares_k multiply = market_price divide = 1000 } } }
+}
+
+# Effect: world_market_post_cash
+# Purpose: Credits sale or dividend cash. The treasury holds whole millions, so the
+# remainder carries to the next credit.
+# Parameters:
+# - market_cash_m: amount in millions of US dollars, zero or more.
+world_market_post_cash = {
+	add_to_variable = { world_market_cash_carry_m = market_cash_m }
+	set_temp_variable = { market_posted_m = { value = world_market_cash_carry_m subtract = { value = world_market_cash_carry_m mod = 1 } } }
+	if = {
+		limit = { check_variable = { market_posted_m > 0 } }
+		set_temp_variable = { treasury_change = { value = market_posted_m divide = 1000 } }
+		modify_treasury_effect = yes
+		subtract_from_variable = { world_market_cash_carry_m = market_posted_m }
+	}
+}
+
+world_market_refresh_portfolio = {
+	set_variable = { world_market_portfolio_m = 0 }
+	set_variable = { world_market_portfolio_pnl_m = 0 }
+	for_each_loop = {
+		array = indian_market_positions
+		index = market_asset
+		value = market_shares_k
+		set_temp_variable = { market_value_m = 0 }
+		if = {
+			limit = { check_variable = { market_shares_k > 0 } }
+			set_temp_variable = { market_price = global.indian_market_quotes^market_asset }
+			world_market_value_shares = yes
+		}
+		set_variable = { world_market_value_m^market_asset = market_value_m }
+		set_variable = { world_market_pnl_m^market_asset = { value = market_value_m subtract = world_market_cost_m^market_asset } }
+		add_to_variable = { world_market_portfolio_m = market_value_m }
+		add_to_variable = { world_market_portfolio_pnl_m = world_market_pnl_m^market_asset }
+	}
+}
+
+world_market_pay_dividends = {
+	set_temp_variable = { market_cash_m = { value = world_market_portfolio_m multiply = @world_market_dividend_rate } }
+	add_to_variable = { world_market_dividends_m = market_cash_m }
+	world_market_post_cash = yes
+}
+
+world_market_fire_sale = {
+	set_temp_variable = { market_cash_m = 0 }
+	for_each_loop = {
+		array = indian_market_positions
+		index = market_asset
+		value = market_shares_k
+		if = {
+			limit = { check_variable = { market_shares_k > 0 } }
+			set_temp_variable = { market_price = { value = global.indian_market_quotes^market_asset multiply = @world_market_fire_sale_factor } }
+			world_market_value_shares = yes
+			add_to_temp_variable = { market_cash_m = market_value_m }
+			set_variable = { indian_market_positions^market_asset = 0 }
+			set_variable = { world_market_cost_m^market_asset = 0 }
+		}
+	}
+	world_market_post_cash = yes
+	clear_array = indian_market_queue_orders
+	clear_array = indian_market_queue_listings
+	set_variable = { world_market_fire_sale_m = market_cash_m }
+	set_variable = { indian_market_result = 10 }
+}
+
+# Effect: world_market_color
+# Purpose: Picks the heatmap palette frame for a weekly return.
+# Parameters:
+# - market_gain: weekly return in percent.
+# Output: market_color, 1 for no change, 2 to 5 for losses, 6 to 9 for gains.
+world_market_color = {
+	set_temp_variable = { market_color = 1 }
+	if = {
+		limit = { check_variable = { market_gain < -8 } }
+		set_temp_variable = { market_color = 2 }
+	}
+	else_if = {
+		limit = { check_variable = { market_gain < -4 } }
+		set_temp_variable = { market_color = 3 }
+	}
+	else_if = {
+		limit = { check_variable = { market_gain < -1.5 } }
+		set_temp_variable = { market_color = 4 }
+	}
+	else_if = {
+		limit = { check_variable = { market_gain < 0 } }
+		set_temp_variable = { market_color = 5 }
+	}
+	else_if = {
+		limit = { check_variable = { market_gain > 8 } }
+		set_temp_variable = { market_color = 9 }
+	}
+	else_if = {
+		limit = { check_variable = { market_gain > 4 } }
+		set_temp_variable = { market_color = 8 }
+	}
+	else_if = {
+		limit = { check_variable = { market_gain > 1.5 } }
+		set_temp_variable = { market_color = 7 }
+	}
+	else_if = {
+		limit = { check_variable = { market_gain > 0 } }
+		set_temp_variable = { market_color = 6 }
 	}
 }
 
 indian_market_archive_week = {
 	add_to_variable = { global.indian_market_weeks = 1 }
+	set_variable = { global.world_market_oldest_week = { value = global.indian_market_weeks subtract = 7 max = 1 } }
+	set_variable = { global.world_market_asof = global.indian_market_friday }
 	if = {
-		limit = { check_variable = { global.indian_market_weeks < 9 } }
-		add_to_variable = { global.world_market_frame = 1 }
-		set_variable = { global.world_market_asof = global.indian_market_friday }
-	}
-	set_temp_variable = { market_count = 5 }
-	if = {
-		limit = { check_variable = { global.indian_market_infosys_held = 1 } }
-		set_temp_variable = { market_count = 6 }
-	}
-	# Each completed week owns a short array: Friday date, then close/return pairs.
-	meta_effect = {
-		text = {
-			add_to_array = { global.indian_market_week_[W] = global.indian_market_friday }
-			for_loop_effect = {
-				start = 0
-				end = market_count
-				value = market_slot
-				set_temp_variable = { market_asset = global.world_market_archive_assets^market_slot }
-				if = {
-					limit = { check_variable = { market_asset < 3 } }
-					set_temp_variable = {
-						market_return = {
-							value = global.indian_market_inr^market_asset
-							subtract = global.indian_market_prior^market_asset
-							multiply = 100
-							divide = global.indian_market_prior^market_asset
-							multiply = 1000
-							round = yes
-							divide = 1000
-						}
-					}
-					set_variable = { global.world_market_change^market_asset = market_return }
-				}
-				else = { set_temp_variable = { market_return = global.world_market_change^market_asset } }
-				add_to_array = { global.indian_market_week_[W] = global.indian_market_quotes^market_asset }
-				add_to_array = { global.indian_market_week_[W] = market_return }
-			}
-			for_each_loop = {
-				array = global.world_market_held
-				index = market_asset
-				value = market_was_held
-				if = {
-					limit = { check_variable = { market_was_held > 0 } }
-					add_to_array = { global.world_share_week_[W] = market_asset }
-					add_to_array = { global.world_share_week_[W] = global.indian_market_quotes^market_asset }
-					add_to_array = { global.world_share_week_[W] = global.world_market_change^market_asset }
+		limit = { date < 2000.3.5 }
+		for_loop_effect = {
+			start = 0
+			end = 3
+			value = market_asset
+			set_variable = {
+				global.world_market_change^market_asset = {
+					value = global.indian_market_inr^market_asset
+					subtract = global.indian_market_prior^market_asset
+					multiply = 100
+					divide = global.indian_market_prior^market_asset
 				}
 			}
 		}
-		W = "[?global.indian_market_weeks|0]"
 	}
-	if = {
-		limit = { check_variable = { global.indian_market_weeks < 9 } }
-		for_each_loop = {
-			array = global.world_market_change
-			index = market_asset
-			value = market_gain
-			if = {
-				limit = { check_variable = { market_asset < 6 } }
-				set_variable = { global.world_market_tape_change^market_asset = market_gain }
+	# Eight archive slots hold the latest weeks: the Friday date, then a close and return per asset.
+	set_temp_variable = { market_slot = { value = global.indian_market_weeks subtract = 1 mod = 8 add = 1 } }
+	meta_effect = {
+		text = {
+			clear_array = global.indian_market_week_[S]
+			add_to_array = { global.indian_market_week_[S] = global.indian_market_friday }
+			for_each_loop = {
+				array = global.indian_market_quotes
+				index = market_asset
+				value = market_quote
+				add_to_array = { global.indian_market_week_[S] = market_quote }
+				add_to_array = { global.indian_market_week_[S] = global.world_market_change^market_asset }
 			}
+		}
+		S = "[?market_slot|0]"
+	}
+	for_loop_effect = {
+		start = 0
+		end = 6
+		value = market_asset
+		if = {
+			limit = { NOT = { check_variable = { market_asset = 2 } } }
+			set_temp_variable = { market_base = { value = market_asset multiply = 8 } }
+			for_loop_effect = {
+				start = 0
+				end = 7
+				value = market_cell
+				set_temp_variable = { market_to = { value = market_base add = market_cell } }
+				set_temp_variable = { market_from = { value = market_to add = 1 } }
+				set_variable = { global.world_market_strip^market_to = global.world_market_strip^market_from }
+			}
+			set_temp_variable = { market_gain = global.world_market_change^market_asset }
+			world_market_color = yes
+			set_temp_variable = { market_to = { value = market_base add = 7 } }
+			set_variable = { global.world_market_strip^market_to = market_color }
+			set_variable = { global.world_market_tape_change^market_asset = market_gain }
+		}
+	}
+	set_temp_variable = { market_dividend_week = { value = global.indian_market_weeks mod = 13 } }
+	every_country = {
+		limit = { check_variable = { indian_market_positions^num > 0 } }
+		world_market_refresh_portfolio = yes
+		if = {
+			limit = {
+				check_variable = { market_dividend_week = 0 }
+				check_variable = { world_market_portfolio_m > 0 }
+			}
+			world_market_pay_dividends = yes
 		}
 	}
 	every_country = {
@@ -453,37 +734,36 @@ indian_market_archive_week = {
 }
 
 # Effect: indian_market_read_week
-# Purpose: Reads the saved date and close/return pairs for display or export.
+# Purpose: Reads a retained week: the Friday date, then a close and return for each asset.
 # Parameters:
 # - market_read_week: completed week number, starting at 1.
 # Output: market_record array
 indian_market_read_week = {
 	clear_temp_array = market_record
-	clear_temp_array = market_company_record
-	meta_effect = {
-		text = {
-			for_each_loop = {
-				array = global.indian_market_week_[W]
-				value = market_field
-				add_to_temp_array = { market_record = market_field }
-			}
-			if = {
-				limit = { check_variable = { global.world_share_week_[W]^num > 0 } }
+	if = {
+		limit = { check_variable = { market_read_week > 0 } }
+		set_temp_variable = { market_slot = { value = market_read_week subtract = 1 mod = 8 add = 1 } }
+		meta_effect = {
+			text = {
 				for_each_loop = {
-					array = global.world_share_week_[W]
+					array = global.indian_market_week_[S]
 					value = market_field
-					add_to_temp_array = { market_company_record = market_field }
+					add_to_temp_array = { market_record = market_field }
 				}
 			}
+			S = "[?market_slot|0]"
 		}
-		W = "[?market_read_week|0]"
 	}
 }
 
 indian_market_show_week = {
 	if = {
-		limit = { has_country_flag = world_heat_open }
-		clamp_variable = { var = indian_market_view_week min = 0 max = 8 }
+		limit = { check_variable = { indian_market_view_week < global.world_market_oldest_week } }
+		set_variable = { indian_market_view_week = global.world_market_oldest_week }
+	}
+	if = {
+		limit = { check_variable = { indian_market_view_week > global.indian_market_weeks } }
+		set_variable = { indian_market_view_week = global.indian_market_weeks }
 	}
 	set_temp_variable = { market_read_week = indian_market_view_week }
 	indian_market_read_week = yes
@@ -493,13 +773,7 @@ indian_market_show_week = {
 		value = market_field
 		add_to_array = { indian_market_view = market_field }
 	}
-	clear_array = world_heat_history
-	for_each_loop = {
-		array = market_company_record
-		value = market_field
-		add_to_array = { world_heat_history = market_field }
-	}
-	set_variable = { world_heat_week = { value = indian_market_view_week min = 8 } }
+	set_variable = { world_heat_week = indian_market_view_week }
 	world_heat_refresh = yes
 	world_heat_read_position = yes
 }
@@ -512,17 +786,18 @@ indian_market_export = {
 		var_list = { indian_market_view_week }
 	}
 	for_loop_effect = {
-		start = 1
+		start = global.world_market_oldest_week
 		end = global.indian_market_weeks
 		compare = less_than_or_equals
 		value = market_read_week
 		indian_market_read_week = yes
-		for_loop_effect = {
-			start = 1
-			end = market_record^num
-			add = 2
-			value = market_pair
-			set_temp_variable = { market_next = { value = market_pair add = 1 } }
+		for_each_loop = {
+			array = global.world_market_archive_assets
+			index = market_order
+			value = market_asset
+			set_temp_variable = { market_pair = { value = market_order multiply = 2 add = 1 } }
+			set_temp_variable = { market_price_slot = { value = market_asset multiply = 2 add = 1 } }
+			set_temp_variable = { market_gain_slot = { value = market_price_slot add = 1 } }
 			meta_effect = {
 				text = {
 					print_variables = {
@@ -535,17 +810,16 @@ indian_market_export = {
 				W = "[?market_read_week|0]"
 				DAY = "[?market_record^0.GetDateStringNoHourLong]"
 				PAIR = "[?market_pair|0]"
-				PRICE = "[?market_record^market_pair|.2]"
-				CHANGE = "[?market_record^market_next|.3]"
+				PRICE = "[?market_record^market_price_slot|.2]"
+				CHANGE = "[?market_record^market_gain_slot|.3]"
 			}
 		}
 		for_loop_effect = {
-			start = 0
-			end = market_company_record^num
-			add = 3
-			value = market_triple
-			set_temp_variable = { market_price_slot = { value = market_triple add = 1 } }
-			set_temp_variable = { market_gain_slot = { value = market_triple add = 2 } }
+			start = 6
+			end = global.indian_market_quotes^num
+			value = market_asset
+			set_temp_variable = { market_price_slot = { value = market_asset multiply = 2 add = 1 } }
+			set_temp_variable = { market_gain_slot = { value = market_price_slot add = 1 } }
 			meta_effect = {
 				text = {
 					print_variables = {
@@ -557,9 +831,9 @@ indian_market_export = {
 				}
 				W = "[?market_read_week|0]"
 				DAY = "[?market_record^0.GetDateStringNoHourLong]"
-				ASSET = "[?market_company_record^market_triple|0]"
-				PRICE = "[?market_company_record^market_price_slot|.2]"
-				CHANGE = "[?market_company_record^market_gain_slot|.3]"
+				ASSET = "[?market_asset|0]"
+				PRICE = "[?market_record^market_price_slot|.2]"
+				CHANGE = "[?market_record^market_gain_slot|.3]"
 			}
 		}
 	}
@@ -574,6 +848,7 @@ indian_market_export = {
 
 world_market_open_terminal = {
 	indian_market_open_account = yes
+	world_market_refresh_portfolio = yes
 	set_country_flag = world_heat_open
 	set_variable = { world_heat_filter = 0 }
 	if = {
@@ -584,16 +859,9 @@ world_market_open_terminal = {
 		}
 		set_variable = { indian_market_listing = 7 }
 	}
+	set_variable = { indian_market_view_week = global.indian_market_weeks }
+	indian_market_show_week = yes
 	world_heat_select = yes
-	if = {
-		limit = { check_variable = { global.indian_market_weeks = 0 } }
-		world_heat_refresh = yes
-	}
-	if = {
-		limit = { check_variable = { global.indian_market_weeks > 0 } }
-		set_variable = { indian_market_view_week = global.indian_market_weeks }
-		indian_market_show_week = yes
-	}
 	set_country_flag = world_market_terminal_open
 }
 
@@ -606,23 +874,29 @@ world_heat_select = {
 world_heat_read_position = {
 	clear_variable = world_heat_archived_quote
 	if = {
-		limit = {
-			check_variable = { world_heat_asset = 2 }
-			check_variable = { indian_market_view^num = 13 }
-		}
-		set_variable = { world_heat_archived_quote = indian_market_view^11 }
+		limit = { check_variable = { indian_market_view^num > 0 } }
+		set_temp_variable = { market_slot = { value = world_heat_asset multiply = 2 add = 1 } }
+		set_variable = { world_heat_archived_quote = indian_market_view^market_slot }
 	}
-	else = {
-		for_loop_effect = {
-			start = 0
-			end = world_heat_history^num
-			add = 3
-			value = market_triple
-			if = {
-				limit = { check_variable = { world_heat_history^market_triple = world_heat_asset } }
-				set_temp_variable = { market_price_slot = { value = market_triple add = 1 } }
-				set_variable = { world_heat_archived_quote = world_heat_history^market_price_slot }
-			}
+}
+
+world_heat_refresh = {
+	clear_array = world_heat_changes
+	clear_array = world_heat_colors
+	for_each_loop = {
+		array = global.indian_market_quotes
+		index = market_asset
+		value = market_quote
+		set_temp_variable = { market_gain = 0 }
+		if = {
+			limit = { check_variable = { indian_market_view^num > 0 } }
+			set_temp_variable = { market_slot = { value = market_asset multiply = 2 add = 2 } }
+			set_temp_variable = { market_gain = indian_market_view^market_slot }
 		}
+		world_market_color = yes
+		add_to_array = { world_heat_colors = market_color }
+		# Round the displayed return only after the colour is chosen.
+		set_temp_variable = { market_gain = { value = market_gain multiply = 100 round = yes divide = 100 } }
+		add_to_array = { world_heat_changes = market_gain }
 	}
 }

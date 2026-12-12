@@ -417,20 +417,24 @@ scripted_gui = {
 				world_heat_select = yes
 			}
 			heat_size_small_click = {
-				set_variable = { indian_market_lots = 1 }
+				set_variable = { world_market_order_m = 10 }
 			}
 			heat_size_medium_click = {
-				set_variable = { indian_market_lots = 2 }
+				set_variable = { world_market_order_m = 50 }
 			}
 			heat_size_large_click = {
-				set_variable = { indian_market_lots = 5 }
+				set_variable = { world_market_order_m = 250 }
 			}
 			heat_buy_click = {
-				set_temp_variable = { market_order_lots = { value = indian_market_lots max = 1 multiply = 1 } }
+				set_temp_variable = { market_order_m = { value = world_market_order_m max = 10 multiply = 1 } }
 				indian_market_order = yes
 			}
 			heat_sell_click = {
-				set_temp_variable = { market_order_lots = { value = indian_market_lots max = 1 multiply = -1 } }
+				set_temp_variable = { market_order_m = { value = world_market_order_m max = 10 multiply = -1 } }
+				indian_market_order = yes
+			}
+			heat_sell_all_click = {
+				set_temp_variable = { market_order_m = -1 }
 				indian_market_order = yes
 			}
 			heat_prev_click = {
@@ -438,7 +442,7 @@ scripted_gui = {
 				indian_market_show_week = yes
 			}
 			heat_latest_click = {
-				set_variable = { indian_market_view_week = { value = global.indian_market_weeks min = 8 } }
+				set_variable = { indian_market_view_week = global.indian_market_weeks }
 				indian_market_show_week = yes
 			}
 			heat_next_click = {
@@ -1181,14 +1185,16 @@ scripted_gui = {
 				check_variable = { world_heat_filter = 5 }
 			}
 			heat_prev_click_enabled = {
-				check_variable = { indian_market_view_week > 1 }
+				check_variable = { indian_market_view_week > global.world_market_oldest_week }
 			}
 			heat_latest_click_enabled = {
 				check_variable = { global.indian_market_weeks > 0 }
 			}
 			heat_next_click_enabled = {
 				check_variable = { indian_market_view_week < global.indian_market_weeks }
-				check_variable = { indian_market_view_week < 8 }
+			}
+			heat_sell_all_click_enabled = {
+				check_variable = { indian_market_positions^world_heat_asset > 0 }
 			}
 		}
 		properties = {
