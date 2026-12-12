@@ -1,0 +1,49 @@
+add_namespace = md_venture
+
+country_event = {
+	id = md_venture.1
+	hidden = yes
+	is_triggered_only = yes
+	trigger = {
+		check_variable = { venture_ownership > 0 }
+		NOT = { has_country_flag = venture_sales_reported }
+	}
+
+	immediate = {
+		random_list = {
+			45 = {
+				modifier = { factor = 0.5 has_war = yes }
+				set_temp_variable = { venture_sales = 16 }
+			}
+			35 = { set_temp_variable = { venture_sales = 7 } }
+			20 = {
+				modifier = { factor = 2 has_war = yes }
+				set_temp_variable = { venture_sales = 0 }
+			}
+		}
+		venture_record_sales = yes
+	}
+}
+
+country_event = {
+	id = md_venture.2
+	hidden = yes
+	is_triggered_only = yes
+	trigger = {
+		check_variable = { venture_ownership > 0 }
+		has_country_flag = venture_sales_reported
+	}
+
+	immediate = { venture_settle_stake = yes }
+}
+
+country_event = {
+	id = md_venture.3
+	title = md_venture.3.t
+	desc = md_venture.3.d
+	picture = GFX_computer
+	is_triggered_only = yes
+	trigger = { has_variable = venture_commitment }
+
+	option = { name = md_venture.3.a }
+}

@@ -1,0 +1,73 @@
+technology_venture_fund = {
+	venture_commit_twenty = {
+		icon = generic_fundraising
+		visible = { NOT = { has_variable = venture_commitment } }
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = venture_twenty_available
+				NOT = { check_variable = { treasury < 0.02 } }
+			}
+			venture_can_open = yes
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision venture_commit_twenty"
+			custom_effect_tooltip = venture_twenty_tt
+			hidden_effect = {
+				set_temp_variable = { venture_budget = 20 }
+				venture_open_fund = yes
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+
+	venture_commit_ten = {
+		icon = generic_fundraising
+		visible = { NOT = { has_variable = venture_commitment } }
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = venture_ten_available
+				NOT = { check_variable = { treasury < 0.01 } }
+			}
+			venture_can_open = yes
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision venture_commit_ten"
+			custom_effect_tooltip = venture_ten_tt
+			hidden_effect = {
+				set_temp_variable = { venture_budget = 10 }
+				venture_open_fund = yes
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+
+	venture_read_accounts = {
+		icon = economy
+		visible = { has_variable = venture_commitment }
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision venture_read_accounts"
+			country_event = md_venture.3
+		}
+		ai_will_do = { base = 0 }
+	}
+
+	venture_wind_down = {
+		icon = money_dec
+		visible = {
+			has_variable = venture_commitment
+			NOT = { has_country_flag = venture_winding_down }
+		}
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = venture_can_return_cash_tt
+				NOT = { has_country_flag = MD_skip_treasury_cost }
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision venture_wind_down"
+			custom_effect_tooltip = venture_wind_down_tt
+			hidden_effect = { venture_return_cash = yes }
+		}
+		ai_will_do = { base = 0 }
+	}
+}
