@@ -431,7 +431,7 @@ indian_market_settle_queue = {
 # Purpose: Settles cash and ownership together at the current asset quote.
 # Parameters:
 # - market_order_listing: listing index in the shared asset and venue lookup arrays.
-# - market_order_m: signed order size in millions of US dollars, -1 to sell everything.
+# - market_order_m (set by indian_market_order or indian_market_settle_queue): signed order size in millions of US dollars, -1 to sell everything.
 indian_market_fill_order = {
 	set_temp_variable = { market_asset = global.world_market_assets^market_order_listing }
 	set_temp_variable = { market_venue = global.world_market_venues^market_order_listing }
@@ -462,8 +462,10 @@ indian_market_fill_order = {
 # Effect: world_market_buy
 # Purpose: Spends exactly the order amount and credits the shares it buys above the quote.
 # Parameters:
-# - market_asset, market_price, market_held_k: from indian_market_fill_order.
-# - market_order_m: order size in millions of US dollars.
+# - market_asset (set by indian_market_fill_order): asset index.
+# - market_price (set by indian_market_fill_order): quote in US dollars.
+# - market_held_k (set by indian_market_fill_order): current holding in thousands of shares.
+# - market_order_m (set by indian_market_fill_order): order size in millions of US dollars.
 world_market_buy = {
 	set_temp_variable = { market_cash_bn = { value = market_order_m divide = 1000 } }
 	set_temp_variable = { market_shares_k = { value = market_order_m multiply = 1000 divide = market_price divide = @world_market_buy_factor } }
@@ -491,8 +493,10 @@ world_market_buy = {
 # Effect: world_market_sell
 # Purpose: Sells up to the order amount below the quote and scales down the cost basis.
 # Parameters:
-# - market_asset, market_price, market_held_k: from indian_market_fill_order.
-# - market_order_m: negative order size in millions of US dollars, -1 for the whole position.
+# - market_asset (set by indian_market_fill_order): asset index.
+# - market_price (set by indian_market_fill_order): quote in US dollars.
+# - market_held_k (set by indian_market_fill_order): current holding in thousands of shares.
+# - market_order_m (set by indian_market_fill_order): negative order size in millions of US dollars, -1 for the whole position.
 world_market_sell = {
 	if = {
 		limit = { NOT = { check_variable = { market_held_k > 0 } } }
