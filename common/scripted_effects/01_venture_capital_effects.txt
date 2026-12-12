@@ -1,0 +1,118 @@
+# venture_open_fund
+# Purpose: Fund the domestic software company. Fund amounts are in millions, the treasury in billions.
+# Parameters:
+# - venture_budget: elected commitment in millions
+venture_open_fund = {
+	set_temp_variable = { venture_charge = { value = venture_budget divide = 1000 } }
+	if = {
+		limit = {
+			venture_can_open = yes
+			NOT = {
+				check_variable = { venture_budget < 10 }
+				check_variable = { treasury < venture_charge }
+			}
+		}
+		set_temp_variable = { treasury_change = { value = venture_charge multiply = -1 } }
+		modify_treasury_effect = yes
+		set_variable = { venture_commitment = venture_budget }
+		set_variable = { venture_cost = 10 }
+		set_variable = { venture_cash = { value = venture_commitment subtract = venture_cost } }
+		# The append-only company slot stays with the stake across saves and exits.
+		set_variable = { venture_company = global.GLOBAL_venture_company_cash^num }
+		add_to_array = { global.GLOBAL_venture_company_cash = venture_cost }
+		set_temp_variable = { venture_post_money = 50 }
+		add_to_array = { global.GLOBAL_venture_company_value = venture_post_money }
+		set_variable = { venture_ownership = { value = venture_cost multiply = 100 divide = venture_post_money } }
+		set_variable = { venture_stake_value = venture_cost }
+		country_event = { id = md_venture.1 days = 30 }
+	}
+}
+
+# venture_record_sales
+# Purpose: Revalue the private stake after the launch budget is spent and contracts are paid.
+# Parameters:
+# - venture_sales: net cash from the first customer contracts in millions
+venture_record_sales = {
+	if = {
+		limit = {
+			check_variable = { venture_ownership > 0 }
+			NOT = { has_country_flag = venture_sales_reported }
+		}
+		set_country_flag = venture_sales_reported
+		set_temp_variable = { venture_slot = venture_company }
+		set_variable = { global.GLOBAL_venture_company_cash^venture_slot = venture_sales }
+		set_variable = { global.GLOBAL_venture_company_value^venture_slot = { value = venture_sales multiply = 5 } }
+		set_variable = {
+			venture_stake_value = {
+				value = global.GLOBAL_venture_company_value^venture_slot
+				multiply = venture_ownership
+				divide = 100
+			}
+		}
+		if = {
+			limit = { check_variable = { venture_stake_value > 0 } }
+			country_event = { id = md_venture.2 days = 30 }
+		}
+		else = { venture_settle_stake = yes }
+	}
+}
+
+venture_settle_stake = {
+	set_temp_variable = { venture_slot = venture_company }
+	if = {
+		limit = {
+			check_variable = { venture_ownership > 0 }
+			has_country_flag = venture_sales_reported
+			NOT = { check_variable = { global.GLOBAL_venture_company_cash^venture_slot < venture_stake_value } }
+		}
+		if = {
+			limit = { has_country_flag = MD_skip_treasury_cost }
+			country_event = { id = md_venture.2 days = 1 }
+		}
+		else = {
+			set_variable = { venture_proceeds = venture_stake_value }
+			subtract_from_variable = { global.GLOBAL_venture_company_cash^venture_slot = venture_proceeds }
+			set_variable = { venture_ownership = 0 }
+			set_variable = { venture_stake_value = 0 }
+			set_variable = { venture_result = { value = venture_proceeds subtract = venture_cost } }
+			set_temp_variable = { venture_distribution = venture_proceeds }
+			if = {
+				limit = { NOT = { has_country_flag = venture_winding_down } }
+				set_temp_variable = { venture_recovered = { value = venture_proceeds min = venture_cost } }
+				add_to_variable = { venture_cash = venture_recovered }
+				subtract_from_temp_variable = { venture_distribution = venture_recovered }
+			}
+			venture_credit_treasury = yes
+			country_event = md_venture.3
+		}
+	}
+}
+
+venture_return_cash = {
+	if = {
+		limit = {
+			has_variable = venture_commitment
+			NOT = {
+				has_country_flag = venture_winding_down
+				has_country_flag = MD_skip_treasury_cost
+			}
+		}
+		set_country_flag = venture_winding_down
+		set_temp_variable = { venture_distribution = venture_cash }
+		set_variable = { venture_cash = 0 }
+		venture_credit_treasury = yes
+	}
+}
+
+# venture_credit_treasury
+# Purpose: Post a distribution and retain the total paid back for the fund report.
+# Parameters:
+# - venture_distribution: cash to distribute in millions
+venture_credit_treasury = {
+	if = {
+		limit = { check_variable = { venture_distribution > 0 } }
+		set_temp_variable = { treasury_change = { value = venture_distribution divide = 1000 } }
+		modify_treasury_effect = yes
+		add_to_variable = { venture_paid = venture_distribution }
+	}
+}
