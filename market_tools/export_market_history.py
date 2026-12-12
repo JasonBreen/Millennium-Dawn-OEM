@@ -96,8 +96,10 @@ def archive_rows(source: Path) -> list[tuple[int, str, str, str, str]]:
                     last_share = pair
                 elif pair == 1:
                     last_share = 0
-                    if week != last_week + 1 or (
-                        last_week and last_pair < final_basket
+                    # The game keeps the last eight weeks, so the first may be any week.
+                    if week < 1 or (
+                        last_week
+                        and (week != last_week + 1 or last_pair < final_basket)
                     ):
                         raise ValueError(
                             f"Missing or duplicate market records before week {week}."

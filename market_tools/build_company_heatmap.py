@@ -186,6 +186,15 @@ def tile_texture(w, h):
     return "company_" + name
 
 
+def desk_textures():
+    register("tape_180x98", Image.new("RGB", (180, 98), COLORS[0]), clickable=True)
+    cell = Image.new("RGB", (18 * len(COLORS), 18))
+    d = ImageDraw.Draw(cell)
+    for i, c in enumerate(COLORS):
+        d.rectangle((i * 18, 0, i * 18 + 17, 17), fill=c)
+    register("cell_18x18", cell, len(COLORS))
+
+
 def panel(name, x, y, width, height, skin):
     return node(
         "containerWindowType",
@@ -390,6 +399,7 @@ def build():
     companies = catalogue()
     listing_ids = listings(companies)
     legend()
+    desk_textures()
     board = [
         block(
             "background",
@@ -414,7 +424,7 @@ def build():
     def line(name, x, y, w, val, font="hoi_16mbs", align="left", h=22):
         board.append(text(name, x, y, w, key(name, val), font, align, h))
 
-    line("heat_title", 55, 6, 535, "World Markets", "hoi_30", h=42)
+    line("heat_title", 55, 6, 300, "World Markets", "hoi_30", h=42)
     board.append(
         button("heat_desk", 873, 10, "button_123x34", key("heat_desk", "Exchange desk"))
     )
@@ -443,14 +453,20 @@ def build():
             )
         )
     line(
-        "heat_size_key",
+        "heat_portfolio",
         633,
         59,
         425,
-        "Area   §YHistorical market cap§!     Color   §YWeekly return§!",
+        "Portfolio §Y$$[?world_market_portfolio_m|.1] M§!   P/L [?world_market_portfolio_pnl_m|+.1]   Dividends $$[?world_market_dividends_m|.1] M",
         align="right",
     )
-    line("heat_universe", 21, 96, 390, "§Y[GetWorldHeatUniverse]§!   by sector")
+    line(
+        "heat_universe",
+        21,
+        96,
+        390,
+        "§Y[GetWorldHeatUniverse]§!   by sector, area from December 1999 caps",
+    )
     line("heat_asof", 372, 96, 405, "[GetWorldHeatAsOf]", align="right")
     for idx, view in enumerate(VIEWS):
         board.extend(view_panel(idx, view, companies, listing_ids))
@@ -458,14 +474,22 @@ def build():
     line("heat_ticker", 811, 132, 238, "[GetWorldHeatSymbol]", "hoi_24header", h=29)
     line("heat_name", 812, 161, 242, "[GetWorldHeatName]", h=34)
     line("heat_venue", 812, 204, 242, "[GetWorldHeatVenue]   /   [GetWorldHeatSector]")
-    line("heat_cap", 812, 232, 241, "Historical cap   §Y[GetWorldHeatCap]§!")
-    line("heat_cap_date", 812, 254, 241, "As of [GetWorldHeatCapDate]")
+    line(
+        "heat_cap", 812, 232, 241, "Cap   §Y[GetWorldHeatCap]§!   [GetWorldHeatCapDate]"
+    )
+    line(
+        "heat_holding",
+        812,
+        254,
+        241,
+        "Holding   §Y$$[?world_market_value_m^world_heat_asset|.1] M§!   [?indian_market_positions^world_heat_asset|.3]k sh",
+    )
     line(
         "heat_two_values",
         812,
         279,
         243,
-        "Week   [GetWorldHeatGain]     Lots held   [?indian_market_positions^world_heat_asset|.0]",
+        "Week   [GetWorldHeatGain]     P/L   [?world_market_pnl_m^world_heat_asset|+.1] M",
     )
     line(
         "heat_quote",
@@ -477,8 +501,8 @@ def build():
         h=30,
     )
     line("heat_session", 812, 345, 241, "[GetWorldMarketOrderSession]")
-    line("heat_quantity", 812, 370, 241, "Order size   §Y[GetIndianMarketSize]§! units")
-    for i, (tag, lots) in enumerate([("small", 1), ("medium", 2), ("large", 5)]):
+    line("heat_quantity", 812, 370, 241, "Order size   §Y[GetIndianMarketSize]§!")
+    for i, (tag, amount) in enumerate([("small", 10), ("medium", 50), ("large", 250)]):
         name = "heat_size_" + tag
         board.append(
             button(
@@ -490,8 +514,8 @@ def build():
                 scale=0.82,
             )
         )
-        action(name, f"set_variable = {{ indian_market_lots = {lots} }}")
-    for x, tag, val in [(812, "buy", "1"), (937, "sell", "-1")]:
+        action(name, f"set_variable = {{ world_market_order_m = {amount} }}")
+    for x, tag, val in [(812, "buy", "1"), (893, "sell", "-1")]:
         name = "heat_" + tag
         board.append(
             button(
@@ -500,16 +524,37 @@ def build():
                 425,
                 "button_121x38_" + ("green" if tag == "buy" else "red"),
                 "world_market_" + tag,
+                scale=0.66,
             )
         )
         action(
             name,
-            "set_temp_variable = { market_order_lots = { value = indian_market_lots max = 1 multiply = "
+            "set_temp_variable = { market_order_m = { value = world_market_order_m max = 10 multiply = "
             + val
             + " } }\nindian_market_order = yes",
         )
+    board.append(
+        button(
+            "heat_sell_all",
+            974,
+            425,
+            "button_94x31",
+            "world_market_sell_all",
+            scale=0.82,
+        )
+    )
+    action(
+        "heat_sell_all",
+        "set_temp_variable = { market_order_m = -1 }\nindian_market_order = yes",
+    )
     line("heat_result", 812, 466, 239, "[GetIndianMarketResult]", h=37)
-    line("heat_pending", 812, 505, 240, "Queued   [?indian_market_queue_lots^num|.0]")
+    line(
+        "heat_pending",
+        812,
+        505,
+        240,
+        "Queued   [?indian_market_queue_orders^num|.0]     Spread 0.5%",
+    )
     for i, label in enumerate(
         [
             "< -8%",
@@ -538,14 +583,15 @@ def build():
             {
                 "prev": "subtract_from_variable = { indian_market_view_week = 1 }",
                 "next": "add_to_variable = { indian_market_view_week = 1 }",
-                "latest": "set_variable = { indian_market_view_week = { value = global.indian_market_weeks min = 8 } }",
+                "latest": "set_variable = { indian_market_view_week = global.indian_market_weeks }",
             }[name]
             + "\nindian_market_show_week = yes",
         )
     TRIGGERS.update(
-        heat_prev_click_enabled="check_variable = { indian_market_view_week > 1 }",
+        heat_prev_click_enabled="check_variable = { indian_market_view_week > global.world_market_oldest_week }",
         heat_latest_click_enabled="check_variable = { global.indian_market_weeks > 0 }",
-        heat_next_click_enabled="check_variable = { indian_market_view_week < global.indian_market_weeks }\ncheck_variable = { indian_market_view_week < 8 }",
+        heat_next_click_enabled="check_variable = { indian_market_view_week < global.indian_market_weeks }",
+        heat_sell_all_click_enabled="check_variable = { indian_market_positions^world_heat_asset > 0 }",
     )
     key("world_heat_tab", "Company heatmap")
     key("world_heat_name", "[GetWorldHeatName]")
@@ -666,7 +712,7 @@ def build():
                         "localization_key = "
                         + key(
                             "heat_held_close",
-                            "Portfolio archive    [GetWorldHeatSymbol]    $$[?world_heat_archived_quote|.2] at the weekly close",
+                            "Weekly close    [GetWorldHeatSymbol]    $$[?world_heat_archived_quote|.2]",
                         ),
                     ],
                 ),
@@ -676,7 +722,7 @@ def build():
                         "localization_key = "
                         + key(
                             "heat_no_position",
-                            "Portfolio archive    No holding recorded for the selected company this week.",
+                            "Weekly close    No completed week yet.",
                         )
                     ],
                 ),

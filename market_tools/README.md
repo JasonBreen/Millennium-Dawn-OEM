@@ -1,6 +1,6 @@
 # World Markets terminal
 
-From January 3 in a fresh 2000 campaign, open **Trade → Economy → World Markets**. The **Markets** map button and **Decisions → World markets** also open the heatmap. Select a company, choose an order size, then press **Buy** or **Sell**. One lot is 200,000 units. The treasury settles in US dollars.
+From January 3 in a fresh 2000 campaign, open **Trade → Economy → World Markets**. The **Markets** map button and **Decisions → World markets** also open the heatmap. Select a company, choose an order size of $10M, $50M, or $250M, then press **Buy**, **Sell**, or **Sell all**. The treasury settles in US dollars.
 
 The global view shows 38 companies once each. The exchange filters show seven Nasdaq companies, four London companies, six Tokyo companies, 17 Mumbai companies, and 21 NSE companies. A share listed on both Indian exchanges has one executable quote and one portfolio position. The **Exchange desk** button opens the five basket tickets and history export.
 
@@ -10,15 +10,15 @@ In-game exchange views: [Mumbai and Reliance](screenshots/mumbai-reliance.png) �
 
 ### Reading the heatmap
 
-Sector and company areas use the historical company capitalizations in the [company catalogue](companies.csv). Each ticket shows its capitalization in US dollars and its observation date. Most dates fall in December 1999. Diageo's observation is from October 15. Areas stay fixed during the January and February pilot. Small rectangles have hover details and are easier to select in the exchange view.
+Sector and company areas use the historical company capitalizations in the [company catalogue](companies.csv). Each ticket shows its capitalization in US dollars and its observation date. Most dates fall in December 1999. Diageo's observation is from October 15. Areas stay fixed at those capitalizations. Small rectangles have hover details and are easier to select in the exchange view.
 
-Color shows the signed percentage change between consecutive local-currency weekly closes. The opening week compares against the last 1999 close. A holiday uses the last local session of the week. Before the first weekend, tiles are neutral. Use **Earlier week**, **Latest week**, and **Later week** to browse completed weeks. The ticket always displays the current executable dollar quote. The footer shows the historical closing quote when the selected company was held during that week.
+Color shows the signed percentage change between consecutive local-currency weekly closes. The opening week compares against the last 1999 close. A holiday uses the last local session of the week. Before the first weekend, tiles are neutral. Use **Earlier week**, **Latest week**, and **Later week** to browse the last eight completed weeks. The ticket shows the current executable dollar quote, the selected holding's value in millions of dollars, and its profit or loss against cost. The footer shows the selected company's close for the week on display.
 
 The bundled [session data](company_sessions.csv) contain period opens and closes plus the exchange rate used for dollar settlement. NSE ordinary-share trading files supply the shared Indian prices. The London series use pence and the Federal Reserve's dollars-per-pound rate. Japanese prices use yen, and Indian prices use rupees per dollar. Missing US holiday FX observations use the preceding available rate. US prices are on the share basis traded in 2000. London HSBC and AstraZeneca series are rebased to their issuer-reported year-end price. Each catalogue entry links its capitalization and price sources. [NSE market review](https://nsearchives.nseindia.com/web/sites/default/files/inline-files/ismr1999ch4c.pdf) · [SEBI January bulletin](https://www.sebi.gov.in/sebi_data/attachdocs/1293437125945.pdf) · [Federal Reserve historical exchange rates](https://www.federalreserve.gov/releases/h10/hist/)
 
 To rebuild the bundled game files after updating the tables, run `python market_tools/build_company_quotes.py` and `python market_tools/build_company_heatmap.py` from the checkout. The second command requires Pillow with DDS/DXT1 writing support.
 
-The **Exchange desk** has five equal-size basket tiles, each with its signed weekly return and close history. Its directory displays the executable dollar quote.
+The **Exchange desk** has five equal-size basket tiles. Each shows its latest weekly return and eight cells for the last eight weekly returns, oldest on the left, in the heatmap colors. Its directory shows each listing's executable dollar quote, holding value, and profit or loss in millions of dollars. The header totals the portfolio, its profit or loss, and the dividends received.
 
 ![The exchange desk after exporting all eight weeks, with the five February 25 basket closes](world-markets.png)
 
@@ -26,9 +26,9 @@ Weekend orders settle at the Monday opening quote. A basket order expires if its
 
 Each trading week opens at Monday's historical quotes before queued orders settle. Friday afternoon brings the closing quotes, and Saturday archives the completed week. The four February archives end on February 4, 11, 18, and 25. The first spans January 31 through February 4 and uses the January 28 close to calculate its return. The January 31 afternoon quote remains available for trading that week.
 
-February 28 starts a new week. HOI4 advances directly from February 28 to March 1, so the desk publishes the historical February 29 close at the first March 1 daily tick. It keeps that quote until more observations are available. The February 29 close does not create a weekly archive.
+February 28 starts a new week. HOI4 advances directly from February 28 to March 1, so the desk publishes the historical February 29 close at the first March 1 daily tick. The week of February 28 archives on Saturday, March 4, with the February 29 close.
 
-After the first Saturday archive, select **Latest week** to see the Friday close and weekly percentage change. Select **Export history** to write all completed weeks for the current campaign. Open `logs/variable_dumps/` inside the HOI4 user folder and find the `md_indian_market` log. Convert it before exporting another campaign.
+After the first Saturday archive, select **Latest week** to see the Friday close and weekly percentage change. Select **Export history** to write the retained weeks, up to the last eight, for the current campaign. Open `logs/variable_dumps/` inside the HOI4 user folder and find the `md_indian_market` log. Convert it before exporting another campaign.
 
 From the mod folder, run the converter with Python 3.10 or newer. It uses the standard library.
 
@@ -36,9 +36,26 @@ From the mod folder, run the converter with Python 3.10 or newer. It uses the st
 python market_tools/export_market_history.py "path/to/md_indian_market.log" "market-history.csv"
 ```
 
-The CSV has five basket rows per week and one row per named company held in a government portfolio at any time during that week. The return column is in percentage points. A value of 10 means a 10% gain.
+The CSV has six rows per week for the five baskets and Infosys, then one row for each of the other 37 companies. The return column is in percentage points. A value of 10 means a 10% gain.
 
-Trades settle at the displayed cent price. In a 200,000-share lot, each cent per share is worth exactly $2,000. The treasury posts in $10,000 increments. Each fill posts the nearest treasury increment and carries the difference in whole $2,000 units into the next trade. A buy requires enough cash to cover its full value including the carry. An unfilled order shows how much more the treasury needs and preserves the carry.
+Orders are sized in dollars. A buy spends exactly $10M, $50M, or $250M and receives the whole shares that amount buys at 0.5% above the quote. A sell receives 0.5% below the quote, and a sell larger than the holding sells what is held. Holdings count in thousands of shares, and one holding is capped at one billion shares.
+
+The treasury is kept in billions with three decimals, so it moves in whole millions of dollars. Buys are always whole millions. Sales and dividends credit whole millions and carry the remainder into the next credit. A buy needs the full order amount in the treasury, and an unfilled order shows how much more it needs.
+
+## After February 2000
+
+The historical quotes end with the February 29 close. From Monday, March 6, every quote moves once a week at the Monday open, before queued orders settle. India (both Indian exchanges), the United States, the United Kingdom, and Japan each set their venue's weekly return in percent:
+
+- a drift of +0.05
+- quarterly GDP growth divided by 13, at most ±1.5
+- (stability − 0.5) × 0.2
+- −0.3 while at war, and −1.5 while surrender progress is above 10%
+- −1 while in sovereign default, plus a one-time −15 when the default begins
+- two uniform draws of ±2.4 each, or ±3.7 for India
+
+The NSE basket takes the Mumbai return plus two draws of ±0.5 each, so the two Indian baskets move closely but not identically. Infosys and the other companies add two draws of ±3 each. Each weekly return is capped at ±20%, and no quote falls below $1. Returns apply to the dollar quotes directly; exchange rates are no longer modeled. If a venue's home country no longer exists, the venue closes and its quotes stop moving.
+
+Holdings pay 0.5% of their market value every 13 weekly archives. A government in sovereign default cannot buy, and at the next Monday open it sells every holding at 10% below market and loses its queued orders.
 
 ## International baskets
 
@@ -80,6 +97,6 @@ January index levels come from SEBI tables 15 and 17. Dollar quotes use the obse
 
 February index levels come from BSE's daily SENSEX file and NSE Indices' Nifty 50 price history. The February 21 opening uses the February 18 exchange rate of ₹43.68 per dollar because the Fed published no rate on February 21. Infosys continues on the post-split share basis introduced in January. [BSE SENSEX daily CSV](https://api.bseindia.com/BseIndiaAPI/api/ProduceCSVForDate/w?strIndex=SENSEX&dtFromDate=28%2F01%2F2000&dtToDate=29%2F02%2F2000&period=D) · [Nifty historical index data](https://www.niftyindices.com/reports/historical-data) · [Federal Reserve daily rates](https://www.federalreserve.gov/releases/h10/Hist/dat00_in.htm)
 
-Infosys reported a two-for-one split and different start dates for trading the new shares on NSE and Mumbai. The NSE ordinary-share files used for the shared game quote still show ₹14,109.40 at the January 25 close and ₹7,570.00 at the January 27 open. The desk follows that observed price transition for both listings. At the January 27 open it doubles each portfolio's Infosys lots and halves the January 21 comparison price to ₹6,710.10. This gives a January 28 weekly return of +13.434%. The baskets keep their Monday quotes until Friday. [Infosys annual report, stock market data](https://www.infosys.com/investors/reports-filings/annual-report/annual/documents/infosys-ar-2k.pdf#page=175) · [NSE January 25 trading file](https://nsearchives.nseindia.com/content/historical/EQUITIES/2000/JAN/cm25JAN2000bhav.csv.zip) · [NSE January 27 trading file](https://nsearchives.nseindia.com/content/historical/EQUITIES/2000/JAN/cm27JAN2000bhav.csv.zip)
+Infosys reported a two-for-one split and different start dates for trading the new shares on NSE and Mumbai. The NSE ordinary-share files used for the shared game quote still show ₹14,109.40 at the January 25 close and ₹7,570.00 at the January 27 open. The desk follows that observed price transition for both listings. At the January 27 open it doubles each portfolio's Infosys shares and halves the January 21 comparison price to ₹6,710.10. This gives a January 28 weekly return of +13.434%. The baskets keep their Monday quotes until Friday. [Infosys annual report, stock market data](https://www.infosys.com/investors/reports-filings/annual-report/annual/documents/infosys-ar-2k.pdf#page=175) · [NSE January 25 trading file](https://nsearchives.nseindia.com/content/historical/EQUITIES/2000/JAN/cm25JAN2000bhav.csv.zip) · [NSE January 27 trading file](https://nsearchives.nseindia.com/content/historical/EQUITIES/2000/JAN/cm27JAN2000bhav.csv.zip)
 
-To replay the shared position, buy 1,000,000 Infosys shares through Mumbai after the Friday quote changes to $301.39. Queue a sale of 400,000 through NSE on Sunday, then save and reload. The Monday opening is also $301.39. The sale is worth $120,556,000 and leaves 600,000 shares. The Friday archive should show Mumbai at +8.164%, NSE at +8.974%, and one Infosys entry at −9.278%.
+To replay the shared position, buy $250M of Infosys through Mumbai after the Friday quote changes to $301.39. The fill is about 825.4k shares at $302.90. Queue a $50M sale through NSE on Sunday, then save and reload. The Monday opening is also $301.39, so the sale is about 165.9k shares for about $49.7M, of which $49M posts to the treasury. The Saturday archive should show Mumbai at +8.164%, NSE at +8.974%, and Infosys at −9.278%.
