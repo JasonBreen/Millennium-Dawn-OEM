@@ -1,7 +1,7 @@
 # venture_assess_project
 # Purpose: Price one domestic milestone in millions, days and percentage points for every bidder.
 # Parameters:
-# - venture_c: 0 for automation, 1 for software, 2 for machinery
+# - venture_c (set by venture_review_portfolio): 0 for automation, 1 for software, 2 for machinery
 venture_assess_project = {
 	set_temp_variable = { venture_network = 0 }
 	set_temp_variable = { venture_factories = 0 }
@@ -61,7 +61,7 @@ venture_assess_project = {
 # Purpose: Limit a manager's bid to free cash and score the capabilities the company needs now.
 # Output: venture_bid and venture_score
 # Parameters:
-# - venture_c: company slot from 0 to 2
+# - venture_c (set by venture_review_portfolio): company slot from 0 to 2
 # - venture_f: fund slot or zero when the sector has no active manager
 # - venture_s: sector number from 1 to 2
 venture_make_offer = {
@@ -77,11 +77,13 @@ venture_make_offer = {
 		}
 		set_temp_variable = { venture_bid = venture_cash^venture_f }
 		set_temp_variable = { venture_pos = { value = venture_f multiply = 3 add = venture_c } }
-		set_temp_variable = { venture_track = {
-			value = venture_rep^venture_f
-			add = { value = venture_standing^venture_s multiply = 0.25 }
-			clamp = { min = -8 max = 8 }
-		} }
+		set_temp_variable = {
+			venture_track = {
+				value = venture_rep^venture_f
+				add = { value = venture_standing^venture_s multiply = 0.25 }
+				clamp = { min = -8 max = 8 }
+			}
+		}
 		if = {
 			limit = { check_variable = { venture_stage^venture_c = 0 } }
 			subtract_from_temp_variable = { venture_bid = venture_reserve^venture_f }
@@ -169,7 +171,7 @@ venture_make_offer = {
 # venture_subscribe
 # Purpose: Issue new units at the common price and credit only the accepted amount to the company.
 # Parameters:
-# - venture_c: company slot from 0 to 2
+# - venture_c (set by venture_review_portfolio): company slot from 0 to 2
 # - venture_f: active fund slot
 # - venture_amount: accepted investment in millions
 venture_subscribe = {
@@ -198,7 +200,7 @@ venture_subscribe = {
 # venture_finance_round
 # Purpose: Clear a round once, preserving a qualified lead and room for a complementary offer.
 # Parameters:
-# - venture_c: company slot from 0 to 2
+# - venture_c (set by venture_review_portfolio): company slot from 0 to 2
 venture_finance_round = {
 	venture_assess_project = yes
 	set_temp_variable = { venture_s = 1 }
@@ -236,9 +238,11 @@ venture_finance_round = {
 	if = {
 		limit = {
 			NOT = {
-				has_active_mission = debt_default_main_mission
-				has_country_flag = MD_skip_treasury_cost
-				check_variable = { venture_offers < venture_target }
+				OR = {
+					has_active_mission = debt_default_main_mission
+					has_country_flag = MD_skip_treasury_cost
+					check_variable = { venture_offers < venture_target }
+				}
 			}
 			OR = {
 				NOT = { check_variable = { venture_tech_lead < venture_min } }

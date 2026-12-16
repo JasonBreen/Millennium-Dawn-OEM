@@ -48,8 +48,10 @@ venture_open_fund = {
 		limit = {
 			venture_can_open = yes
 			NOT = {
-				check_variable = { treasury < venture_charge }
-				check_variable = { venture_budget < 10 }
+				OR = {
+					check_variable = { treasury < venture_charge }
+					check_variable = { venture_budget < 10 }
+				}
 			}
 			OR = {
 				AND = {
@@ -194,7 +196,7 @@ venture_adjust_reputation = {
 # Purpose: Sell one manager's stake, recycling principal only for a live fund.
 # Parameters:
 # - venture_f: fund slot, starting at 1
-# - venture_c: company slot from 0 to 2
+# - venture_c (set by venture_review_portfolio): company slot from 0 to 2
 # - venture_pos: stake slot for this fund and company
 venture_settle_stake = {
 	set_temp_variable = { venture_cost = venture_basis^venture_pos }
@@ -299,7 +301,7 @@ venture_begin_project = {
 # venture_record_progress
 # Purpose: Assign half the achievement to the lead and divide the rest by accepted capital.
 # Parameters:
-# - venture_c: company slot from 0 to 2
+# - venture_c (set by venture_review_portfolio): company slot from 0 to 2
 venture_record_progress = {
 	for_loop_effect = {
 		start = 1
@@ -322,15 +324,17 @@ venture_record_progress = {
 # venture_exit_project
 # Purpose: Settle all investors at one price only after the company can cover the buyback.
 # Parameters:
-# - venture_c: company slot from 0 to 2
+# - venture_c (set by venture_review_portfolio): company slot from 0 to 2
 venture_exit_project = {
 	set_temp_variable = { venture_required = { value = venture_shares^venture_c subtract = 40 multiply = venture_price^venture_c } }
 	if = {
 		limit = {
 			check_variable = { venture_stage^venture_c = 3 }
 			NOT = {
-				has_country_flag = MD_skip_treasury_cost
-				check_variable = { venture_balance^venture_c < venture_required }
+				OR = {
+					has_country_flag = MD_skip_treasury_cost
+					check_variable = { venture_balance^venture_c < venture_required }
+				}
 			}
 		}
 		set_temp_variable = { venture_tech_cost = 0 }
@@ -430,7 +434,8 @@ venture_review_portfolio = {
 	for_loop_effect = {
 		start = 0
 		end = 3
-		value = venture_c
+		value = venture_review_index
+		set_temp_variable = { venture_c = venture_review_index }
 		if = {
 			limit = { NOT = { check_variable = { venture_due^venture_c > global.num_days } } }
 			if = {

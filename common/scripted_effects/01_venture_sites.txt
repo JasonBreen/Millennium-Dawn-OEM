@@ -2,7 +2,7 @@
 # Purpose: Choose a domestic operating site using working capacity and an optional regional priority.
 # Output: venture_location is the selected state or zero if none qualifies.
 # Parameters:
-# - venture_c: company slot from 0 to 2
+# - venture_c (set by venture_review_portfolio): company slot from 0 to 2 or the original business selected by venture_review_sites
 # - venture_exclude: existing state, or zero for the first site
 venture_select_location = {
 	set_temp_variable = { venture_location = 0 }
@@ -12,18 +12,20 @@ venture_select_location = {
 			is_controlled_by = PREV
 			NOT = { check_variable = { THIS.id = venture_exclude } }
 		}
-		set_temp_variable = { venture_rating = {
-			value = non_damaged_building_level@internet_station
-			if = {
-				limit = { value = venture_c equals = 1 }
-				add = non_damaged_building_level@offices
+		set_temp_variable = {
+			venture_rating = {
+				value = non_damaged_building_level@internet_station
+				if = {
+					limit = { value = venture_c equals = 1 }
+					add = non_damaged_building_level@offices
+				}
+				else = { add = non_damaged_building_level@industrial_complex }
+				if = {
+					limit = { value = THIS.id equals = PREV.venture_region }
+					add = 4
+				}
 			}
-			else = { add = non_damaged_building_level@industrial_complex }
-			if = {
-				limit = { value = THIS.id equals = PREV.venture_region }
-				add = 4
-			}
-		} }
+		}
 		if = {
 			limit = { check_variable = { venture_rating > venture_best } }
 			set_temp_variable = { venture_best = venture_rating }
@@ -35,7 +37,7 @@ venture_select_location = {
 # venture_start_site
 # Purpose: Record one operating site for the business, independent of the number of investors.
 # Parameters:
-# - venture_c: company slot from 0 to 2
+# - venture_c (set by venture_review_portfolio): company slot from 0 to 2 or the original business selected by venture_review_sites
 # - venture_location: state id
 # - venture_jobs: local employees
 # - venture_orders: annual local purchases in thousands of dollars
@@ -112,7 +114,7 @@ venture_start_site = {
 # venture_close_site
 # Purpose: Remove the operating contribution and retain a quarter for established sites.
 # Parameters:
-# - venture_i: operating site index
+# - venture_i (set by venture_review_sites): operating site index
 # - venture_state: site state id
 # - venture_age: days in operation
 venture_close_site = {
@@ -145,14 +147,16 @@ venture_review_sites = {
 				limit = { check_variable = { venture_fade^venture_i > 0 } }
 				set_temp_variable = { venture_elapsed = { value = global.num_days subtract = venture_fade^venture_i } }
 				set_temp_variable = { venture_old = venture_activity^venture_i }
-				set_variable = { venture_activity^venture_i = {
-					value = 365
-					subtract = venture_elapsed
-					max = 0
-					divide = { value = 395 subtract = venture_elapsed max = 1 }
-					multiply = venture_old
-					round = yes
-				} }
+				set_variable = {
+					venture_activity^venture_i = {
+						value = 365
+						subtract = venture_elapsed
+						max = 0
+						divide = { value = 395 subtract = venture_elapsed max = 1 }
+						multiply = venture_old
+						round = yes
+					}
+				}
 				subtract_from_temp_variable = { venture_old = venture_activity^venture_i }
 				var:venture_state = { subtract_from_variable = { venture_local_growth = venture_old } }
 			}
