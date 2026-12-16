@@ -1,118 +1,503 @@
+venture_prepare_books = {
+	# Fund zero is the empty seat. Each fund owns three stake slots, one per company.
+	resize_array = { array = venture_sector size = 1 value = 0 }
+	resize_array = { array = venture_capital size = 1 value = 0 }
+	resize_array = { array = venture_cash size = 1 value = 0 }
+	resize_array = { array = venture_reserve size = 1 value = 0 }
+	resize_array = { array = venture_strategy size = 1 value = 0 }
+	resize_array = { array = venture_priority size = 1 value = 0 }
+	resize_array = { array = venture_rep size = 1 value = 0 }
+	resize_array = { array = venture_profit size = 1 value = 0 }
+	resize_array = { array = venture_paid size = 1 value = 0 }
+	resize_array = { array = venture_invested size = 1 value = 0 }
+	resize_array = { array = venture_serial size = 1 value = 0 }
+	resize_array = { array = venture_round size = 3 value = 0 }
+	resize_array = { array = venture_basis size = 3 value = 0 }
+	resize_array = { array = venture_units size = 3 value = 0 }
+	resize_array = { array = venture_standing size = 3 value = 0 }
+	resize_array = { array = venture_stage size = 3 value = 0 }
+	resize_array = { array = venture_due size = 3 value = 0 }
+	resize_array = { array = venture_name size = 3 value = 0 }
+	resize_array = { array = venture_price size = 3 value = 0 }
+	resize_array = { array = venture_shares size = 3 value = 0 }
+	resize_array = { array = venture_balance size = 3 value = 0 }
+	resize_array = { array = venture_need size = 3 value = 0 }
+	resize_array = { array = venture_minimum size = 3 value = 0 }
+	resize_array = { array = venture_funded size = 3 value = 0 }
+	resize_array = { array = venture_risk size = 3 value = 0 }
+	resize_array = { array = venture_duration size = 3 value = 0 }
+	resize_array = { array = venture_site size = 3 value = 0 }
+	resize_array = { array = venture_news size = 3 value = 0 }
+	resize_array = { array = venture_lead size = 3 value = 0 }
+	resize_array = { array = venture_lead_paid size = 3 value = 0 }
+	resize_array = { array = venture_round_cost size = 3 value = 0 }
+	resize_array = { array = venture_tech_paid size = 3 value = 0 }
+	resize_array = { array = venture_industry_paid size = 3 value = 0 }
+	resize_array = { array = venture_cohort size = 3 value = 0 }
+}
+
 # venture_open_fund
-# Purpose: Fund the domestic software company. Fund amounts are in millions, the treasury in billions.
+# Purpose: Commit treasury cash to a new manager, leaving any outgoing portfolio intact.
 # Parameters:
-# - venture_budget: elected commitment in millions
+# - venture_kind: 1 for Technology or 2 for Industrials
+# - venture_budget: commitment in millions of dollars
+# - venture_plan: 0 for diversified or 1 for concentrated
 venture_open_fund = {
 	set_temp_variable = { venture_charge = { value = venture_budget divide = 1000 } }
 	if = {
 		limit = {
 			venture_can_open = yes
 			NOT = {
-				check_variable = { venture_budget < 10 }
 				check_variable = { treasury < venture_charge }
+				check_variable = { venture_budget < 10 }
+			}
+			OR = {
+				AND = {
+					check_variable = { venture_kind = 1 }
+					check_variable = { venture_tech = 0 }
+				}
+				AND = {
+					check_variable = { venture_kind = 2 }
+					check_variable = { venture_industry = 0 }
+				}
+			}
+		}
+		if = {
+			limit = { check_variable = { venture_sector^num = 0 } }
+			venture_prepare_books = yes
+		}
+		set_temp_variable = { venture_f = venture_sector^num }
+		for_each_loop = {
+			array = venture_sector
+			index = venture_slot
+			value = venture_old
+			if = {
+				limit = {
+					check_variable = { venture_slot > 0 }
+					check_variable = { venture_old = 0 }
+				}
+				set_temp_variable = { venture_f = venture_slot }
+				set_temp_variable = { break = 1 }
+			}
+		}
+		if = {
+			limit = { check_variable = { venture_f = venture_sector^num } }
+			add_to_array = { venture_sector = 0 }
+			add_to_array = { venture_capital = 0 }
+			add_to_array = { venture_cash = 0 }
+			add_to_array = { venture_reserve = 0 }
+			add_to_array = { venture_strategy = 0 }
+			add_to_array = { venture_priority = 0 }
+			add_to_array = { venture_rep = 0 }
+			add_to_array = { venture_profit = 0 }
+			add_to_array = { venture_paid = 0 }
+			add_to_array = { venture_invested = 0 }
+			add_to_array = { venture_serial = 0 }
+			for_loop_effect = {
+				start = 0
+				end = 3
+				value = venture_offset
+				add_to_array = { venture_round = 0 }
+				add_to_array = { venture_basis = 0 }
+				add_to_array = { venture_units = 0 }
 			}
 		}
 		set_temp_variable = { treasury_change = { value = venture_charge multiply = -1 } }
 		modify_treasury_effect = yes
-		set_variable = { venture_commitment = venture_budget }
-		set_variable = { venture_cost = 10 }
-		set_variable = { venture_cash = { value = venture_commitment subtract = venture_cost } }
-		# The append-only company slot stays with the stake across saves and exits.
-		set_variable = { venture_company = global.GLOBAL_venture_company_cash^num }
-		add_to_array = { global.GLOBAL_venture_company_cash = venture_cost }
-		set_temp_variable = { venture_post_money = 50 }
-		add_to_array = { global.GLOBAL_venture_company_value = venture_post_money }
-		set_variable = { venture_ownership = { value = venture_cost multiply = 100 divide = venture_post_money } }
-		set_variable = { venture_stake_value = venture_cost }
-		country_event = { id = md_venture.1 days = 30 }
-	}
-}
-
-# venture_record_sales
-# Purpose: Revalue the private stake after the launch budget is spent and contracts are paid.
-# Parameters:
-# - venture_sales: net cash from the first customer contracts in millions
-venture_record_sales = {
-	if = {
-		limit = {
-			check_variable = { venture_ownership > 0 }
-			NOT = { has_country_flag = venture_sales_reported }
-		}
-		set_country_flag = venture_sales_reported
-		set_temp_variable = { venture_slot = venture_company }
-		set_variable = { global.GLOBAL_venture_company_cash^venture_slot = venture_sales }
-		set_variable = { global.GLOBAL_venture_company_value^venture_slot = { value = venture_sales multiply = 5 } }
-		set_variable = {
-			venture_stake_value = {
-				value = global.GLOBAL_venture_company_value^venture_slot
-				multiply = venture_ownership
-				divide = 100
-			}
-		}
+		add_to_variable = { venture_fund_count = 1 }
+		set_variable = { venture_serial^venture_f = venture_fund_count }
+		set_variable = { venture_sector^venture_f = venture_kind }
+		set_variable = { venture_capital^venture_f = venture_budget }
+		set_variable = { venture_cash^venture_f = venture_budget }
+		set_variable = { venture_strategy^venture_f = venture_plan }
+		set_variable = { venture_reserve^venture_f = { value = venture_budget multiply = 0.4 multiply = venture_plan } }
+		set_variable = { venture_priority^venture_f = 0 }
+		set_variable = { venture_rep^venture_f = 0 }
+		set_variable = { venture_profit^venture_f = 0 }
+		set_variable = { venture_paid^venture_f = 0 }
 		if = {
-			limit = { check_variable = { venture_stake_value > 0 } }
-			country_event = { id = md_venture.2 days = 30 }
+			limit = { check_variable = { venture_kind = 1 } }
+			set_variable = { venture_tech = venture_f }
 		}
-		else = { venture_settle_stake = yes }
+		else = { set_variable = { venture_industry = venture_f } }
+		venture_schedule_review = yes
+		log = "[GetDateText]: [This.GetName] Venture opened #[?venture_fund_count] sector [?venture_kind] budget [?venture_budget] reserve [?venture_reserve^venture_f]"
 	}
 }
 
-venture_settle_stake = {
-	set_temp_variable = { venture_slot = venture_company }
+venture_schedule_review = {
 	if = {
-		limit = {
-			check_variable = { venture_ownership > 0 }
-			has_country_flag = venture_sales_reported
-			NOT = { check_variable = { global.GLOBAL_venture_company_cash^venture_slot < venture_stake_value } }
-		}
-		if = {
-			limit = { has_country_flag = MD_skip_treasury_cost }
-			country_event = { id = md_venture.2 days = 1 }
-		}
-		else = {
-			set_variable = { venture_proceeds = venture_stake_value }
-			subtract_from_variable = { global.GLOBAL_venture_company_cash^venture_slot = venture_proceeds }
-			set_variable = { venture_ownership = 0 }
-			set_variable = { venture_stake_value = 0 }
-			set_variable = { venture_result = { value = venture_proceeds subtract = venture_cost } }
-			set_temp_variable = { venture_distribution = venture_proceeds }
-			if = {
-				limit = { NOT = { has_country_flag = venture_winding_down } }
-				set_temp_variable = { venture_recovered = { value = venture_proceeds min = venture_cost } }
-				add_to_variable = { venture_cash = venture_recovered }
-				subtract_from_temp_variable = { venture_distribution = venture_recovered }
-			}
-			venture_credit_treasury = yes
-			country_event = md_venture.3
-		}
-	}
-}
-
-venture_return_cash = {
-	if = {
-		limit = {
-			has_variable = venture_commitment
-			NOT = {
-				has_country_flag = venture_winding_down
-				has_country_flag = MD_skip_treasury_cost
-			}
-		}
-		set_country_flag = venture_winding_down
-		set_temp_variable = { venture_distribution = venture_cash }
-		set_variable = { venture_cash = 0 }
-		venture_credit_treasury = yes
+		limit = { NOT = { has_variable = venture_next_review } }
+		set_variable = { venture_next_review = { value = global.num_days add = 7 } }
+		country_event = { id = md_venture.1 days = 7 }
 	}
 }
 
 # venture_credit_treasury
-# Purpose: Post a distribution and retain the total paid back for the fund report.
+# Purpose: Convert fund proceeds from millions to treasury billions at settlement.
 # Parameters:
-# - venture_distribution: cash to distribute in millions
+# - venture_f: fund slot, starting at 1
+# - venture_distribution: proceeds owed in millions
 venture_credit_treasury = {
 	if = {
 		limit = { check_variable = { venture_distribution > 0 } }
+		add_to_variable = { venture_paid^venture_f = venture_distribution }
 		set_temp_variable = { treasury_change = { value = venture_distribution divide = 1000 } }
 		modify_treasury_effect = yes
-		add_to_variable = { venture_paid = venture_distribution }
+		add_to_variable = { venture_treasury_total = venture_distribution }
+	}
+}
+
+# venture_return_cash
+# Purpose: Release this sector immediately while retaining the outgoing manager's investments.
+# Parameters:
+# - venture_f: active fund slot, starting at 1
+venture_return_cash = {
+	if = {
+		limit = {
+			check_variable = { venture_f > 0 }
+			NOT = { has_country_flag = MD_skip_treasury_cost }
+			OR = {
+				check_variable = { venture_f = venture_tech }
+				check_variable = { venture_f = venture_industry }
+			}
+		}
+		if = {
+			limit = { check_variable = { venture_f = venture_tech } }
+			set_variable = { venture_tech = 0 }
+		}
+		else = { set_variable = { venture_industry = 0 } }
+		set_temp_variable = { venture_distribution = venture_cash^venture_f }
+		set_variable = { venture_cash^venture_f = 0 }
+		set_variable = { venture_reserve^venture_f = 0 }
+		venture_credit_treasury = yes
+		if = {
+			limit = { check_variable = { venture_invested^venture_f = 0 } }
+			set_variable = { venture_sector^venture_f = 0 }
+		}
+		else = { add_to_variable = { venture_runoff = venture_invested^venture_f } }
+	}
+}
+
+# venture_adjust_reputation
+# Purpose: Post one investor's share of a milestone or exit result to both records.
+# Parameters:
+# - venture_f: fund slot, starting at 1
+# - venture_points: signed points for this investor
+venture_adjust_reputation = {
+	set_temp_variable = { venture_s = venture_sector^venture_f }
+	add_to_variable = { venture_rep^venture_f = venture_points }
+	add_to_variable = { venture_standing^venture_s = venture_points }
+}
+
+# venture_settle_stake
+# Purpose: Sell one manager's stake, recycling principal only for a live fund.
+# Parameters:
+# - venture_f: fund slot, starting at 1
+# - venture_c: company slot from 0 to 2
+# - venture_pos: stake slot for this fund and company
+venture_settle_stake = {
+	set_temp_variable = { venture_cost = venture_basis^venture_pos }
+	set_temp_variable = { venture_sale = { value = venture_units^venture_pos multiply = venture_price^venture_c } }
+	set_temp_variable = { venture_gain = { value = venture_sale subtract = venture_cost } }
+	set_temp_variable = { venture_points = { value = venture_gain multiply = 4 divide = venture_cost } }
+	add_to_variable = { venture_rep^venture_f = venture_points }
+	if = {
+		limit = { check_variable = { venture_sector^venture_f = 1 } }
+		add_to_temp_variable = { venture_tech_cost = venture_cost }
+		add_to_temp_variable = { venture_tech_gain = venture_gain }
+	}
+	else = {
+		add_to_temp_variable = { venture_industry_cost = venture_cost }
+		add_to_temp_variable = { venture_industry_gain = venture_gain }
+	}
+	add_to_variable = { venture_profit^venture_f = venture_gain }
+	subtract_from_variable = { venture_invested^venture_f = venture_cost }
+	subtract_from_variable = { venture_balance^venture_c = venture_sale }
+	subtract_from_variable = { venture_shares^venture_c = venture_units^venture_pos }
+	set_variable = { venture_basis^venture_pos = 0 }
+	set_variable = { venture_units^venture_pos = 0 }
+	set_temp_variable = { venture_distribution = venture_sale }
+	if = {
+		limit = {
+			OR = {
+				check_variable = { venture_f = venture_tech }
+				check_variable = { venture_f = venture_industry }
+			}
+		}
+		set_temp_variable = { venture_recovery = { value = venture_sale min = venture_cost } }
+		add_to_variable = { venture_cash^venture_f = venture_recovery }
+		if = {
+			limit = { check_variable = { venture_strategy^venture_f = 1 } }
+			set_variable = { venture_reserve^venture_f = { value = venture_cash^venture_f multiply = 4 round = yes divide = 10 } }
+		}
+		subtract_from_temp_variable = { venture_distribution = venture_recovery }
+	}
+	else = {
+		subtract_from_variable = { venture_runoff = venture_cost }
+		if = {
+			limit = { check_variable = { venture_invested^venture_f = 0 } }
+			set_variable = { venture_sector^venture_f = 0 }
+		}
+	}
+	venture_credit_treasury = yes
+	log = "[GetDateText]: [This.GetName] Venture sale #[?venture_serial^venture_f] firm [?venture_c] cost [?venture_cost] proceeds [?venture_sale] gain [?venture_gain]"
+}
+
+# venture_begin_project
+# Purpose: Choose a site and the next eligible private business for a domestic round.
+# Parameters:
+# - venture_c: company slot from 0 to 2
+venture_begin_project = {
+	set_temp_variable = { venture_exclude = 0 }
+	venture_select_location = yes
+	if = {
+		limit = { NOT = { check_variable = { venture_location = 0 } } }
+		set_variable = { venture_site^venture_c = venture_location }
+		set_variable = { venture_price^venture_c = 1 }
+		set_variable = { venture_shares^venture_c = 40 }
+		set_variable = { venture_balance^venture_c = 0 }
+		set_variable = { venture_funded^venture_c = 0 }
+		set_variable = { venture_lead^venture_c = 0 }
+		set_variable = { venture_lead_paid^venture_c = 0 }
+		set_variable = { venture_round_cost^venture_c = 0 }
+		set_variable = { venture_tech_paid^venture_c = 0 }
+		set_variable = { venture_industry_paid^venture_c = 0 }
+		set_variable = { venture_name^venture_c = venture_c }
+		if = {
+			limit = {
+				tag = USA
+				check_variable = { venture_cohort^venture_c = 0 }
+			}
+			if = {
+				limit = {
+					check_variable = { venture_c = 0 }
+					date < 2005.11.9
+				}
+				set_variable = { venture_name^venture_c = 3 }
+			}
+			else_if = {
+				limit = {
+					check_variable = { venture_c = 1 }
+					date < 2004.6.23
+				}
+				set_variable = { venture_name^venture_c = 4 }
+			}
+		}
+		venture_finance_round = yes
+		if = {
+			limit = { check_variable = { venture_stage^venture_c = 1 } }
+			add_to_variable = { venture_cohort^venture_c = 1 }
+		}
+		else = {
+			set_variable = { venture_news^venture_c = 6 }
+			set_variable = { venture_due^venture_c = { value = global.num_days add = 28 } }
+		}
+	}
+}
+
+# venture_record_progress
+# Purpose: Assign half the achievement to the lead and divide the rest by accepted capital.
+# Parameters:
+# - venture_c: company slot from 0 to 2
+venture_record_progress = {
+	for_loop_effect = {
+		start = 1
+		end = venture_sector^num
+		value = venture_f
+		set_temp_variable = { venture_pos = { value = venture_f multiply = 3 add = venture_c } }
+		if = {
+			limit = { check_variable = { venture_round^venture_pos > 0 } }
+			set_temp_variable = { venture_points = { value = venture_round^venture_pos multiply = 5 divide = venture_round_cost^venture_c } }
+			if = {
+				limit = { check_variable = { venture_lead^venture_c = venture_f } }
+				add_to_temp_variable = { venture_points = 5 }
+			}
+			venture_adjust_reputation = yes
+			set_variable = { venture_round^venture_pos = 0 }
+		}
+	}
+}
+
+# venture_exit_project
+# Purpose: Settle all investors at one price only after the company can cover the buyback.
+# Parameters:
+# - venture_c: company slot from 0 to 2
+venture_exit_project = {
+	set_temp_variable = { venture_required = { value = venture_shares^venture_c subtract = 40 multiply = venture_price^venture_c } }
+	if = {
+		limit = {
+			check_variable = { venture_stage^venture_c = 3 }
+			NOT = {
+				has_country_flag = MD_skip_treasury_cost
+				check_variable = { venture_balance^venture_c < venture_required }
+			}
+		}
+		set_temp_variable = { venture_tech_cost = 0 }
+		set_temp_variable = { venture_industry_cost = 0 }
+		set_temp_variable = { venture_tech_gain = 0 }
+		set_temp_variable = { venture_industry_gain = 0 }
+		for_loop_effect = {
+			start = 1
+			end = venture_sector^num
+			value = venture_f
+			set_temp_variable = { venture_pos = { value = venture_f multiply = 3 add = venture_c } }
+			if = {
+				limit = { check_variable = { venture_basis^venture_pos > 0 } }
+				set_variable = { venture_round^venture_pos = 0 }
+				venture_settle_stake = yes
+			}
+		}
+		# A sector counts an exit once even when two generations of its fund hold shares.
+		if = {
+			limit = { check_variable = { venture_tech_cost > 0 } }
+			add_to_variable = { venture_standing^1 = { value = venture_tech_gain multiply = 4 divide = venture_tech_cost } }
+		}
+		if = {
+			limit = { check_variable = { venture_industry_cost > 0 } }
+			add_to_variable = { venture_standing^2 = { value = venture_industry_gain multiply = 4 divide = venture_industry_cost } }
+		}
+		set_variable = { venture_stage^venture_c = 0 }
+		set_variable = { venture_due^venture_c = { value = global.num_days add = 91 } }
+		if = {
+			limit = { check_variable = { venture_price^venture_c > 0 } }
+			set_variable = { venture_news^venture_c = 4 }
+		}
+		else = { set_variable = { venture_news^venture_c = 5 } }
+	}
+}
+
+# venture_resolve_project
+# Purpose: Spend the round once and resolve a prototype, commercial launch or final sale.
+# Parameters:
+# - venture_c: company slot from 0 to 2
+venture_resolve_project = {
+	subtract_from_variable = { venture_balance^venture_c = venture_round_cost^venture_c }
+	set_temp_variable_to_random = { var = venture_roll min = 0 max = 100 integer = yes }
+	if = {
+		limit = { check_variable = { venture_roll < venture_risk^venture_c } }
+		set_variable = { venture_price^venture_c = 0 }
+		set_variable = { venture_stage^venture_c = 3 }
+		venture_exit_project = yes
+	}
+	else_if = {
+		limit = { check_variable = { venture_stage^venture_c = 1 } }
+		venture_record_progress = yes
+		set_variable = { venture_price^venture_c = 2 }
+		venture_finance_round = yes
+		if = {
+			limit = { check_variable = { venture_stage^venture_c = 1 } }
+			# Licensing the prototype pays for a smaller buyback if production cannot be funded.
+			set_variable = { venture_balance^venture_c = 12 }
+			set_variable = { venture_price^venture_c = 1 }
+			set_variable = { venture_news^venture_c = 7 }
+			set_variable = { venture_stage^venture_c = 3 }
+			set_variable = { venture_due^venture_c = { value = global.num_days add = 28 } }
+		}
+	}
+	else = {
+		venture_record_progress = yes
+		set_variable = { venture_stage^venture_c = 3 }
+		set_variable = { venture_due^venture_c = { value = global.num_days add = 28 } }
+		set_temp_variable = { venture_location = venture_site^venture_c }
+		if = {
+			limit = { check_variable = { venture_roll > 49 } }
+			set_variable = { venture_balance^venture_c = 56 }
+			set_variable = { venture_price^venture_c = 3 }
+			set_variable = { venture_news^venture_c = 3 }
+			set_temp_variable = { venture_jobs = 80 }
+			set_temp_variable = { venture_orders = 1200 }
+			if = {
+				limit = { NOT = { check_variable = { venture_c = 1 } } }
+				set_temp_variable = { venture_orders = 5000 }
+			}
+		}
+		else = {
+			set_variable = { venture_balance^venture_c = 18 }
+			set_variable = { venture_price^venture_c = 1 }
+			set_variable = { venture_news^venture_c = 8 }
+			set_temp_variable = { venture_jobs = 15 }
+			set_temp_variable = { venture_orders = 150 }
+		}
+		set_temp_variable = { venture_expand = 1 }
+		venture_start_site = yes
+	}
+	log = "[GetDateText]: [This.GetName] Venture result company [?venture_c] outcome [?venture_news^venture_c] price [?venture_price^venture_c] sites [?venture_live_sites]"
+}
+
+venture_review_portfolio = {
+	clear_variable = venture_next_review
+	for_loop_effect = {
+		start = 0
+		end = 3
+		value = venture_c
+		if = {
+			limit = { NOT = { check_variable = { venture_due^venture_c > global.num_days } } }
+			if = {
+				limit = { check_variable = { venture_stage^venture_c = 0 } }
+				if = {
+					limit = {
+						NOT = { has_active_mission = debt_default_main_mission }
+						OR = {
+							AND = {
+								check_variable = { venture_cash^venture_tech > 0 }
+								NOT = { check_variable = { venture_c = 2 } }
+							}
+							AND = {
+								check_variable = { venture_cash^venture_industry > 0 }
+								NOT = { check_variable = { venture_c = 1 } }
+							}
+						}
+					}
+					venture_begin_project = yes
+				}
+			}
+			else_if = {
+				limit = { check_variable = { venture_stage^venture_c = 3 } }
+				venture_exit_project = yes
+			}
+			else = { venture_resolve_project = yes }
+		}
+	}
+	if = {
+		limit = { venture_review_needed = yes }
+		venture_schedule_review = yes
+	}
+}
+
+venture_prepare_report = {
+	set_temp_variable = { venture_c = venture_view }
+	set_variable = { venture_days_left = { value = venture_due^venture_c subtract = global.num_days max = 0 } }
+	set_variable = { venture_total_value = { value = venture_price^venture_c multiply = venture_shares^venture_c } }
+	set_variable = { venture_tech_pct = 0 }
+	set_variable = { venture_industry_pct = 0 }
+	set_variable = { venture_retired_pct = 0 }
+	set_variable = { venture_tech_value = 0 }
+	set_variable = { venture_industry_value = 0 }
+	set_variable = { venture_retired_value = 0 }
+	for_loop_effect = {
+		start = 1
+		end = venture_sector^num
+		value = venture_f
+		set_temp_variable = { venture_pos = { value = venture_f multiply = 3 add = venture_c } }
+		if = {
+			limit = { check_variable = { venture_units^venture_pos > 0 } }
+			set_temp_variable = { venture_pct = { value = venture_units^venture_pos multiply = 10000 divide = venture_shares^venture_c round = yes divide = 100 } }
+			set_temp_variable = { venture_value = { value = venture_units^venture_pos multiply = venture_price^venture_c } }
+			if = {
+				limit = { check_variable = { venture_f = venture_tech } }
+				set_variable = { venture_tech_pct = venture_pct }
+				set_variable = { venture_tech_value = venture_value }
+			}
+			else_if = {
+				limit = { check_variable = { venture_f = venture_industry } }
+				set_variable = { venture_industry_pct = venture_pct }
+				set_variable = { venture_industry_value = venture_value }
+			}
+			else = {
+				add_to_variable = { venture_retired_pct = venture_pct }
+				add_to_variable = { venture_retired_value = venture_value }
+			}
+		}
 	}
 }

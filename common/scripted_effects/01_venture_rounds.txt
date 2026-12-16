@@ -1,0 +1,300 @@
+# venture_assess_project
+# Purpose: Price one domestic milestone in millions, days and percentage points for every bidder.
+# Parameters:
+# - venture_c: 0 for automation, 1 for software, 2 for machinery
+venture_assess_project = {
+	set_temp_variable = { venture_network = 0 }
+	set_temp_variable = { venture_factories = 0 }
+	set_temp_variable = { venture_offices = 0 }
+	var:venture_site^venture_c = {
+		set_temp_variable = { venture_network = non_damaged_building_level@internet_station }
+		set_temp_variable = { venture_factories = non_damaged_building_level@industrial_complex }
+		set_temp_variable = { venture_offices = non_damaged_building_level@offices }
+	}
+	set_temp_variable = { venture_skill = { value = education_law subtract = 3 clamp = { min = -2 max = 2 } } }
+	set_temp_variable = { venture_digital = { value = venture_network subtract = 3 clamp = { min = -2 max = 2 } } }
+	set_temp_variable = { venture_plant = { value = venture_factories subtract = 2 clamp = { min = -2 max = 2 } } }
+	set_temp_variable = { venture_grid = { value = energy_balance clamp = { min = -2 max = 2 } } }
+	if = {
+		limit = { check_variable = { venture_c = 1 } }
+		set_variable = { venture_minimum^venture_c = 2 }
+		if = {
+			limit = { check_variable = { venture_stage^venture_c = 0 } }
+			set_temp_variable = { venture_fit = { value = venture_skill multiply = 2 add = venture_digital } }
+			set_variable = { venture_need^venture_c = { value = 40 subtract = venture_fit clamp = { min = 36 max = 44 } divide = 10 } }
+			set_variable = { venture_duration^venture_c = { value = 35 subtract = venture_fit clamp = { min = 32 max = 38 } } }
+			set_variable = { venture_risk^venture_c = { value = 14 subtract = venture_fit clamp = { min = 12 max = 16 } } }
+		}
+		else = {
+			set_temp_variable = { venture_fit = { value = venture_digital multiply = 2 add = { value = venture_offices subtract = 2 clamp = { min = -2 max = 2 } } } }
+			set_variable = { venture_need^venture_c = { value = 5 subtract = { value = venture_fit divide = 4 round = yes } clamp = { min = 4 max = 6 } } }
+			set_variable = { venture_duration^venture_c = { value = 49 subtract = { value = venture_fit multiply = 2 } clamp = { min = 42 max = 56 } } }
+			set_variable = { venture_risk^venture_c = { value = 19 subtract = venture_fit clamp = { min = 15 max = 23 } } }
+		}
+	}
+	else_if = {
+		limit = { check_variable = { venture_stage^venture_c = 0 } }
+		set_temp_variable = { venture_fit = { value = venture_skill add = venture_plant } }
+		if = {
+			limit = { check_variable = { venture_c = 0 } }
+			add_to_temp_variable = { venture_fit = venture_digital }
+			set_variable = { venture_minimum^venture_c = 3 }
+			set_variable = { venture_need^venture_c = { value = 8 subtract = { value = venture_fit divide = 3 round = yes } clamp = { min = 7 max = 9 } } }
+		}
+		else = {
+			set_variable = { venture_minimum^venture_c = 2 }
+			set_variable = { venture_need^venture_c = { value = 5 subtract = { value = venture_fit divide = 3 round = yes } } }
+		}
+		set_variable = { venture_duration^venture_c = { value = 42 subtract = { value = venture_fit multiply = 2 } clamp = { min = 35 max = 49 } } }
+		set_variable = { venture_risk^venture_c = { value = 18 subtract = venture_fit clamp = { min = 14 max = 22 } } }
+	}
+	else = {
+		set_temp_variable = { venture_fit = { value = venture_plant multiply = 2 add = venture_grid } }
+		set_variable = { venture_minimum^venture_c = 3 }
+		set_variable = { venture_need^venture_c = { value = 8 subtract = { value = venture_fit divide = 3 round = yes } } }
+		set_variable = { venture_duration^venture_c = { value = 70 subtract = { value = venture_fit multiply = 3 } } }
+		set_variable = { venture_risk^venture_c = { value = 25 subtract = { value = venture_fit multiply = 1.5 } clamp = { min = 17 max = 33 } } }
+	}
+}
+
+# venture_make_offer
+# Purpose: Limit a manager's bid to free cash and score the capabilities the company needs now.
+# Output: venture_bid and venture_score
+# Parameters:
+# - venture_c: company slot from 0 to 2
+# - venture_f: fund slot or zero when the sector has no active manager
+# - venture_s: sector number from 1 to 2
+venture_make_offer = {
+	set_temp_variable = { venture_bid = 0 }
+	set_temp_variable = { venture_score = 0 }
+	if = {
+		limit = {
+			check_variable = { venture_f > 0 }
+			OR = {
+				check_variable = { venture_c = 0 }
+				check_variable = { venture_c = venture_s }
+			}
+		}
+		set_temp_variable = { venture_bid = venture_cash^venture_f }
+		set_temp_variable = { venture_pos = { value = venture_f multiply = 3 add = venture_c } }
+		set_temp_variable = { venture_track = {
+			value = venture_rep^venture_f
+			add = { value = venture_standing^venture_s multiply = 0.25 }
+			clamp = { min = -8 max = 8 }
+		} }
+		if = {
+			limit = { check_variable = { venture_stage^venture_c = 0 } }
+			subtract_from_temp_variable = { venture_bid = venture_reserve^venture_f }
+			set_temp_variable = { venture_score = { value = venture_track multiply = 0.25 } }
+			if = {
+				limit = { check_variable = { venture_strategy^venture_f = 1 } }
+				if = {
+					limit = {
+						OR = {
+							check_variable = { venture_invested^venture_f > 0 }
+							AND = {
+								check_variable = { venture_priority^venture_f = 1 }
+								check_variable = { venture_c = 0 }
+							}
+						}
+					}
+					set_temp_variable = { venture_bid = 0 }
+				}
+			}
+			else = {
+				set_temp_variable = { venture_bid = { value = venture_bid min = { value = venture_capital^venture_f multiply = 0.5 } } }
+			}
+		}
+		else = {
+			set_temp_variable = { venture_score = venture_track }
+			if = {
+				limit = { check_variable = { venture_basis^venture_pos > 0 } }
+				add_to_temp_variable = { venture_score = 3 }
+			}
+			else = {
+				subtract_from_temp_variable = { venture_bid = venture_reserve^venture_f }
+				if = {
+					limit = {
+						check_variable = { venture_strategy^venture_f = 1 }
+						check_variable = { venture_invested^venture_f > 0 }
+					}
+					set_temp_variable = { venture_bid = 0 }
+				}
+			}
+		}
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						check_variable = { venture_c = 0 }
+						check_variable = { venture_priority^venture_f = 2 }
+					}
+					AND = {
+						check_variable = { venture_c = venture_s }
+						check_variable = { venture_priority^venture_f = 1 }
+					}
+				}
+			}
+			add_to_temp_variable = { venture_score = 4 }
+		}
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						check_variable = { venture_stage^venture_c = 0 }
+						check_variable = { venture_s = 1 }
+					}
+					AND = {
+						check_variable = { venture_stage^venture_c = 1 }
+						check_variable = { venture_s = 2 }
+					}
+				}
+			}
+			add_to_temp_variable = { venture_score = 5 }
+		}
+		set_temp_variable = { venture_bid = { value = venture_bid max = 0 min = venture_need^venture_c } }
+		if = {
+			limit = {
+				check_variable = { venture_stage^venture_c = 0 }
+				check_variable = { venture_priority^venture_f = 1 }
+				check_variable = { venture_c = 0 }
+				check_variable = { venture_strategy^venture_f = 0 }
+			}
+			set_temp_variable = { venture_bid = { value = venture_bid min = 3 } }
+		}
+		add_to_temp_variable = { venture_score = { value = venture_bid multiply = 0.25 } }
+	}
+}
+
+# venture_subscribe
+# Purpose: Issue new units at the common price and credit only the accepted amount to the company.
+# Parameters:
+# - venture_c: company slot from 0 to 2
+# - venture_f: active fund slot
+# - venture_amount: accepted investment in millions
+venture_subscribe = {
+	if = {
+		limit = { check_variable = { venture_amount > 0 } }
+		set_temp_variable = { venture_pos = { value = venture_f multiply = 3 add = venture_c } }
+		if = {
+			limit = {
+				check_variable = { venture_stage^venture_c = 1 }
+				check_variable = { venture_basis^venture_pos > 0 }
+			}
+			set_variable = { venture_reserve^venture_f = { value = venture_reserve^venture_f subtract = venture_amount max = 0 } }
+		}
+		subtract_from_variable = { venture_cash^venture_f = venture_amount }
+		add_to_variable = { venture_invested^venture_f = venture_amount }
+		set_variable = { venture_round^venture_pos = venture_amount }
+		add_to_variable = { venture_basis^venture_pos = venture_amount }
+		set_temp_variable = { venture_new_units = { value = venture_amount divide = venture_price^venture_c } }
+		add_to_variable = { venture_units^venture_pos = venture_new_units }
+		add_to_variable = { venture_shares^venture_c = venture_new_units }
+		add_to_variable = { venture_balance^venture_c = venture_amount }
+		add_to_variable = { venture_funded^venture_c = venture_amount }
+	}
+}
+
+# venture_finance_round
+# Purpose: Clear a round once, preserving a qualified lead and room for a complementary offer.
+# Parameters:
+# - venture_c: company slot from 0 to 2
+venture_finance_round = {
+	venture_assess_project = yes
+	set_temp_variable = { venture_s = 1 }
+	set_temp_variable = { venture_f = venture_tech }
+	venture_make_offer = yes
+	set_temp_variable = { venture_a = venture_bid }
+	set_temp_variable = { venture_a_score = venture_score }
+	set_temp_variable = { venture_s = 2 }
+	set_temp_variable = { venture_f = venture_industry }
+	venture_make_offer = yes
+	set_temp_variable = { venture_b = venture_bid }
+	set_temp_variable = { venture_b_score = venture_score }
+	set_temp_variable = { venture_min = venture_minimum^venture_c }
+	set_temp_variable = { venture_target = venture_need^venture_c }
+	set_temp_variable = { venture_tech_lead = venture_a }
+	set_temp_variable = { venture_industry_lead = venture_b }
+	if = {
+		limit = { check_variable = { venture_c = 0 } }
+		if = {
+			limit = {
+				check_variable = { venture_stage^venture_c = 0 }
+				NOT = { check_variable = { venture_priority^venture_industry = 2 } }
+			}
+			set_temp_variable = { venture_industry_lead = 0 }
+		}
+		else_if = {
+			limit = {
+				check_variable = { venture_stage^venture_c = 1 }
+				NOT = { check_variable = { venture_priority^venture_tech = 2 } }
+			}
+			set_temp_variable = { venture_tech_lead = 0 }
+		}
+	}
+	set_temp_variable = { venture_offers = { value = venture_a add = venture_b } }
+	if = {
+		limit = {
+			NOT = {
+				has_active_mission = debt_default_main_mission
+				has_country_flag = MD_skip_treasury_cost
+				check_variable = { venture_offers < venture_target }
+			}
+			OR = {
+				NOT = { check_variable = { venture_tech_lead < venture_min } }
+				NOT = { check_variable = { venture_industry_lead < venture_min } }
+			}
+		}
+		if = {
+			limit = {
+				NOT = { check_variable = { venture_tech_lead < venture_min } }
+				OR = {
+					check_variable = { venture_industry_lead < venture_min }
+					NOT = { check_variable = { venture_a_score < venture_b_score } }
+				}
+			}
+			set_variable = { venture_lead^venture_c = venture_tech }
+			set_temp_variable = { venture_first = venture_a }
+			set_temp_variable = { venture_other = venture_b }
+			set_temp_variable = { venture_partner_score = venture_b_score }
+		}
+		else = {
+			set_variable = { venture_lead^venture_c = venture_industry }
+			set_temp_variable = { venture_first = venture_b }
+			set_temp_variable = { venture_other = venture_a }
+			set_temp_variable = { venture_partner_score = venture_a_score }
+		}
+		# A second specialty is useful once it can cover a complete work package.
+		set_temp_variable = { venture_partner = 0 }
+		set_temp_variable = { venture_package = { value = 2 add = venture_stage^venture_c } }
+		if = {
+			limit = {
+				check_variable = { venture_partner_score > 0 }
+				NOT = { check_variable = { venture_other < venture_package } }
+			}
+			set_temp_variable = { venture_partner = { value = venture_target subtract = venture_min min = venture_package } }
+		}
+		set_variable = { venture_lead_paid^venture_c = { value = venture_target subtract = venture_partner min = venture_first } }
+		set_temp_variable = { venture_rest = { value = venture_target subtract = venture_lead_paid^venture_c } }
+		if = {
+			limit = { check_variable = { venture_lead^venture_c = venture_tech } }
+			set_variable = { venture_tech_paid^venture_c = venture_lead_paid^venture_c }
+			set_variable = { venture_industry_paid^venture_c = venture_rest }
+		}
+		else = {
+			set_variable = { venture_tech_paid^venture_c = venture_rest }
+			set_variable = { venture_industry_paid^venture_c = venture_lead_paid^venture_c }
+		}
+		set_variable = { venture_round_cost^venture_c = venture_target }
+		set_temp_variable = { venture_f = venture_tech }
+		set_temp_variable = { venture_amount = venture_tech_paid^venture_c }
+		venture_subscribe = yes
+		set_temp_variable = { venture_f = venture_industry }
+		set_temp_variable = { venture_amount = venture_industry_paid^venture_c }
+		venture_subscribe = yes
+		set_variable = { venture_due^venture_c = { value = global.num_days add = venture_duration^venture_c } }
+		add_to_variable = { venture_stage^venture_c = 1 }
+		set_variable = { venture_news^venture_c = venture_stage^venture_c }
+		log = "[GetDateText]: [This.GetName] Venture company [?venture_c] stage [?venture_stage^venture_c] Tech [?venture_tech_paid^venture_c] Industrials [?venture_industry_paid^venture_c] price [?venture_price^venture_c] units [?venture_shares^venture_c] cash [?venture_balance^venture_c]"
+	}
+}

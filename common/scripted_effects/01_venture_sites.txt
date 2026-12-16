@@ -1,0 +1,233 @@
+# venture_select_location
+# Purpose: Choose a domestic operating site using working capacity and an optional regional priority.
+# Output: venture_location is the selected state or zero if none qualifies.
+# Parameters:
+# - venture_c: company slot from 0 to 2
+# - venture_exclude: existing state, or zero for the first site
+venture_select_location = {
+	set_temp_variable = { venture_location = 0 }
+	set_temp_variable = { venture_best = -1 }
+	every_owned_state = {
+		limit = {
+			is_controlled_by = PREV
+			NOT = { check_variable = { THIS.id = venture_exclude } }
+		}
+		set_temp_variable = { venture_rating = {
+			value = non_damaged_building_level@internet_station
+			if = {
+				limit = { value = venture_c equals = 1 }
+				add = non_damaged_building_level@offices
+			}
+			else = { add = non_damaged_building_level@industrial_complex }
+			if = {
+				limit = { value = THIS.id equals = PREV.venture_region }
+				add = 4
+			}
+		} }
+		if = {
+			limit = { check_variable = { venture_rating > venture_best } }
+			set_temp_variable = { venture_best = venture_rating }
+			set_temp_variable = { venture_location = THIS.id }
+		}
+	}
+}
+
+# venture_start_site
+# Purpose: Record one operating site for the business, independent of the number of investors.
+# Parameters:
+# - venture_c: company slot from 0 to 2
+# - venture_location: state id
+# - venture_jobs: local employees
+# - venture_orders: annual local purchases in thousands of dollars
+# - venture_expand: 1 for a headquarters still considering expansion, otherwise 0
+venture_start_site = {
+	set_temp_variable = { venture_tier = 600 }
+	if = {
+		limit = {
+			OR = {
+				check_variable = { venture_jobs > 249 }
+				check_variable = { venture_orders > 4999 }
+			}
+		}
+		set_temp_variable = { venture_tier = 2400 }
+	}
+	else_if = {
+		limit = {
+			OR = {
+				check_variable = { venture_jobs > 49 }
+				check_variable = { venture_orders > 999 }
+			}
+		}
+		set_temp_variable = { venture_tier = 1200 }
+	}
+	set_temp_variable = { venture_idx = venture_hosts^num }
+	for_each_loop = {
+		array = venture_hosts
+		index = venture_row
+		value = venture_host
+		if = {
+			limit = { check_variable = { venture_host = 0 } }
+			set_temp_variable = { venture_idx = venture_row }
+			set_temp_variable = { break = 1 }
+		}
+	}
+	if = {
+		limit = {
+			check_variable = { venture_idx < 1000 }
+			OR = {
+				check_variable = { venture_jobs > 4 }
+				check_variable = { venture_orders > 99 }
+			}
+		}
+		if = {
+			limit = { check_variable = { venture_idx = venture_hosts^num } }
+			add_to_array = { venture_hosts = 0 }
+			add_to_array = { venture_started = 0 }
+			add_to_array = { venture_staff = 0 }
+			add_to_array = { venture_suppliers = 0 }
+			add_to_array = { venture_activity = 0 }
+			add_to_array = { venture_expansion = 0 }
+			add_to_array = { venture_business = 0 }
+			add_to_array = { venture_fade = 0 }
+		}
+		set_variable = { venture_hosts^venture_idx = venture_location }
+		set_variable = { venture_started^venture_idx = global.num_days }
+		set_variable = { venture_staff^venture_idx = venture_jobs }
+		set_variable = { venture_suppliers^venture_idx = venture_orders }
+		set_variable = { venture_activity^venture_idx = venture_tier }
+		set_variable = { venture_expansion^venture_idx = venture_expand }
+		set_variable = { venture_business^venture_idx = venture_c }
+		set_variable = { venture_fade^venture_idx = 0 }
+		var:venture_location = { add_to_variable = { venture_local_growth = venture_tier } }
+		add_to_variable = { venture_live_sites = 1 }
+		add_to_variable = { venture_employment = venture_jobs }
+		if = {
+			limit = { NOT = { has_variable = venture_site_check } }
+			set_variable = { venture_site_check = { value = global.num_days add = 30 } }
+			country_event = { id = md_venture.2 days = 30 }
+		}
+	}
+}
+
+# venture_close_site
+# Purpose: Remove the operating contribution and retain a quarter for established sites.
+# Parameters:
+# - venture_i: operating site index
+# - venture_state: site state id
+# - venture_age: days in operation
+venture_close_site = {
+	set_temp_variable = { venture_lost = venture_activity^venture_i }
+	subtract_from_variable = { venture_live_sites = 1 }
+	subtract_from_variable = { venture_employment = venture_staff^venture_i }
+	if = {
+		limit = { check_variable = { venture_age > 364 } }
+		set_variable = { venture_fade^venture_i = global.num_days }
+		multiply_variable = { venture_activity^venture_i = 0.25 }
+		subtract_from_temp_variable = { venture_lost = venture_activity^venture_i }
+		add_to_variable = { venture_closed_sites = 1 }
+		country_event = { id = md_venture.6 days = 365 }
+	}
+	else = { set_variable = { venture_hosts^venture_i = 0 } }
+	var:venture_state = { subtract_from_variable = { venture_local_growth = venture_lost } }
+}
+
+venture_review_sites = {
+	set_temp_variable = { venture_end = venture_hosts^num }
+	for_loop_effect = {
+		start = 0
+		end = venture_end
+		value = venture_i
+		set_temp_variable = { venture_state = venture_hosts^venture_i }
+		if = {
+			limit = { NOT = { check_variable = { venture_state = 0 } } }
+			set_temp_variable = { venture_age = { value = global.num_days subtract = venture_started^venture_i } }
+			if = {
+				limit = { check_variable = { venture_fade^venture_i > 0 } }
+				set_temp_variable = { venture_elapsed = { value = global.num_days subtract = venture_fade^venture_i } }
+				set_temp_variable = { venture_old = venture_activity^venture_i }
+				set_variable = { venture_activity^venture_i = {
+					value = 365
+					subtract = venture_elapsed
+					max = 0
+					divide = { value = 395 subtract = venture_elapsed max = 1 }
+					multiply = venture_old
+					round = yes
+				} }
+				subtract_from_temp_variable = { venture_old = venture_activity^venture_i }
+				var:venture_state = { subtract_from_variable = { venture_local_growth = venture_old } }
+			}
+			else = {
+				set_temp_variable_to_random = { var = venture_site_roll min = 0 max = 1000 integer = yes }
+				if = {
+					limit = {
+						OR = {
+							var:venture_state = { NOT = { is_owned_and_controlled_by = PREV } }
+							check_variable = { venture_site_roll < 3 }
+							AND = {
+								check_variable = { venture_expansion^venture_i = 2 }
+								check_variable = { venture_age < 365 }
+								check_variable = { venture_site_roll < 28 }
+							}
+						}
+					}
+					venture_close_site = yes
+				}
+				else_if = {
+					limit = {
+						check_variable = { venture_expansion^venture_i = 1 }
+						check_variable = { venture_age > 89 }
+						check_variable = { venture_site_roll > 900 }
+					}
+					set_temp_variable = { venture_c = venture_business^venture_i }
+					set_temp_variable = { venture_exclude = venture_state }
+					venture_select_location = yes
+					if = {
+						limit = { NOT = { check_variable = { venture_location = 0 } } }
+						set_variable = { venture_expansion^venture_i = 0 }
+						set_temp_variable = { venture_jobs = 20 }
+						set_temp_variable = { venture_orders = 500 }
+						set_temp_variable = { venture_expand = 0 }
+						if = {
+							limit = { check_variable = { venture_age < 365 } }
+							set_temp_variable = { venture_expand = 2 }
+						}
+						venture_start_site = yes
+					}
+				}
+			}
+		}
+	}
+	if = {
+		limit = {
+			OR = {
+				check_variable = { venture_live_sites > 0 }
+				check_variable = { venture_closed_sites > 0 }
+			}
+		}
+		set_variable = { venture_site_check = { value = global.num_days add = 30 } }
+		country_event = { id = md_venture.2 days = 30 }
+	}
+	else = { clear_variable = venture_site_check }
+}
+
+
+venture_expire_sites = {
+	set_temp_variable = { venture_cutoff = { value = global.num_days subtract = 364 } }
+	for_each_loop = {
+		array = venture_fade
+		index = venture_i
+		value = venture_closed
+		if = {
+			limit = {
+				check_variable = { venture_closed > 0 }
+				check_variable = { venture_closed < venture_cutoff }
+			}
+			set_temp_variable = { venture_state = venture_hosts^venture_i }
+			set_temp_variable = { venture_remaining = venture_activity^venture_i }
+			var:venture_state = { subtract_from_variable = { venture_local_growth = venture_remaining } }
+			set_variable = { venture_hosts^venture_i = 0 }
+			set_variable = { venture_fade^venture_i = 0 }
+			subtract_from_variable = { venture_closed_sites = 1 }
+		}
+	}
+}
