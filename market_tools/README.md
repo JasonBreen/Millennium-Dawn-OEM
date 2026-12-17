@@ -1,5 +1,7 @@
 # World Markets terminal
 
+For private company financing, see [Venture capital in OEM](venture-capital.md).
+
 From January 3 in a fresh 2000 campaign, open **Trade → Economy → World Markets**. The **Markets** map button and **Decisions → World markets** also open the heatmap. Select a company, choose an order size of $10M, $50M, or $250M, then press **Buy**, **Sell**, or **Sell all**. The treasury settles in US dollars.
 
 The global view shows 49 companies once each. The exchange filters show seven Nasdaq, four London, two Frankfurt, five Paris, six Tokyo, three Hong Kong, one Seoul, 17 Mumbai, and 21 NSE companies. A share listed on both Indian exchanges has one executable quote and one portfolio position. The **Exchange desk** button opens the nine basket tickets and history export.
