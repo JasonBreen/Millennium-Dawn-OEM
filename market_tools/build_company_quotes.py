@@ -11,6 +11,19 @@ ROOT = HERE.parent
 START = date(2000, 1, 3)
 END = date(2000, 2, 29)
 VENUES = {"BSE": 0, "NSE": 1, "Nasdaq": 3, "London": 4, "Tokyo": 5}
+# Sector IDs start at 1, so 0 marks an exchange basket.
+SECTORS = [
+    "Technology",
+    "Communication Services",
+    "Consumer Discretionary",
+    "Consumer Staples",
+    "Energy",
+    "Financials",
+    "Health Care",
+    "Industrials",
+    "Materials",
+    "Utilities",
+]
 
 
 def read_rows(name):
@@ -142,6 +155,7 @@ def compile_market():
         f"resize_array = {{ array = global.indian_market_quotes size = {count} value = 0 }}",
         f"resize_array = {{ array = global.world_market_change size = {count} value = 0 }}",
         f"resize_array = {{ array = global.world_market_asset_venue size = {count} value = 0 }}",
+        f"resize_array = {{ array = global.world_market_asset_sector size = {count} value = 0 }}",
     ]
     home = {}
     for asset, venue in listings(companies):
@@ -156,6 +170,14 @@ def compile_market():
         assignment("global.world_market_asset_venue", asset, venue)
         for asset, venue in sorted(home.items())
         if venue
+    )
+    setup.extend(
+        assignment(
+            "global.world_market_asset_sector",
+            company["asset_id"],
+            SECTORS.index(company["sector"]) + 1,
+        )
+        for company in companies
     )
     body = [
         block("world_company_setup", setup),

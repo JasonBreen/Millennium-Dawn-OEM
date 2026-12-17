@@ -53,9 +53,28 @@ The historical quotes end with the February 29 close. From Monday, March 6, ever
 - −1 while in sovereign default, plus a one-time −15 when the default begins
 - two uniform draws of ±2.4 each, or ±3.7 for India
 
-The NSE basket takes the Mumbai return plus two draws of ±0.5 each, so the two Indian baskets move closely but not identically. Infosys and the other companies add two draws of ±3 each. Each weekly return is capped at ±20%, and no quote falls below $1. Returns apply to the dollar quotes directly; exchange rates are no longer modeled. If a venue's home country no longer exists, the venue closes and its quotes stop moving.
+The NSE basket takes the Mumbai return plus two draws of ±0.5 each, so the two Indian baskets move closely but not identically. Companies, including Infosys, follow the rules in [Company fundamentals](#company-fundamentals). Each weekly return is capped at ±20%, and no quote falls below $1. Returns apply to the dollar quotes directly; exchange rates are no longer modeled. If a venue's home country no longer exists, the venue closes and its quotes stop moving.
 
 Holdings pay 0.5% of their market value every 13 weekly archives. A government in sovereign default cannot buy, and at the next Monday open it sells every holding at 10% below market and loses its queued orders.
+
+## Company fundamentals
+
+Each company's weekly return starts from its venue's return and then applies its sector:
+
+- Technology moves 1.4 times the venue return. Financials move 1.3 times. Consumer Staples and Utilities move 0.6 times. Other sectors move with the venue.
+- Energy adds 0.6 times the week's percent change in the world oil price. Materials add 0.4 times the week's percent change in the world steel price. Each price change is capped at ±10%.
+- Every company then adds two draws of ±3 each.
+
+Four companies also respond to their corporate-history choices. Each route listed below adds or subtracts 0.1 percentage points a week for as long as the home country holds it. The total is capped at ±0.4.
+
+| Company | Rewarded routes | Punished routes |
+| --- | --- | --- |
+| Microsoft | Cloud commitment, the OpenAI bet | Breakup, the Nokia double-down, defending the desktop |
+| Intel | Performance per watt, the integrated platform | The frequency race, the internal process rescue |
+| Apple Computer | Retail stores, the carrier launch, the curated store, services, own silicon | Keeping the Macintosh first |
+| Sony | The image-sensor pivot, one group strategy | The Cell architecture, proprietary formats |
+
+The routes follow what investors rewarded or punished after the real decisions. The historical route is not always the rewarded one: Intel's frequency race and Sony's Cell console both cost shareholders.
 
 ## International baskets
 
