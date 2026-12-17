@@ -18,7 +18,18 @@ COLORS = [
     "#217245",
     "#29894d",
 ]
-VIEWS = ("Global", "Nasdaq", "London", "Tokyo", "BSE", "NSE")
+VIEWS = (
+    "Global",
+    "Nasdaq",
+    "London",
+    "Frankfurt",
+    "Paris",
+    "Tokyo",
+    "Hong Kong",
+    "Seoul",
+    "BSE",
+    "NSE",
+)
 # Exchange baskets share the asset index space with companies.
 BASKETS = {
     0: ("SENSEX", "Mumbai basket"),
@@ -26,9 +37,23 @@ BASKETS = {
     3: ("NASDAQ", "Nasdaq basket"),
     4: ("FTSE 100", "London basket"),
     5: ("NIKKEI 225", "Tokyo basket"),
+    6: ("DAX", "Frankfurt basket"),
+    7: ("CAC 40", "Paris basket"),
+    8: ("HANG SENG", "Hong Kong basket"),
+    9: ("KOSPI", "Seoul basket"),
 }
-# Status bar lamps: venue index and label.
-LAMPS = ((0, "BSE"), (1, "NSE"), (3, "NDQ"), (4, "LSE"), (5, "TSE"))
+# Status bar lamps in wire order: venue index and label.
+LAMPS = (
+    (3, "NDQ"),
+    (4, "LSE"),
+    (6, "FWB"),
+    (7, "PAR"),
+    (5, "TSE"),
+    (8, "HKG"),
+    (9, "KSE"),
+    (0, "BSE"),
+    (1, "NSE"),
+)
 WIDTH, HEIGHT = 1080, 622
 MAP = (15, 116, 770, 408)
 GFX = {}
@@ -392,11 +417,12 @@ def view_panel(index, view, companies, listing_ids):
 
 def status_bar(y, width):
     """Sunken status cells: clock, session, venue lamps and the account."""
+    lamps_w = len(LAMPS) * 46 + 6
     cells = [
-        ("status_clock", 4, 170, "wire_status_date"),
-        ("status_session", 176, 280, "wire_status_session"),
-        ("status_lamps", 458, 300, None),
-        ("status_account", 760, width - 764, "wire_status_account"),
+        ("status_clock", 4, 134, "wire_status_date"),
+        ("status_session", 140, 240, "wire_status_session"),
+        ("status_lamps", 382, lamps_w, None),
+        ("status_account", 384 + lamps_w, width - 388 - lamps_w, "wire_status_account"),
     ]
     items = []
     for name, x, w, label in cells:
@@ -406,16 +432,16 @@ def status_bar(y, width):
             items.append(
                 text(name, x + 6, y + 2, w - 12, label, "md_wire_16", align, 18)
             )
-    for i, (venue, label) in enumerate(LAMPS):
+    for i, (venue, _) in enumerate(LAMPS):
         lamp = f"status_lamp_{venue}"
-        items.append(icon(lamp, 466 + i * 58, y + 4, "wire_lamp"))
+        items.append(icon(lamp, 388 + i * 46, y + 4, "wire_lamp"))
         FRAMES[lamp] = f"global.world_wire_lamp^{venue}"
         items.append(
             text(
                 lamp + "_label",
-                483 + i * 58,
+                403 + i * 46,
                 y + 2,
-                38,
+                30,
                 f"wire_lamp_{venue}",
                 "md_wire_16",
                 h=18,
@@ -481,7 +507,7 @@ def build():
     board.append(
         button(
             "heat_desk",
-            576,
+            942,
             30,
             "wire_button_130x24",
             key("heat_desk", "Exchange desk"),
@@ -490,11 +516,10 @@ def build():
     board.append(button("heat_close", 1053, 6, "wire_close"))
     line(
         "heat_account",
-        716,
-        33,
-        354,
+        12,
+        61,
+        400,
         "Treasury   §Y$$[?treasury|.3] bn§!",
-        align="right",
     )
     action(
         "heat_close",
@@ -502,22 +527,21 @@ def build():
     )
     action("heat_desk", "clr_country_flag = world_heat_open")
     for idx, view in enumerate(VIEWS):
-        x = 8 + idx * 94
         board.append(
             button(
                 "heat_filter_" + str(idx),
-                x,
+                8 + idx * 82,
                 30,
-                "wire_button_90x24",
+                "wire_button_78x24",
                 key("heat_region_" + str(idx), view),
             )
         )
     line(
         "heat_portfolio",
-        633,
-        59,
-        425,
-        "Portfolio §Y$$[?world_market_portfolio_m|.1] M§!   P/L [?world_market_portfolio_pnl_m|+.1]   Dividends $$[?world_market_dividends_m|.1] M",
+        560,
+        61,
+        510,
+        "Portfolio §Y$$[?world_market_portfolio_m|.1] M§!   P/L [?world_market_portfolio_pnl_m|+.1]",
         align="right",
     )
     line(

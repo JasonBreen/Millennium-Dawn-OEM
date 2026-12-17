@@ -7,6 +7,9 @@ import pytest
 
 from market_tools.export_market_history import export_csv
 
+# Ten archive rows: five original baskets, Infosys, then four more baskets.
+WORLD_PAIRS = range(1, 21, 2)
+
 
 def sample_week(week: int, day: str, include_share: bool = True) -> str:
     pairs = (1, 3, 5) if include_share else (1, 3)
@@ -59,15 +62,15 @@ def test_rolling_archive_starts_at_oldest_retained_week(tmp_path: Path):
     weeks = [
         f"MD_MARKET_ROW|{week}|Friday {week}|{pair}|30.20|0.125|END"
         for week in (40, 41)
-        for pair in (1, 3, 5, 7, 9, 11)
+        for pair in WORLD_PAIRS
     ]
     source.write_text("\n".join(["MD_MARKET_BEGIN_WORLD", *weeks, "MD_MARKET_END"]))
     assert export_csv(source, destination) == len(weeks)
     with destination.open(encoding="utf-8-sig") as stream:
-        assert [row["week"] for row in csv.DictReader(stream)][::6] == ["40", "41"]
+        assert [row["week"] for row in csv.DictReader(stream)][::10] == ["40", "41"]
     for invalid in (
-        weeks[:6] + weeks[:6],
-        [w.replace("|40|", "|0|") for w in weeks[:6]],
+        weeks[:10] + weeks[:10],
+        [w.replace("|40|", "|0|") for w in weeks[:10]],
     ):
         source.write_text(
             "\n".join(["MD_MARKET_BEGIN_WORLD", *invalid, "MD_MARKET_END"])
@@ -76,11 +79,9 @@ def test_rolling_archive_starts_at_oldest_retained_week(tmp_path: Path):
             export_csv(source, destination)
 
 
-@pytest.mark.parametrize("with_share", [True, False])
-def test_world_archive_requires_all_baskets(tmp_path: Path, with_share: bool):
+def test_world_archive_requires_all_baskets(tmp_path: Path):
     source, dest = tmp_path / "world.log", tmp_path / "world.csv"
-    pairs = [1, 3, 5, 7, 9] + ([11] if with_share else [])
-    records = [f"MD_MARKET_ROW|1|Friday|{pair}|30.20|0.125|END" for pair in pairs]
+    records = [f"MD_MARKET_ROW|1|Friday|{pair}|30.20|0.125|END" for pair in WORLD_PAIRS]
     source.write_text("\n".join(["MD_MARKET_BEGIN_WORLD", *records, "MD_MARKET_END"]))
     assert export_csv(source, dest) == len(records)
     previous = dest.read_bytes()
@@ -89,33 +90,33 @@ def test_world_archive_requires_all_baskets(tmp_path: Path, with_share: bool):
     )
     with pytest.raises(ValueError, match="Incomplete"):
         export_csv(source, dest)
+    gap = [r for r in records if "|11|" not in r]
+    source.write_text("\n".join(["MD_MARKET_BEGIN_WORLD", *gap, "MD_MARKET_END"]))
+    with pytest.raises(ValueError):
+        export_csv(source, dest)
     assert dest.read_bytes() == previous
 
 
-@pytest.mark.parametrize("with_existing_share", [True, False])
-def test_world_archive_with_held_companies(
-    tmp_path: Path, monkeypatch, with_existing_share
-):
+def test_world_archive_with_held_companies(tmp_path: Path, monkeypatch):
     from market_tools import export_market_history
 
     monkeypatch.setattr(
         export_market_history, "__file__", str(tmp_path / "converter.py")
     )
     (tmp_path / "companies.csv").write_text(
-        "asset_id,name\n6,Example Motors\n7,Example Software\n"
+        "asset_id,name\n10,Example Motors\n11,Example Software\n"
     )
     source, destination = tmp_path / "dump.log", tmp_path / "market.csv"
-    baskets = [f"MD_MARKET_ROW|1|Friday|{pair}|25|0|END" for pair in (1, 3, 5, 7, 9)]
-    original = ["MD_MARKET_ROW|1|Friday|11|35|1|END"] if with_existing_share else []
-    share = "MD_MARKET_SHARE|1|Friday|6|52.50|-2.125|END"
+    baskets = [f"MD_MARKET_ROW|1|Friday|{pair}|25|0|END" for pair in WORLD_PAIRS]
+    share = "MD_MARKET_SHARE|1|Friday|10|52.50|-2.125|END"
 
     def dump(records):
         source.write_text(
             "\n".join(["MD_MARKET_BEGIN_WORLD", *records, "MD_MARKET_END"])
         )
 
-    dump(baskets + original + [share])
-    assert export_csv(source, destination) == len(baskets) + len(original) + 1
+    dump(baskets + [share])
+    assert export_csv(source, destination) == len(baskets) + 1
     with destination.open(encoding="utf-8-sig") as stream:
         assert list(csv.DictReader(stream))[-1]["asset"] == "Example Motors"
     previous = destination.read_bytes()
@@ -123,8 +124,8 @@ def test_world_archive_with_held_companies(
         baskets[:-1] + [share],
         baskets + [share, share],
         baskets + [share.replace("Friday", "Thursday")],
-        baskets + [share.replace("|6|", "|9|")],
-        baskets + [share, "MD_MARKET_ROW|1|Friday|11|35|1|END"],
+        baskets + [share.replace("|10|", "|9|")],
+        baskets + [share, "MD_MARKET_ROW|1|Friday|19|35|1|END"],
     ]:
         dump(invalid)
         with pytest.raises(ValueError):
