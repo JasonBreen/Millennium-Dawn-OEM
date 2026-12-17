@@ -2,7 +2,7 @@
 
 From January 3 in a fresh 2000 campaign, open **Trade → Economy → World Markets**. The **Markets** map button and **Decisions → World markets** also open the heatmap. Select a company, choose an order size of $10M, $50M, or $250M, then press **Buy**, **Sell**, or **Sell all**. The treasury settles in US dollars.
 
-The global view shows 38 companies once each. The exchange filters show seven Nasdaq companies, four London companies, six Tokyo companies, 17 Mumbai companies, and 21 NSE companies. A share listed on both Indian exchanges has one executable quote and one portfolio position. The **Exchange desk** button opens the five basket tickets and history export.
+The global view shows 49 companies once each. The exchange filters show seven Nasdaq, four London, two Frankfurt, five Paris, six Tokyo, three Hong Kong, one Seoul, 17 Mumbai, and 21 NSE companies. A share listed on both Indian exchanges has one executable quote and one portfolio position. The **Exchange desk** button opens the nine basket tickets and history export.
 
 ![Five exchanges grouped by sector in the running OEM campaign, week ending February 4, 2000](screenshots/global-february-04.png)
 
@@ -90,11 +90,23 @@ The fall and the recovery are added to the Nasdaq venue return, so Nasdaq techno
 
 ## International baskets
 
-Nasdaq follows the Nasdaq Composite at $0.01 per index point. London follows the FTSE 100 at £0.01 per point. Tokyo follows the Nikkei 225 at ¥1 per point. These are game exchange baskets. The percentage return uses the benchmark in its local currency. The executable USD quote uses the dated foreign exchange rate. The ledger records the actual local session date, index points, FX rate and resulting quote for each observation. [Bundled observations](international_baskets.csv)
+Nasdaq follows the Nasdaq Composite at $0.01 per index point. London follows the FTSE 100 at £0.01 per point. Tokyo follows the Nikkei 225 at ¥1 per point. Frankfurt follows the DAX and Paris the CAC 40, each at €0.01 per point. Hong Kong follows the Hang Seng at HK$0.10 per point. Seoul follows the KOSPI at ₩100 per point. These are game exchange baskets. The percentage return uses the benchmark in its local currency. The executable USD quote uses the dated foreign exchange rate. The ledger records the actual local session date, index points, FX rate and resulting quote for each observation. [Bundled observations](international_baskets.csv)
 
-Weeks open at the first available local session. Friday's mark uses the week's last local close, including Tokyo's Thursday close on February 10. A closed venue keeps its last quote visible and rejects weekday orders. Holiday Mondays expire queued orders before the exchange reopens. The three international series cover January and February 2000. The grid retains the date of its last complete historical week. [Nasdaq Composite history](https://finance.yahoo.com/quote/%5EIXIC/history/) · [FTSE 100 history](https://finance.yahoo.com/quote/%5EFTSE/history/) · [Nikkei 225 history](https://finance.yahoo.com/quote/%5EN225/history/)
+Weeks open at the first available local session. Friday's mark uses the week's last local close, including Tokyo's Thursday close on February 10. A closed venue keeps its last quote visible and rejects weekday orders. Holiday Mondays expire queued orders before the exchange reopens. The seven international series cover January and February 2000. The grid retains the date of its last complete historical week. [Nasdaq Composite history](https://finance.yahoo.com/quote/%5EIXIC/history/) · [FTSE 100 history](https://finance.yahoo.com/quote/%5EFTSE/history/) · [Nikkei 225 history](https://finance.yahoo.com/quote/%5EN225/history/)
 
-The London FX column is USD per GBP. Tokyo uses JPY per USD. When a US holiday interrupts the FX series, the ledger uses the last published rate. [Federal Reserve GBP](https://www.federalreserve.gov/releases/h10/Hist/dat00_uk.htm) · [Federal Reserve JPY](https://www.federalreserve.gov/releases/h10/Hist/dat00_ja.htm) · [1999 year-end rates](https://www.federalreserve.gov/releases/h10/20000103/h10.htm)
+The London, Frankfurt and Paris FX columns are USD per GBP or EUR. Tokyo, Hong Kong and Seoul use local units per USD. When a US holiday interrupts the FX series, the ledger uses the last published rate. [Federal Reserve GBP](https://www.federalreserve.gov/releases/h10/Hist/dat00_uk.htm) · [Federal Reserve JPY](https://www.federalreserve.gov/releases/h10/Hist/dat00_ja.htm) · [1999 year-end rates](https://www.federalreserve.gov/releases/h10/20000103/h10.htm) · [Federal Reserve EUR](https://www.federalreserve.gov/releases/h10/Hist/dat00_eu.htm) · [Federal Reserve HKD](https://www.federalreserve.gov/releases/h10/Hist/dat00_hk.htm) · [Federal Reserve KRW](https://www.federalreserve.gov/releases/h10/Hist/dat00_ko.htm)
+
+## Frankfurt, Paris, Hong Kong and Seoul
+
+Each venue takes its weekly signal from its home country: Germany for Frankfurt, France for Paris, Hong Kong for Hong Kong (China when Hong Kong does not exist), and Korea for Seoul. Hong Kong and Seoul draw wider weekly noise than Frankfurt and Paris.
+
+Every company row comes from a dated daily source, and the 1999 close comes from the company's own report or the exchange's fact book where Yahoo's series starts later. A company without a sourced 1999 close or a sourced cap is left out rather than estimated. That drops Siemens, DaimlerChrysler, Deutsche Bank, SAP, Alcatel, AXA, Vivendi, SK Telecom, KEPCO, POSCO and Hyundai Motor for now.
+
+A few sessions have a close but no sourced open. The desk then shows the prior close until the next sourced open. Deutsche Telekom and Allianz have no sourced opens for January 3 to 5, so they first move on January 6. Hong Kong's three companies have no January 3 session, so they first move on January 4. Seoul opened a day late, on January 4, after the millennium holiday.
+
+Hong Kong closed on February 4 and 7 for Lunar New Year, and Seoul on February 4 for Seollal. Frankfurt and Paris traded every weekday. [Holiday ledger](exchange_holidays.csv)
+
+Some prices are on a later share basis in their source and are restored to the 2000 basis: TotalFina ×4, Carrefour ×2, L'Oréal ×10, and LVMH ×5. Deutsche Telekom's and L'Oréal's caps are computed as the 1999 close times the shares outstanding. [DAX history](https://finance.yahoo.com/quote/%5EGDAXI/history/) · [CAC 40 history](https://finance.yahoo.com/quote/%5EFCHI/history/) · [Hang Seng history](https://finance.yahoo.com/quote/%5EHSI/history/) · [KOSPI history](https://finance.yahoo.com/quote/%5EKS11/history/) · [HKEx Fact Book 1999](https://www.hkex.com.hk/-/media/HKEX-Market/Market-Data/Statistics/Consolidated-Reports/HKEX-Fact-Book/HKEx-Fact-Book-1999/FB_1999.pdf)
 
 ## Indian historical observations
 

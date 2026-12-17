@@ -18,7 +18,18 @@ COLORS = [
     "#217245",
     "#29894d",
 ]
-VIEWS = ("Global", "Nasdaq", "London", "Tokyo", "BSE", "NSE")
+VIEWS = (
+    "Global",
+    "Nasdaq",
+    "London",
+    "Frankfurt",
+    "Paris",
+    "Tokyo",
+    "Hong Kong",
+    "Seoul",
+    "BSE",
+    "NSE",
+)
 WIDTH, HEIGHT = 1080, 596
 MAP = (15, 116, 770, 408)
 GFX = {}
@@ -442,22 +453,22 @@ def build():
     )
     action("heat_desk", "clr_country_flag = world_heat_open")
     for idx, view in enumerate(VIEWS):
-        x = 14 + idx * 103
         board.append(
             button(
                 "heat_filter_" + str(idx),
-                x,
-                55,
+                14 + idx * 78,
+                56,
                 "button_94x31",
                 key("heat_region_" + str(idx), view),
+                scale=0.82,
             )
         )
     line(
         "heat_portfolio",
-        633,
+        801,
         59,
-        425,
-        "Portfolio §Y$$[?world_market_portfolio_m|.1] M§!   P/L [?world_market_portfolio_pnl_m|+.1]   Dividends $$[?world_market_dividends_m|.1] M",
+        257,
+        "Portfolio §Y$$[?world_market_portfolio_m|.1] M§!   P/L [?world_market_portfolio_pnl_m|+.1]",
         align="right",
     )
     line(
