@@ -54,6 +54,28 @@ def test_invalid_dump_preserves_previous_csv(tmp_path: Path, failure: str):
     assert destination.read_text(encoding="utf-8") == "previous export"
 
 
+def test_rolling_archive_starts_at_oldest_retained_week(tmp_path: Path):
+    source, destination = tmp_path / "dump.log", tmp_path / "rolling.csv"
+    weeks = [
+        f"MD_MARKET_ROW|{week}|Friday {week}|{pair}|30.20|0.125|END"
+        for week in (40, 41)
+        for pair in (1, 3, 5, 7, 9, 11)
+    ]
+    source.write_text("\n".join(["MD_MARKET_BEGIN_WORLD", *weeks, "MD_MARKET_END"]))
+    assert export_csv(source, destination) == len(weeks)
+    with destination.open(encoding="utf-8-sig") as stream:
+        assert [row["week"] for row in csv.DictReader(stream)][::6] == ["40", "41"]
+    for invalid in (
+        weeks[:6] + weeks[:6],
+        [w.replace("|40|", "|0|") for w in weeks[:6]],
+    ):
+        source.write_text(
+            "\n".join(["MD_MARKET_BEGIN_WORLD", *invalid, "MD_MARKET_END"])
+        )
+        with pytest.raises(ValueError):
+            export_csv(source, destination)
+
+
 @pytest.mark.parametrize("with_share", [True, False])
 def test_world_archive_requires_all_baskets(tmp_path: Path, with_share: bool):
     source, dest = tmp_path / "world.log", tmp_path / "world.csv"
