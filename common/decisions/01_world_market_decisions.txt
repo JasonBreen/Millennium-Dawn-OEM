@@ -1,0 +1,365 @@
+world_market_government = {
+	world_market_impose_capital_controls = {
+		icon = international_bankers
+		cost = 50
+		visible = {
+			NOT = { has_country_flag = world_market_capital_controls }
+			NOT = {
+				AND = {
+					tag = CHI
+					country_exists = HKG
+				}
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision world_market_impose_capital_controls"
+			custom_effect_tooltip = world_market_impose_capital_controls_tt
+			hidden_effect = {
+				set_country_flag = world_market_capital_controls
+				set_temp_variable = { market_mark = 1 }
+				set_temp_variable = { market_mark_controls = 1 }
+				world_market_mark_home_venues = yes
+			}
+		}
+		ai_will_do = {
+			base = 0
+			modifier = {
+				add = 3
+				world_market_home_slumped = yes
+			}
+			modifier = {
+				add = 2
+				has_war = yes
+			}
+		}
+	}
+
+	world_market_lift_capital_controls = {
+		icon = international_bankers
+		visible = { has_country_flag = world_market_capital_controls }
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = world_market_controls_settled_tt
+				has_country_flag = {
+					flag = world_market_capital_controls
+					days > 90
+				}
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision world_market_lift_capital_controls"
+			custom_effect_tooltip = world_market_lift_capital_controls_tt
+			hidden_effect = {
+				clr_country_flag = world_market_capital_controls
+				set_temp_variable = { market_mark = 0 }
+				set_temp_variable = { market_mark_controls = 1 }
+				world_market_mark_home_venues = yes
+			}
+		}
+		ai_will_do = {
+			base = 5
+			modifier = {
+				factor = 0
+				OR = {
+					has_war = yes
+					world_market_home_slumped = yes
+				}
+			}
+		}
+	}
+
+	world_market_support_exchange = {
+		icon = money_dec
+		days_re_enable = 7
+		visible = { world_market_home_slumped = yes }
+		custom_cost_trigger = { check_variable = { treasury > 4.99 } }
+		custom_cost_text = cost_5_0
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision world_market_support_exchange"
+			set_temp_variable = { treasury_change = -5 }
+			modify_treasury_effect = yes
+			custom_effect_tooltip = world_market_support_exchange_tt
+			hidden_effect = {
+				set_temp_variable = { market_mark = 1 }
+				set_temp_variable = { market_mark_support = 1 }
+				world_market_mark_home_venues = yes
+			}
+		}
+		ai_will_do = {
+			base = 5
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+		}
+	}
+
+	world_market_halt_exchange = {
+		icon = eng_investment_icon
+		cost = 25
+		days_re_enable = 7
+		visible = { world_market_home_slumped = yes }
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision world_market_halt_exchange"
+			custom_effect_tooltip = world_market_halt_exchange_tt
+			hidden_effect = {
+				set_temp_variable = { market_mark = 1 }
+				set_temp_variable = { market_mark_halt = 1 }
+				world_market_mark_home_venues = yes
+			}
+		}
+		ai_will_do = { base = 2 }
+	}
+
+	world_market_sell_sbin = {
+		icon = attract_foreign_investor
+		cost = 25
+		days_re_enable = 180
+		visible = {
+			tag = RAJ
+			check_variable = { global.world_market_state_stake^30 > 0 }
+		}
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = world_market_venue_open_tt
+				check_variable = { global.world_market_closed^0 = 0 }
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision world_market_sell_sbin"
+			custom_effect_tooltip = world_market_sell_state_stake_tt
+			hidden_effect = {
+				set_temp_variable = { market_asset = 30 }
+				world_market_sell_state_stake = yes
+			}
+		}
+		ai_will_do = {
+			base = 1
+			modifier = {
+				add = 4
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	world_market_sell_bhel = {
+		icon = attract_foreign_investor
+		cost = 25
+		days_re_enable = 180
+		visible = {
+			tag = RAJ
+			check_variable = { global.world_market_state_stake^34 > 0 }
+		}
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = world_market_venue_open_tt
+				check_variable = { global.world_market_closed^0 = 0 }
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision world_market_sell_bhel"
+			custom_effect_tooltip = world_market_sell_state_stake_tt
+			hidden_effect = {
+				set_temp_variable = { market_asset = 34 }
+				world_market_sell_state_stake = yes
+			}
+		}
+		ai_will_do = {
+			base = 1
+			modifier = {
+				add = 4
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	world_market_sell_hindpetro = {
+		icon = attract_foreign_investor
+		cost = 25
+		days_re_enable = 180
+		visible = {
+			tag = RAJ
+			check_variable = { global.world_market_state_stake^35 > 0 }
+		}
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = world_market_venue_open_tt
+				check_variable = { global.world_market_closed^0 = 0 }
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision world_market_sell_hindpetro"
+			custom_effect_tooltip = world_market_sell_state_stake_tt
+			hidden_effect = {
+				set_temp_variable = { market_asset = 35 }
+				world_market_sell_state_stake = yes
+			}
+		}
+		ai_will_do = {
+			base = 1
+			modifier = {
+				add = 4
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	world_market_sell_ntt = {
+		icon = attract_foreign_investor
+		cost = 25
+		days_re_enable = 180
+		visible = {
+			tag = JAP
+			check_variable = { global.world_market_state_stake^25 > 0 }
+		}
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = world_market_venue_open_tt
+				check_variable = { global.world_market_closed^5 = 0 }
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision world_market_sell_ntt"
+			custom_effect_tooltip = world_market_sell_state_stake_tt
+			hidden_effect = {
+				set_temp_variable = { market_asset = 25 }
+				world_market_sell_state_stake = yes
+			}
+		}
+		ai_will_do = {
+			base = 1
+			modifier = {
+				add = 4
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	world_market_sell_deutsche_telekom = {
+		icon = attract_foreign_investor
+		cost = 25
+		days_re_enable = 180
+		visible = {
+			tag = GER
+			check_variable = { global.world_market_state_stake^47 > 0 }
+		}
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = world_market_venue_open_tt
+				check_variable = { global.world_market_closed^6 = 0 }
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision world_market_sell_deutsche_telekom"
+			custom_effect_tooltip = world_market_sell_state_stake_tt
+			hidden_effect = {
+				set_temp_variable = { market_asset = 47 }
+				world_market_sell_state_stake = yes
+			}
+		}
+		ai_will_do = {
+			base = 1
+			modifier = {
+				add = 4
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	world_market_sell_france_telecom = {
+		icon = attract_foreign_investor
+		cost = 25
+		days_re_enable = 180
+		visible = {
+			tag = FRA
+			check_variable = { global.world_market_state_stake^49 > 0 }
+		}
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = world_market_venue_open_tt
+				check_variable = { global.world_market_closed^7 = 0 }
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision world_market_sell_france_telecom"
+			custom_effect_tooltip = world_market_sell_state_stake_tt
+			hidden_effect = {
+				set_temp_variable = { market_asset = 49 }
+				world_market_sell_state_stake = yes
+			}
+		}
+		ai_will_do = {
+			base = 1
+			modifier = {
+				add = 4
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	world_market_sell_china_telecom = {
+		icon = attract_foreign_investor
+		cost = 25
+		days_re_enable = 180
+		visible = {
+			tag = CHI
+			check_variable = { global.world_market_state_stake^54 > 0 }
+		}
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = world_market_venue_open_tt
+				check_variable = { global.world_market_closed^8 = 0 }
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision world_market_sell_china_telecom"
+			custom_effect_tooltip = world_market_sell_state_stake_tt
+			hidden_effect = {
+				set_temp_variable = { market_asset = 54 }
+				world_market_sell_state_stake = yes
+			}
+		}
+		ai_will_do = {
+			base = 1
+			modifier = {
+				add = 4
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	world_market_sell_korea_telecom = {
+		icon = attract_foreign_investor
+		cost = 25
+		days_re_enable = 180
+		visible = {
+			tag = KOR
+			check_variable = { global.world_market_state_stake^57 > 0 }
+		}
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = world_market_venue_open_tt
+				check_variable = { global.world_market_closed^9 = 0 }
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision world_market_sell_korea_telecom"
+			custom_effect_tooltip = world_market_sell_state_stake_tt
+			hidden_effect = {
+				set_temp_variable = { market_asset = 57 }
+				world_market_sell_state_stake = yes
+			}
+		}
+		ai_will_do = {
+			base = 1
+			modifier = {
+				add = 4
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+}

@@ -4,7 +4,7 @@ For private company financing, see [Venture capital in OEM](venture-capital.md).
 
 From January 3 in a fresh 2000 campaign, open **Trade → Economy → World Markets**. The **Markets** map button and **Decisions → World markets** also open the heatmap. Select a company, choose an order size of $10M, $50M, or $250M, then press **Buy**, **Sell**, or **Sell all**. The treasury settles in US dollars.
 
-The global view shows 38 companies once each. The exchange filters show seven Nasdaq companies, four London companies, six Tokyo companies, 17 Mumbai companies, and 21 NSE companies. A share listed on both Indian exchanges has one executable quote and one portfolio position. The **Exchange desk** button opens the five basket tickets and history export.
+The global view shows 49 companies once each. The exchange filters show seven Nasdaq, four London, two Frankfurt, five Paris, six Tokyo, three Hong Kong, one Seoul, 17 Mumbai, and 21 NSE companies. A share listed on both Indian exchanges has one executable quote and one portfolio position. The **Exchange desk** button opens the nine basket tickets and history export.
 
 ![Five exchanges grouped by sector in the running OEM campaign, week ending February 4, 2000](screenshots/global-february-04.png)
 
@@ -55,17 +55,82 @@ The historical quotes end with the February 29 close. From Monday, March 6, ever
 - −1 while in sovereign default, plus a one-time −15 when the default begins
 - two uniform draws of ±2.4 each, or ±3.7 for India
 
-The NSE basket takes the Mumbai return plus two draws of ±0.5 each, so the two Indian baskets move closely but not identically. Infosys and the other companies add two draws of ±3 each. Each weekly return is capped at ±20%, and no quote falls below $1. Returns apply to the dollar quotes directly; exchange rates are no longer modeled. If a venue's home country no longer exists, the venue closes and its quotes stop moving.
+The NSE basket takes the Mumbai return plus two draws of ±0.5 each, so the two Indian baskets move closely but not identically. Companies, including Infosys, follow the rules in [Company fundamentals](#company-fundamentals). Each weekly return is capped at ±20%, and no quote falls below $1. Returns apply to the dollar quotes directly; exchange rates are no longer modeled. If a venue's home country no longer exists, the venue closes and its quotes stop moving.
 
 Holdings pay 0.5% of their market value every 13 weekly archives. A government in sovereign default cannot buy, and at the next Monday open it sells every holding at 10% below market and loses its queued orders.
 
+## Company fundamentals
+
+Each company's weekly return starts from its venue's return and then applies its sector:
+
+- Technology moves 1.4 times the venue return. Financials move 1.3 times. Consumer Staples and Utilities move 0.6 times. Other sectors move with the venue.
+- Energy adds 0.6 times the week's percent change in the world oil price. Materials add 0.4 times the week's percent change in the world steel price. Each price change is capped at ±10%.
+- Every company then adds two draws of ±3 each.
+
+Four companies also respond to their corporate-history choices. Each route listed below adds or subtracts 0.1 percentage points a week for as long as the home country holds it. The total is capped at ±0.4.
+
+| Company | Rewarded routes | Punished routes |
+| --- | --- | --- |
+| Microsoft | Cloud commitment, the OpenAI bet | Breakup, the Nokia double-down, defending the desktop |
+| Intel | Performance per watt, the integrated platform | The frequency race, the internal process rescue |
+| Apple Computer | Retail stores, the carrier launch, the curated store, services, own silicon | Keeping the Macintosh first |
+| Sony | The image-sensor pivot, one group strategy | The Cell architecture, proprietary formats |
+
+The routes follow what investors rewarded or punished after the real decisions. The historical route is not always the rewarded one: Intel's frequency race and Sony's Cell console both cost shareholders.
+
+## The dot-com bust
+
+In the first simulated week, the United States receives the March 10 Nasdaq peak and chooses how the Federal Reserve answers it. The answer sets a weekly fall, the total points to lose, and a recovery afterward:
+
+| Answer | Weekly fall | Total | Recovery | Cost |
+| --- | ---: | ---: | --- | --- |
+| Keep raising rates on schedule (historical) | 0.9 | 110 | +0.5 a week for 52 weeks | none |
+| Pause and signal cheaper money | 0.6 | 80 | +0.3 a week for 26 weeks | Easy Money for two years: +3% consumer goods, +2% stability |
+| Tighten hard and end the mania now | 2.5 | 60 | +0.4 a week for 52 weeks | −3% stability |
+
+The fall and the recovery are added to the Nasdaq venue return, so Nasdaq technology companies take 1.4 times as much through their sector beta. Technology and Communication Services companies on other exchanges add the same points once. When the total is spent, the United States receives a notice that technology shares have found a floor, and the recovery begins the following week. If the United States does not exist in the first simulated week, there is no bust.
+
+## Government levers
+
+From March 2000, each venue's home country gets **Decisions → World Markets Policy**. India governs Mumbai and NSE. Hong Kong governs its exchange once released, and China until then.
+
+- **Capital controls** (50 political power) bar other countries from buying on your exchanges. Your exchanges' weekly noise halves, and their weekly return drops 0.2 points while the controls last. They can be lifted after 90 days. Each week an exchange takes its controls from its current home country, so a newly released Hong Kong starts without China's.
+- **Support the exchange** (5 billion) opens in the week after one of your exchanges loses more than 10%. Next week that exchange loses at most 2%, as with Hong Kong's August 1998 intervention.
+- **Halt trading** (25 political power) opens on the same condition. The exchange closes for the next week, so prices hold and orders are refused.
+- **State share sales** (25 political power, every 180 days) place up to 10 points of a government stake at the current quote. Proceeds are the tranche times the company's current market cap, which is the 1999 cap scaled by the quote. The share price falls 3% on each sale.
+
+| Company | Seller | Stake at end-1999 |
+|---|---|---:|
+| State Bank of India | India (held by the Reserve Bank) | 59.73% |
+| BHEL | India | 67.72% |
+| Hindustan Petroleum | India | 51% |
+| NTT | Japan | 53.15% |
+| Deutsche Telekom | Germany | 65% |
+| France Telecom | France | 63.2% |
+| China Telecom (Hong Kong) | China | 75.03% |
+| Korea Telecom | Korea | 58.99% |
+
+The stakes are in the `state_stake` column of [companies.csv](companies.csv), with a source for each. Hindustan Petroleum's figure is rounded in every source found. The sale decisions name their company's asset ID, so a renumbering must update `common/decisions/01_world_market_decisions.txt`.
+
 ## International baskets
 
-Nasdaq follows the Nasdaq Composite at $0.01 per index point. London follows the FTSE 100 at £0.01 per point. Tokyo follows the Nikkei 225 at ¥1 per point. These are game exchange baskets. The percentage return uses the benchmark in its local currency. The executable USD quote uses the dated foreign exchange rate. The ledger records the actual local session date, index points, FX rate and resulting quote for each observation. [Bundled observations](international_baskets.csv)
+Nasdaq follows the Nasdaq Composite at $0.01 per index point. London follows the FTSE 100 at £0.01 per point. Tokyo follows the Nikkei 225 at ¥1 per point. Frankfurt follows the DAX and Paris the CAC 40, each at €0.01 per point. Hong Kong follows the Hang Seng at HK$0.10 per point. Seoul follows the KOSPI at ₩100 per point. These are game exchange baskets. The percentage return uses the benchmark in its local currency. The executable USD quote uses the dated foreign exchange rate. The ledger records the actual local session date, index points, FX rate and resulting quote for each observation. [Bundled observations](international_baskets.csv)
 
-Weeks open at the first available local session. Friday's mark uses the week's last local close, including Tokyo's Thursday close on February 10. A closed venue keeps its last quote visible and rejects weekday orders. Holiday Mondays expire queued orders before the exchange reopens. The three international series cover January and February 2000. The grid retains the date of its last complete historical week. [Nasdaq Composite history](https://finance.yahoo.com/quote/%5EIXIC/history/) · [FTSE 100 history](https://finance.yahoo.com/quote/%5EFTSE/history/) · [Nikkei 225 history](https://finance.yahoo.com/quote/%5EN225/history/)
+Weeks open at the first available local session. Friday's mark uses the week's last local close, including Tokyo's Thursday close on February 10. A closed venue keeps its last quote visible and rejects weekday orders. Holiday Mondays expire queued orders before the exchange reopens. The seven international series cover January and February 2000. The grid retains the date of its last complete historical week. [Nasdaq Composite history](https://finance.yahoo.com/quote/%5EIXIC/history/) · [FTSE 100 history](https://finance.yahoo.com/quote/%5EFTSE/history/) · [Nikkei 225 history](https://finance.yahoo.com/quote/%5EN225/history/)
 
-The London FX column is USD per GBP. Tokyo uses JPY per USD. When a US holiday interrupts the FX series, the ledger uses the last published rate. [Federal Reserve GBP](https://www.federalreserve.gov/releases/h10/Hist/dat00_uk.htm) · [Federal Reserve JPY](https://www.federalreserve.gov/releases/h10/Hist/dat00_ja.htm) · [1999 year-end rates](https://www.federalreserve.gov/releases/h10/20000103/h10.htm)
+The London, Frankfurt and Paris FX columns are USD per GBP or EUR. Tokyo, Hong Kong and Seoul use local units per USD. When a US holiday interrupts the FX series, the ledger uses the last published rate. [Federal Reserve GBP](https://www.federalreserve.gov/releases/h10/Hist/dat00_uk.htm) · [Federal Reserve JPY](https://www.federalreserve.gov/releases/h10/Hist/dat00_ja.htm) · [1999 year-end rates](https://www.federalreserve.gov/releases/h10/20000103/h10.htm) · [Federal Reserve EUR](https://www.federalreserve.gov/releases/h10/Hist/dat00_eu.htm) · [Federal Reserve HKD](https://www.federalreserve.gov/releases/h10/Hist/dat00_hk.htm) · [Federal Reserve KRW](https://www.federalreserve.gov/releases/h10/Hist/dat00_ko.htm)
+
+## Frankfurt, Paris, Hong Kong and Seoul
+
+Each venue takes its weekly signal from its home country: Germany for Frankfurt, France for Paris, Hong Kong for Hong Kong (China when Hong Kong does not exist), and Korea for Seoul. Hong Kong and Seoul draw wider weekly noise than Frankfurt and Paris.
+
+Every company row comes from a dated daily source, and the 1999 close comes from the company's own report or the exchange's fact book where Yahoo's series starts later. A company without a sourced 1999 close or a sourced cap is left out rather than estimated. That drops Siemens, DaimlerChrysler, Deutsche Bank, SAP, Alcatel, AXA, Vivendi, SK Telecom, KEPCO, POSCO and Hyundai Motor for now.
+
+A few sessions have a close but no sourced open. The desk then shows the prior close until the next sourced open. Deutsche Telekom and Allianz have no sourced opens for January 3 to 5, so they first move on January 6. Hong Kong's three companies have no January 3 session, so they first move on January 4. Seoul opened a day late, on January 4, after the millennium holiday.
+
+Hong Kong closed on February 4 and 7 for Lunar New Year, and Seoul on February 4 for Seollal. Frankfurt and Paris traded every weekday. [Holiday ledger](exchange_holidays.csv)
+
+Some prices are on a later share basis in their source and are restored to the 2000 basis: TotalFina ×4, Carrefour ×2, L'Oréal ×10, and LVMH ×5. Deutsche Telekom's and L'Oréal's caps are computed as the 1999 close times the shares outstanding. [DAX history](https://finance.yahoo.com/quote/%5EGDAXI/history/) · [CAC 40 history](https://finance.yahoo.com/quote/%5EFCHI/history/) · [Hang Seng history](https://finance.yahoo.com/quote/%5EHSI/history/) · [KOSPI history](https://finance.yahoo.com/quote/%5EKS11/history/) · [HKEx Fact Book 1999](https://www.hkex.com.hk/-/media/HKEX-Market/Market-Data/Statistics/Consolidated-Reports/HKEX-Fact-Book/HKEx-Fact-Book-1999/FB_1999.pdf)
 
 ## Indian historical observations
 
