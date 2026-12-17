@@ -17,12 +17,18 @@ import glob
 import os
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 from typing import Dict, List, Set, Tuple
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from shared_utils import blank_quoted_strings, extract_block_from_text
+from shared_utils import (
+    blank_quoted_strings,
+    extract_block_from_text,
+    iter_statements,
+    read_script,
+)
 from validator_common import BaseValidator, run_validator_main, strip_comments
 
 COUNTRY_TAG_DIR = "common/country_tags"
@@ -35,6 +41,8 @@ CULTURE_REGISTRY = "common/graphicalculturetype.txt"
 GROUP_TRIGGER_DIR = "common/scripted_triggers"
 GROUP_TRIGGER_FILE = f"{GROUP_TRIGGER_DIR}/MD_Country_Groups_Triggers.txt"
 SCRIPTED_EFFECT_DIR = "common/scripted_effects"
+STARTUP_EFFECT_FILE = f"{SCRIPTED_EFFECT_DIR}/00_startup_effects.txt"
+STARTUP_COUNTRY_GROUPS = (("global.bri_eligible_countries", "is_bri_eligible_country"),)
 
 # Script keywords that a country tag must never be, from the country list rules.
 RESERVED_TAGS = frozenset({"NOT", "AND", "TAG", "OOB", "LOG", "NUM", "RED"})
@@ -156,6 +164,36 @@ def _region_members(text: str) -> Tuple[Dict[str, Set[str]], List[str]]:
         if body:
             members.setdefault(match.group(1), set()).update(MEMBER_RE.findall(body))
     return members, [name for name in REGION_TRIGGERS if name not in members]
+
+
+def country_group_drift(mod: Path, array: str, trigger: str) -> str | None:
+    """Compare a startup array with the original tags in its matching OR trigger."""
+    startup = read_script(str(mod / STARTUP_EFFECT_FILE))
+    expected = Counter(
+        re.findall(rf"\b{re.escape(array)}\s*=\s*([A-Z0-9]{{3}})\b", startup)
+    )
+    if not expected:
+        return f"no entries found for {array}"
+    body = read_script(str(mod / GROUP_TRIGGER_FILE))
+    for name in (trigger, "OR"):
+        blocks = [
+            block
+            for key, _, block in iter_statements(body)
+            if key == name and block is not None
+        ]
+        if len(blocks) != 1:
+            return f"expected one {name} block for {trigger}, found {len(blocks)}"
+        body = blocks[0]
+    actual = Counter(
+        tag for key, tag, _ in iter_statements(body) if key == "original_tag" and tag
+    )
+    if expected == actual:
+        return None
+    return (
+        f"{trigger} drifted from {array}: "
+        f"missing {sorted((expected - actual).elements())}, "
+        f"extra {sorted((actual - expected).elements())}"
+    )
 
 
 class Validator(BaseValidator):

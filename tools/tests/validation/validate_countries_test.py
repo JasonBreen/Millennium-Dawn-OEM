@@ -1,5 +1,6 @@
 """Tests for `validate_countries.py` (minimum configuration per country tag)."""
 
+import pytest
 import validate_countries as V
 from shared.suite import issue_messages, write_under
 
@@ -91,6 +92,34 @@ def test_complete_configuration_is_clean(tmp_path):
     _write(tmp_path)
 
     assert _run(tmp_path)._issues == []
+
+
+# case: (startup tags, trigger text, expected finding)
+_GROUP_CASES = {
+    "reordered": (["AAA", "B02"], _block("member", ["B02", "AAA"]), None),
+    "empty array": ([], _block("member", []), "no entries found for global.sample"),
+    "missing trigger": (["AAA"], "", "expected one member block for member, found 0"),
+    "duplicate OR": (
+        ["AAA"],
+        "member = { OR = {} OR = {} }",
+        "expected one OR block for member, found 2",
+    ),
+    "missing and duplicate": (
+        ["AAA", "BBB"],
+        _block("member", ["BBB", "BBB"]),
+        "member drifted from global.sample: missing ['AAA'], extra ['BBB']",
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    ("tags", "script", "finding"), _GROUP_CASES.values(), ids=_GROUP_CASES.keys()
+)
+def test_country_group_drift(tmp_path, tags, script, finding):
+    startup = "".join(f"add_to_array = {{ global.sample = {tag} }}\n" for tag in tags)
+    write_under(tmp_path, V.STARTUP_EFFECT_FILE, startup + "globalXsample = CCC\n")
+    write_under(tmp_path, V.GROUP_TRIGGER_FILE, script)
+    assert V.country_group_drift(tmp_path, "global.sample", "member") == finding
 
 
 def test_missing_country_definition_is_reported(tmp_path):
