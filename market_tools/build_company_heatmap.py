@@ -19,7 +19,17 @@ COLORS = [
     "#29894d",
 ]
 VIEWS = ("Global", "Nasdaq", "London", "Tokyo", "BSE", "NSE")
-WIDTH, HEIGHT = 1080, 596
+# Exchange baskets share the asset index space with companies.
+BASKETS = {
+    0: ("SENSEX", "Mumbai basket"),
+    1: ("NIFTY", "NSE basket"),
+    3: ("NASDAQ", "Nasdaq basket"),
+    4: ("FTSE 100", "London basket"),
+    5: ("NIKKEI 225", "Tokyo basket"),
+}
+# Status bar lamps: venue index and label.
+LAMPS = ((0, "BSE"), (1, "NSE"), (3, "NDQ"), (4, "LSE"), (5, "TSE"))
+WIDTH, HEIGHT = 1080, 622
 MAP = (15, 116, 770, 408)
 GFX = {}
 LOC = {}
@@ -155,7 +165,8 @@ def button(name, x, y, sprite, label=None, tip=None, scale=1):
     if scale != 1:
         props.append(f"scale = {scale}")
     if label:
-        props += ['buttonFont = "hoi_16mbs"', f'buttonText = "{label}"']
+        font = "md_wire_16" if sprite.startswith("wire_") else "hoi_16mbs"
+        props += [f'buttonFont = "{font}"', f'buttonText = "{label}"']
     if tip:
         props += [f'pdx_tooltip = "{tip}"']
     return node("buttonType", name, [*props, "clicksound = click_default"])
@@ -289,6 +300,7 @@ def view_panel(index, view, companies, listing_ids):
                         + short.lower().replace(".", "").replace(" ", "_"),
                         short,
                     ),
+                    "md_wire_16",
                     h=18,
                 )
             )
@@ -378,6 +390,40 @@ def view_panel(index, view, companies, listing_ids):
     return panel
 
 
+def status_bar(y, width):
+    """Sunken status cells: clock, session, venue lamps and the account."""
+    cells = [
+        ("status_clock", 4, 170, "wire_status_date"),
+        ("status_session", 176, 280, "wire_status_session"),
+        ("status_lamps", 458, 300, None),
+        ("status_account", 760, width - 764, "wire_status_account"),
+    ]
+    items = []
+    for name, x, w, label in cells:
+        items.append(panel(name + "_cell", x, y, w, 22, "wire_status"))
+        if label:
+            align = "right" if name == "status_account" else "left"
+            items.append(
+                text(name, x + 6, y + 2, w - 12, label, "md_wire_16", align, 18)
+            )
+    for i, (venue, label) in enumerate(LAMPS):
+        lamp = f"status_lamp_{venue}"
+        items.append(icon(lamp, 466 + i * 58, y + 4, "wire_lamp"))
+        FRAMES[lamp] = f"global.world_wire_lamp^{venue}"
+        items.append(
+            text(
+                lamp + "_label",
+                483 + i * 58,
+                y + 2,
+                38,
+                f"wire_lamp_{venue}",
+                "md_wire_16",
+                h=18,
+            )
+        )
+    return items
+
+
 def defined(name, var, values):
     parts = []
     for idx, loc in values[1:]:
@@ -405,36 +451,50 @@ def build():
             "background",
             [
                 'name = "heat_background"',
-                'quadTextureSprite = "GFX_MD_tiled_window1_close"',
+                'quadTextureSprite = "GFX_wire_window"',
             ],
         )
     ]
 
     board.extend(
         [
-            panel("map_frame", 10, 89, 781, 444, "MD_tiled_window2_border"),
-            panel("ticket_frame", 794, 89, 275, 444, "MD_tiled_window1"),
-            panel("ticket_identity", 801, 96, 260, 101, "MD_tiled_window3_border"),
-            icon("market_emblem", 16, 15, "int_investments"),
-            icon("treasury_icon", 601, 16, "treasury"),
+            icon("title_bar", 3, 3, "wire_title_1074"),
+            panel("map_frame", 10, 89, 781, 444, "wire_sunken"),
+            panel("ticket_frame", 794, 89, 275, 444, "wire_groupbox"),
+            panel("ticket_identity", 801, 96, 260, 101, "wire_sunken"),
             icon("return_scale", 18, 548, "company_legend"),
         ]
     )
 
-    def line(name, x, y, w, val, font="hoi_16mbs", align="left", h=22):
+    def line(name, x, y, w, val, font="md_wire_16", align="left", h=22):
         board.append(text(name, x, y, w, key(name, val), font, align, h))
 
-    line("heat_title", 55, 6, 300, "World Markets", "hoi_30", h=42)
-    board.append(
-        button("heat_desk", 873, 10, "button_123x34", key("heat_desk", "Exchange desk"))
+    line(
+        "heat_title",
+        10,
+        5,
+        600,
+        "MD Markets Wire   -   Equity heatmap",
+        "hoi_16mbs",
+        h=18,
     )
-    board.append(button("heat_close", 1038, 9, "closebutton"))
+    board.append(
+        button(
+            "heat_desk",
+            576,
+            30,
+            "wire_button_130x24",
+            key("heat_desk", "Exchange desk"),
+        )
+    )
+    board.append(button("heat_close", 1053, 6, "wire_close"))
     line(
         "heat_account",
-        629,
-        16,
-        231,
-        "Treasury   $$[?treasury|.3] bn",
+        716,
+        33,
+        354,
+        "Treasury   §Y$$[?treasury|.3] bn§!",
+        align="right",
     )
     action(
         "heat_close",
@@ -442,13 +502,13 @@ def build():
     )
     action("heat_desk", "clr_country_flag = world_heat_open")
     for idx, view in enumerate(VIEWS):
-        x = 14 + idx * 103
+        x = 8 + idx * 94
         board.append(
             button(
                 "heat_filter_" + str(idx),
                 x,
-                55,
-                "button_94x31",
+                30,
+                "wire_button_90x24",
                 key("heat_region_" + str(idx), view),
             )
         )
@@ -470,8 +530,21 @@ def build():
     line("heat_asof", 372, 96, 405, "[GetWorldHeatAsOf]", align="right")
     for idx, view in enumerate(VIEWS):
         board.extend(view_panel(idx, view, companies, listing_ids))
-    line("heat_ticket", 811, 104, 243, "§YCompany order§!")
-    line("heat_ticker", 811, 132, 238, "[GetWorldHeatSymbol]", "hoi_24header", h=29)
+    line("heat_ticket", 811, 104, 150, "§YCompany order§!")
+    board.append(
+        button(
+            "heat_quote_page",
+            966,
+            101,
+            "wire_button_90x24",
+            key("heat_quote_page", "Quote page"),
+        )
+    )
+    action(
+        "heat_quote_page",
+        "set_variable = { world_wire_tab = 1 }\nclr_country_flag = world_heat_open",
+    )
+    line("heat_ticker", 811, 132, 238, "[GetWorldHeatSymbol]", "md_wire_24", h=29)
     line("heat_name", 812, 161, 242, "[GetWorldHeatName]", h=34)
     line("heat_venue", 812, 204, 242, "[GetWorldHeatVenue]   /   [GetWorldHeatSector]")
     line(
@@ -497,7 +570,7 @@ def build():
         314,
         244,
         "USD    §Y[?global.indian_market_quotes^world_heat_asset|.2]§!",
-        "hoi_24header",
+        "md_wire_24",
         h=30,
     )
     line("heat_session", 812, 345, 241, "[GetWorldMarketOrderSession]")
@@ -507,26 +580,16 @@ def build():
         board.append(
             button(
                 name,
-                812 + i * 81,
-                389,
-                "button_94x31",
+                812 + i * 82,
+                392,
+                "wire_button_78x24",
                 "world_market_qty_" + tag,
-                scale=0.82,
             )
         )
         action(name, f"set_variable = {{ world_market_order_m = {amount} }}")
-    for x, tag, val in [(812, "buy", "1"), (893, "sell", "-1")]:
+    for x, tag, val in [(812, "buy", "1"), (894, "sell", "-1")]:
         name = "heat_" + tag
-        board.append(
-            button(
-                name,
-                x,
-                425,
-                "button_121x38_" + ("green" if tag == "buy" else "red"),
-                "world_market_" + tag,
-                scale=0.66,
-            )
-        )
+        board.append(button(name, x, 428, "wire_button_78x24", "world_market_" + tag))
         action(
             name,
             "set_temp_variable = { market_order_m = { value = world_market_order_m max = 10 multiply = "
@@ -536,11 +599,10 @@ def build():
     board.append(
         button(
             "heat_sell_all",
-            974,
-            425,
-            "button_94x31",
+            976,
+            428,
+            "wire_button_78x24",
             "world_market_sell_all",
-            scale=0.82,
         )
     )
     action(
@@ -568,7 +630,15 @@ def build():
             "> 8%",
         ]
     ):
-        line("heat_scale_" + str(i), 18 + i * 66, 551, 63, label, align="center")
+        line(
+            "heat_scale_" + str(i),
+            18 + i * 66,
+            551,
+            63,
+            label,
+            "hoi_16mbs",
+            align="center",
+        )
     line("heat_archived", 18, 575, 720, "[GetWorldHeatArchived]", h=17)
     for i, (name, label) in enumerate(
         [
@@ -577,7 +647,9 @@ def build():
             ("next", "indian_market_next"),
         ]
     ):
-        board.append(button("heat_" + name, 745 + i * 105, 544, "button_94x31", label))
+        board.append(
+            button("heat_" + name, 745 + i * 108, 546, "wire_button_100x24", label)
+        )
         action(
             "heat_" + name,
             {
@@ -587,6 +659,7 @@ def build():
             }[name]
             + "\nindian_market_show_week = yes",
         )
+    board.extend(status_bar(HEIGHT - 26, WIDTH))
     TRIGGERS.update(
         heat_prev_click_enabled="check_variable = { indian_market_view_week > global.world_market_oldest_week }",
         heat_latest_click_enabled="check_variable = { global.indian_market_weeks > 0 }",
@@ -618,7 +691,18 @@ def build():
                     key("heat_data_" + field + "_" + c["asset_id"], value),
                 )
             )
+        for asset, (symbol, name) in BASKETS.items():
+            value = {"Symbol": symbol, "Name": name, "Sector": "Exchange basket"}
+            values.append(
+                (
+                    asset,
+                    key(f"heat_data_{field}_{asset}", value.get(title, "n/a")),
+                )
+            )
         definitions.append(defined("GetWorldHeat" + title, "world_heat_asset", values))
+        if title in ("Symbol", "Name"):
+            # Wire, movers and desk-log rows pass the asset as the gridbox value.
+            definitions.append(defined("GetWire" + title, "v", values))
     for c in companies:
         a = c["asset_id"]
         key(

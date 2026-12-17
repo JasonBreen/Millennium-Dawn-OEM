@@ -45,6 +45,13 @@ indian_market_advance_day = {
 		resize_array = { array = global.world_market_venue_return size = 6 value = 0 }
 		# Eight weekly colour cells for each basket asset, oldest first.
 		resize_array = { array = global.world_market_strip size = 48 value = 1 }
+		resize_array = { array = global.world_wire_lamp size = 6 value = 1 }
+		# Posted in reverse so the wire lists Nasdaq, London, Tokyo, BSE, then NSE.
+		add_to_array = { global.world_wire_venue_order = 1 }
+		add_to_array = { global.world_wire_venue_order = 0 }
+		add_to_array = { global.world_wire_venue_order = 5 }
+		add_to_array = { global.world_wire_venue_order = 4 }
+		add_to_array = { global.world_wire_venue_order = 3 }
 		set_variable = { global.world_market_oldest_week = 1 }
 		world_company_setup = yes
 		set_temp_variable = { market_inr_per_usd = 43.55 }
@@ -63,6 +70,7 @@ indian_market_advance_day = {
 		add_to_variable = { global.indian_market_weekday = 1 }
 	}
 	modulo_variable = { global.indian_market_weekday = 7 }
+	world_wire_set_lamps = yes
 	if = {
 		limit = { check_variable = { global.indian_market_weekday = 4 } }
 		set_variable = { global.indian_market_friday = global.date }
@@ -337,6 +345,7 @@ world_market_home_signal = {
 			limit = { NOT = { has_country_flag = world_market_default_shocked } }
 			set_country_flag = world_market_default_shocked
 			add_to_temp_variable = { market_signal = @world_market_default_shock }
+			set_temp_variable = { market_shocked = 1 }
 		}
 	}
 	else = { clr_country_flag = world_market_default_shocked }
@@ -351,6 +360,24 @@ world_market_home_signal = {
 # - market_noise: half-width of each uniform draw in percent.
 # - market_home_missing: 1 when the home country does not exist.
 world_market_venue_week = {
+	if = {
+		limit = {
+			check_variable = { market_home_missing = 1 }
+			check_variable = { global.world_market_closed^market_venue = 0 }
+		}
+		set_temp_variable = { wire_kind = 4 }
+		set_temp_variable = { wire_asset = market_venue }
+		set_temp_variable = { wire_value = 0 }
+		world_wire_post = yes
+	}
+	if = {
+		limit = { check_variable = { market_shocked = 1 } }
+		set_temp_variable = { wire_kind = 5 }
+		set_temp_variable = { wire_asset = market_venue }
+		set_temp_variable = { wire_value = @world_market_default_shock }
+		world_wire_post = yes
+		set_temp_variable = { market_shocked = 0 }
+	}
 	set_temp_variable_to_random = { var = market_draw_a min = -1 max = 1 }
 	set_temp_variable_to_random = { var = market_draw_b min = -1 max = 1 }
 	set_variable = {
@@ -397,6 +424,19 @@ indian_market_order = {
 			add_to_array = { indian_market_queue_orders = market_order_m }
 			add_to_array = { indian_market_queue_listings = market_order_listing }
 			set_variable = { indian_market_result = 2 }
+			set_temp_variable = { wire_kind = 3 }
+			set_temp_variable = { wire_value = market_order_m }
+			if = {
+				limit = { check_variable = { market_order_m = -1 } }
+				set_temp_variable = { wire_kind = 5 }
+			}
+			else_if = {
+				limit = { check_variable = { market_order_m < 0 } }
+				set_temp_variable = { wire_kind = 4 }
+				multiply_temp_variable = { wire_value = -1 }
+			}
+			set_temp_variable = { wire_asset = global.world_market_assets^market_order_listing }
+			world_wire_desk_post = yes
 		}
 		else = { set_variable = { indian_market_result = 6 } }
 	}
@@ -494,6 +534,10 @@ world_market_buy = {
 		set_variable = { indian_market_fill_shares_k = market_shares_k }
 		set_variable = { indian_market_fill_value_m = market_order_m }
 		set_variable = { indian_market_result = 1 }
+		set_temp_variable = { wire_kind = 1 }
+		set_temp_variable = { wire_asset = market_asset }
+		set_temp_variable = { wire_value = market_order_m }
+		world_wire_desk_post = yes
 	}
 }
 
@@ -525,6 +569,10 @@ world_market_sell = {
 		set_variable = { indian_market_fill_shares_k = { value = market_shares_k multiply = -1 } }
 		set_variable = { indian_market_fill_value_m = market_value_m }
 		set_variable = { indian_market_result = 1 }
+		set_temp_variable = { wire_kind = 2 }
+		set_temp_variable = { wire_asset = market_asset }
+		set_temp_variable = { wire_value = market_value_m }
+		world_wire_desk_post = yes
 	}
 }
 
@@ -587,6 +635,10 @@ world_market_pay_dividends = {
 	set_temp_variable = { market_cash_m = { value = world_market_portfolio_m multiply = @world_market_dividend_rate } }
 	add_to_variable = { world_market_dividends_m = market_cash_m }
 	world_market_post_cash = yes
+	set_temp_variable = { wire_kind = 6 }
+	set_temp_variable = { wire_asset = 0 }
+	set_temp_variable = { wire_value = market_cash_m }
+	world_wire_desk_post = yes
 }
 
 world_market_fire_sale = {
@@ -609,6 +661,10 @@ world_market_fire_sale = {
 	clear_array = indian_market_queue_listings
 	set_variable = { world_market_fire_sale_m = market_cash_m }
 	set_variable = { indian_market_result = 10 }
+	set_temp_variable = { wire_kind = 7 }
+	set_temp_variable = { wire_asset = 0 }
+	set_temp_variable = { wire_value = market_cash_m }
+	world_wire_desk_post = yes
 }
 
 # Effect: world_market_color
@@ -710,6 +766,7 @@ indian_market_archive_week = {
 			set_variable = { global.world_market_tape_change^market_asset = market_gain }
 		}
 	}
+	world_wire_post_week = yes
 	set_temp_variable = { market_dividend_week = { value = global.indian_market_weeks mod = 13 } }
 	every_country = {
 		limit = { check_variable = { indian_market_positions^num > 0 } }
@@ -872,6 +929,7 @@ world_heat_select = {
 }
 
 world_heat_read_position = {
+	world_wire_read_history = yes
 	clear_variable = world_heat_archived_quote
 	if = {
 		limit = { check_variable = { indian_market_view^num > 0 } }
@@ -899,4 +957,228 @@ world_heat_refresh = {
 		set_temp_variable = { market_gain = { value = market_gain multiply = 100 round = yes divide = 100 } }
 		add_to_array = { world_heat_changes = market_gain }
 	}
+	world_wire_rank_movers = yes
+}
+
+# Effect: world_wire_post
+# Purpose: Adds a headline to the top of the market wire and keeps the latest eight.
+# Parameters:
+# - wire_kind: 1 weekly close, 2 top gainer, 3 top loser, 4 venue halted, 5 default shock.
+# - wire_asset: basket or company asset index named by the headline.
+# - wire_value: return in percent.
+world_wire_post = {
+	add_to_array = { array = global.world_wire_kind value = wire_kind index = 0 }
+	add_to_array = { array = global.world_wire_asset value = wire_asset index = 0 }
+	add_to_array = { array = global.world_wire_value value = wire_value index = 0 }
+	add_to_array = { array = global.world_wire_date value = global.date index = 0 }
+	if = {
+		limit = { check_variable = { global.world_wire_kind^num > 8 } }
+		remove_from_array = { array = global.world_wire_kind index = 8 }
+		remove_from_array = { array = global.world_wire_asset index = 8 }
+		remove_from_array = { array = global.world_wire_value index = 8 }
+		remove_from_array = { array = global.world_wire_date index = 8 }
+	}
+}
+
+# Effect: world_wire_desk_post
+# Purpose: Adds a line to the scoped player's own desk log and keeps the latest four.
+# Parameters:
+# - wire_kind: 1 bought, 2 sold, 3 queued buy, 4 queued sell, 5 queued sell-all,
+#   6 dividend, 7 forced sale.
+# - wire_asset: asset index, 0 when the line names no listing.
+# - wire_value: amount in millions of US dollars.
+world_wire_desk_post = {
+	if = {
+		limit = { is_ai = no }
+		add_to_array = { array = world_wire_desk_kind value = wire_kind index = 0 }
+		add_to_array = { array = world_wire_desk_asset value = wire_asset index = 0 }
+		add_to_array = { array = world_wire_desk_value value = wire_value index = 0 }
+		add_to_array = { array = world_wire_desk_date value = global.date index = 0 }
+		if = {
+			limit = { check_variable = { world_wire_desk_kind^num > 4 } }
+			remove_from_array = { array = world_wire_desk_kind index = 4 }
+			remove_from_array = { array = world_wire_desk_asset index = 4 }
+			remove_from_array = { array = world_wire_desk_value index = 4 }
+			remove_from_array = { array = world_wire_desk_date index = 4 }
+		}
+	}
+}
+
+# Posts the week's biggest company loser and gainer, then each trading venue's close,
+# so the wire reads venues first.
+world_wire_post_week = {
+	set_temp_variable = { wire_best = -1 }
+	set_temp_variable = { wire_worst = -1 }
+	for_each_loop = {
+		array = global.world_market_change
+		index = market_asset
+		value = market_gain
+		if = {
+			limit = {
+				OR = {
+					check_variable = { market_asset = 2 }
+					check_variable = { market_asset > 5 }
+				}
+			}
+			if = {
+				limit = {
+					OR = {
+						check_variable = { wire_best = -1 }
+						check_variable = { market_gain > global.world_market_change^wire_best }
+					}
+				}
+				set_temp_variable = { wire_best = market_asset }
+			}
+			if = {
+				limit = {
+					OR = {
+						check_variable = { wire_worst = -1 }
+						check_variable = { market_gain < global.world_market_change^wire_worst }
+					}
+				}
+				set_temp_variable = { wire_worst = market_asset }
+			}
+		}
+	}
+	if = {
+		limit = { check_variable = { wire_worst > -1 } }
+		set_temp_variable = { wire_kind = 3 }
+		set_temp_variable = { wire_asset = wire_worst }
+		set_temp_variable = { wire_value = global.world_market_change^wire_worst }
+		world_wire_post = yes
+		set_temp_variable = { wire_kind = 2 }
+		set_temp_variable = { wire_asset = wire_best }
+		set_temp_variable = { wire_value = global.world_market_change^wire_best }
+		world_wire_post = yes
+	}
+	for_each_loop = {
+		array = global.world_wire_venue_order
+		value = market_venue
+		if = {
+			limit = {
+				OR = {
+					check_variable = { global.world_market_closed^market_venue = 0 }
+					date < 2000.3.5
+				}
+			}
+			set_temp_variable = { wire_kind = 1 }
+			set_temp_variable = { wire_asset = market_venue }
+			set_temp_variable = { wire_value = global.world_market_tape_change^market_venue }
+			world_wire_post = yes
+		}
+	}
+}
+
+# Lamp frames: 1 open, 2 weekend, 3 closed.
+world_wire_set_lamps = {
+	for_loop_effect = {
+		start = 0
+		end = 6
+		value = market_venue
+		set_variable = { global.world_wire_lamp^market_venue = 1 }
+		if = {
+			limit = { check_variable = { global.world_market_closed^market_venue = 1 } }
+			set_variable = { global.world_wire_lamp^market_venue = 3 }
+		}
+		else_if = {
+			limit = { check_variable = { global.indian_market_weekday > 4 } }
+			set_variable = { global.world_wire_lamp^market_venue = 2 }
+		}
+	}
+}
+
+# Reads the selected asset's close and return for each retained week, oldest first.
+world_wire_read_history = {
+	clear_array = world_wire_hist_close
+	clear_array = world_wire_hist_gain
+	clear_array = world_wire_hist_color
+	if = {
+		limit = { check_variable = { global.indian_market_weeks > 0 } }
+		set_temp_variable = { wire_close_slot = { value = world_heat_asset multiply = 2 add = 1 } }
+		set_temp_variable = { wire_gain_slot = { value = world_heat_asset multiply = 2 add = 2 } }
+		set_temp_variable = { wire_last_week = { value = global.indian_market_weeks add = 1 } }
+		for_loop_effect = {
+			start = global.world_market_oldest_week
+			end = wire_last_week
+			value = market_read_week
+			indian_market_read_week = yes
+			add_to_array = { world_wire_hist_close = market_record^wire_close_slot }
+			set_temp_variable = { market_gain = market_record^wire_gain_slot }
+			add_to_array = { world_wire_hist_gain = market_gain }
+			world_market_color = yes
+			add_to_array = { world_wire_hist_color = market_color }
+		}
+	}
+}
+
+# Ranks the five best and five worst companies by the displayed week's return.
+world_wire_rank_movers = {
+	clear_array = world_wire_up
+	clear_array = world_wire_down
+	if = {
+		limit = { check_variable = { indian_market_view^num > 0 } }
+		clear_temp_array = wire_used_up
+		clear_temp_array = wire_used_down
+		for_loop_effect = {
+			start = 0
+			end = 5
+			set_temp_variable = { wire_best = -1 }
+			set_temp_variable = { wire_worst = -1 }
+			for_each_loop = {
+				array = world_heat_changes
+				index = market_asset
+				value = market_gain
+				if = {
+					limit = {
+						OR = {
+							check_variable = { market_asset = 2 }
+							check_variable = { market_asset > 5 }
+						}
+					}
+					if = {
+						limit = {
+							NOT = { is_in_array = { wire_used_up = market_asset } }
+							OR = {
+								check_variable = { wire_best = -1 }
+								check_variable = { market_gain > world_heat_changes^wire_best }
+							}
+						}
+						set_temp_variable = { wire_best = market_asset }
+					}
+					if = {
+						limit = {
+							NOT = { is_in_array = { wire_used_down = market_asset } }
+							OR = {
+								check_variable = { wire_worst = -1 }
+								check_variable = { market_gain < world_heat_changes^wire_worst }
+							}
+						}
+						set_temp_variable = { wire_worst = market_asset }
+					}
+				}
+			}
+			add_to_temp_array = { wire_used_up = wire_best }
+			add_to_temp_array = { wire_used_down = wire_worst }
+			add_to_array = { world_wire_up = wire_best }
+			add_to_array = { world_wire_down = wire_worst }
+		}
+	}
+}
+
+# Effect: world_wire_select_asset
+# Purpose: Selects an asset's last listing in the order ticket and opens its quote page.
+# Parameters:
+# - market_asset: asset index to select.
+world_wire_select_asset = {
+	for_each_loop = {
+		array = global.world_market_assets
+		index = market_listing
+		value = market_candidate
+		if = {
+			limit = { check_variable = { market_candidate = market_asset } }
+			set_variable = { indian_market_listing = market_listing }
+		}
+	}
+	world_heat_select = yes
+	set_variable = { world_wire_tab = 1 }
 }
