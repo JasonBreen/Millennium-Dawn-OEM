@@ -76,6 +76,18 @@ Four companies also respond to their corporate-history choices. Each route liste
 
 The routes follow what investors rewarded or punished after the real decisions. The historical route is not always the rewarded one: Intel's frequency race and Sony's Cell console both cost shareholders.
 
+## The dot-com bust
+
+In the first simulated week, the United States receives the March 10 Nasdaq peak and chooses how the Federal Reserve answers it. The answer sets a weekly fall, the total points to lose, and a recovery afterward:
+
+| Answer | Weekly fall | Total | Recovery | Cost |
+| --- | ---: | ---: | --- | --- |
+| Keep raising rates on schedule (historical) | 0.9 | 110 | +0.5 a week for 52 weeks | none |
+| Pause and signal cheaper money | 0.6 | 80 | +0.3 a week for 26 weeks | Easy Money for two years: +3% consumer goods, +2% stability |
+| Tighten hard and end the mania now | 2.5 | 60 | +0.4 a week for 52 weeks | −3% stability |
+
+The fall and the recovery are added to the Nasdaq venue return, so Nasdaq technology companies take 1.4 times as much through their sector beta. Technology and Communication Services companies on other exchanges add the same points once. When the total is spent, the United States receives a notice that technology shares have found a floor, and the recovery begins the following week. If the United States does not exist in the first simulated week, there is no bust.
+
 ## International baskets
 
 Nasdaq follows the Nasdaq Composite at $0.01 per index point. London follows the FTSE 100 at £0.01 per point. Tokyo follows the Nikkei 225 at ¥1 per point. These are game exchange baskets. The percentage return uses the benchmark in its local currency. The executable USD quote uses the dated foreign exchange rate. The ledger records the actual local session date, index points, FX rate and resulting quote for each observation. [Bundled observations](international_baskets.csv)
