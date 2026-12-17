@@ -1,0 +1,55 @@
+# Trigger: world_market_is_venue_home
+# Purpose: True when the scoped country governs a World Markets venue.
+# Parameters:
+# - market_venue: venue index.
+world_market_is_venue_home = {
+	OR = {
+		AND = {
+			tag = RAJ
+			check_variable = { market_venue < 2 }
+		}
+		AND = {
+			tag = USA
+			check_variable = { market_venue = 3 }
+		}
+		AND = {
+			tag = ENG
+			check_variable = { market_venue = 4 }
+		}
+		AND = {
+			tag = JAP
+			check_variable = { market_venue = 5 }
+		}
+		AND = {
+			tag = GER
+			check_variable = { market_venue = 6 }
+		}
+		AND = {
+			tag = FRA
+			check_variable = { market_venue = 7 }
+		}
+		AND = {
+			tag = HKG
+			check_variable = { market_venue = 8 }
+		}
+		AND = {
+			tag = CHI
+			check_variable = { market_venue = 8 }
+			NOT = { country_exists = HKG }
+		}
+		AND = {
+			tag = KOR
+			check_variable = { market_venue = 9 }
+		}
+	}
+}
+
+world_market_home_slumped = {
+	any_of = {
+		array = global.world_market_slumped
+		index = market_venue
+		value = market_slump
+		check_variable = { market_slump = 1 }
+		world_market_is_venue_home = yes
+	}
+}

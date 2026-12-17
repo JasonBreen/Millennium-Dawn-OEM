@@ -88,6 +88,28 @@ In the first simulated week, the United States receives the March 10 Nasdaq peak
 
 The fall and the recovery are added to the Nasdaq venue return, so Nasdaq technology companies take 1.4 times as much through their sector beta. Technology and Communication Services companies on other exchanges add the same points once. When the total is spent, the United States receives a notice that technology shares have found a floor, and the recovery begins the following week. If the United States does not exist in the first simulated week, there is no bust.
 
+## Government levers
+
+From March 2000, each venue's home country gets **Decisions → World Markets Policy**. India governs Mumbai and NSE. Hong Kong governs its exchange once released, and China until then.
+
+- **Capital controls** (50 political power) bar other countries from buying on your exchanges. Your exchanges' weekly noise halves, and their weekly return drops 0.2 points while the controls last. They can be lifted after 90 days.
+- **Support the exchange** (5 billion) opens in the week after one of your exchanges loses more than 10%. Next week that exchange loses at most 2%, as with Hong Kong's August 1998 intervention.
+- **Halt trading** (25 political power) opens on the same condition. The exchange closes for the next week, so prices hold and orders are refused.
+- **State share sales** (25 political power, every 180 days) place up to 10 points of a government stake at the current quote. Proceeds are the tranche times the company's current market cap, which is the 1999 cap scaled by the quote. The share price falls 3% on each sale.
+
+| Company | Seller | Stake at end-1999 |
+|---|---|---:|
+| State Bank of India | India (held by the Reserve Bank) | 59.73% |
+| BHEL | India | 67.72% |
+| Hindustan Petroleum | India | 51% |
+| NTT | Japan | 53.15% |
+| Deutsche Telekom | Germany | 65% |
+| France Telecom | France | 63.2% |
+| China Telecom (Hong Kong) | China | 75.03% |
+| Korea Telecom | Korea | 58.99% |
+
+The stakes are in the `state_stake` column of [companies.csv](companies.csv), with a source for each. Hindustan Petroleum's figure is rounded in every source found. The sale decisions name their company's asset ID, so a renumbering must update `common/decisions/01_world_market_decisions.txt`.
+
 ## International baskets
 
 Nasdaq follows the Nasdaq Composite at $0.01 per index point. London follows the FTSE 100 at £0.01 per point. Tokyo follows the Nikkei 225 at ¥1 per point. Frankfurt follows the DAX and Paris the CAC 40, each at €0.01 per point. Hong Kong follows the Hang Seng at HK$0.10 per point. Seoul follows the KOSPI at ₩100 per point. These are game exchange baskets. The percentage return uses the benchmark in its local currency. The executable USD quote uses the dated foreign exchange rate. The ledger records the actual local session date, index points, FX rate and resulting quote for each observation. [Bundled observations](international_baskets.csv)
