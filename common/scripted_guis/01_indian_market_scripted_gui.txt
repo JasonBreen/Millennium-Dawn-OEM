@@ -8,44 +8,69 @@ scripted_gui = {
 		}
 
 		effects = {
-			world_market_tape_nasdaq_click = { set_variable = { indian_market_listing = 4 } }
-			world_market_tape_london_click = { set_variable = { indian_market_listing = 5 } }
-			world_market_tape_tokyo_click = { set_variable = { indian_market_listing = 6 } }
-			world_market_tape_mumbai_click = { set_variable = { indian_market_listing = 0 } }
-			world_market_tape_nse_click = { set_variable = { indian_market_listing = 1 } }
+			world_market_tape_nasdaq_click = {
+				set_variable = { indian_market_listing = 4 }
+				world_heat_select = yes
+			}
+			world_market_tape_london_click = {
+				set_variable = { indian_market_listing = 5 }
+				world_heat_select = yes
+			}
+			world_market_tape_tokyo_click = {
+				set_variable = { indian_market_listing = 6 }
+				world_heat_select = yes
+			}
+			world_market_tape_mumbai_click = {
+				set_variable = { indian_market_listing = 0 }
+				world_heat_select = yes
+			}
+			world_market_tape_nse_click = {
+				set_variable = { indian_market_listing = 1 }
+				world_heat_select = yes
+			}
 			world_heat_tab_click = { world_market_open_terminal = yes }
 			world_market_close_click = { clr_country_flag = world_market_terminal_open }
-			indian_market_choose_4_click = { set_variable = { indian_market_listing = 4 } }
-			indian_market_choose_5_click = { set_variable = { indian_market_listing = 5 } }
-			indian_market_choose_6_click = { set_variable = { indian_market_listing = 6 } }
-
 			indian_market_choose_0_click = {
 				set_variable = { indian_market_listing = 0 }
+				world_heat_select = yes
 			}
 			indian_market_choose_1_click = {
 				set_variable = { indian_market_listing = 1 }
+				world_heat_select = yes
 			}
 			indian_market_choose_2_click = {
 				set_variable = { indian_market_listing = 2 }
+				world_heat_select = yes
 			}
 			indian_market_choose_3_click = {
 				set_variable = { indian_market_listing = 3 }
+				world_heat_select = yes
 			}
-			indian_market_size_small_click = {
-				set_variable = { indian_market_lots = 1 }
+			indian_market_choose_4_click = {
+				set_variable = { indian_market_listing = 4 }
+				world_heat_select = yes
 			}
-			indian_market_size_medium_click = {
-				set_variable = { indian_market_lots = 2 }
+			indian_market_choose_5_click = {
+				set_variable = { indian_market_listing = 5 }
+				world_heat_select = yes
 			}
-			indian_market_size_large_click = {
-				set_variable = { indian_market_lots = 5 }
+			indian_market_choose_6_click = {
+				set_variable = { indian_market_listing = 6 }
+				world_heat_select = yes
 			}
+			indian_market_size_small_click = { set_variable = { world_market_order_m = 10 } }
+			indian_market_size_medium_click = { set_variable = { world_market_order_m = 50 } }
+			indian_market_size_large_click = { set_variable = { world_market_order_m = 250 } }
 			indian_market_buy_click = {
-				set_temp_variable = { market_order_lots = { value = indian_market_lots max = 1 } }
+				set_temp_variable = { market_order_m = { value = world_market_order_m max = 10 } }
 				indian_market_order = yes
 			}
 			indian_market_sell_click = {
-				set_temp_variable = { market_order_lots = { value = indian_market_lots max = 1 multiply = -1 } }
+				set_temp_variable = { market_order_m = { value = world_market_order_m max = 10 multiply = -1 } }
+				indian_market_order = yes
+			}
+			world_market_sell_all_click = {
+				set_temp_variable = { market_order_m = -1 }
 				indian_market_order = yes
 			}
 			indian_market_prev_click = {
@@ -60,16 +85,15 @@ scripted_gui = {
 				add_to_variable = { indian_market_view_week = 1 }
 				indian_market_show_week = yes
 			}
-			indian_market_export_click = {
-				indian_market_export = yes
-			}
+			indian_market_export_click = { indian_market_export = yes }
 		}
 
 		triggers = {
-			indian_market_prev_click_enabled = { check_variable = { indian_market_view_week > 1 } }
+			indian_market_prev_click_enabled = { check_variable = { indian_market_view_week > global.world_market_oldest_week } }
 			indian_market_latest_click_enabled = { check_variable = { global.indian_market_weeks > 0 } }
 			indian_market_next_click_enabled = { check_variable = { indian_market_view_week < global.indian_market_weeks } }
 			indian_market_export_click_enabled = { check_variable = { global.indian_market_weeks > 0 } }
+			world_market_sell_all_click_enabled = { check_variable = { indian_market_positions^world_heat_asset > 0 } }
 			world_market_selected_0_visible = { check_variable = { indian_market_listing = 0 } }
 			world_market_selected_1_visible = { check_variable = { indian_market_listing = 1 } }
 			world_market_selected_2_visible = { check_variable = { indian_market_listing = 2 } }
@@ -82,17 +106,51 @@ scripted_gui = {
 			world_market_archive_2_visible = { check_variable = { indian_market_view^num > 0 } }
 			world_market_archive_3_visible = { check_variable = { indian_market_view^num > 0 } }
 			world_market_archive_4_visible = { check_variable = { indian_market_view^num > 0 } }
-			world_market_archive_5_visible = { check_variable = { indian_market_view^num > 11 } }
+			world_market_archive_5_visible = { check_variable = { indian_market_view^num > 0 } }
 			indian_market_history_empty_visible = { check_variable = { indian_market_view^num = 0 } }
-			indian_market_history_no_stock_visible = { check_variable = { indian_market_view^num = 11 } }
 		}
 
 		properties = {
-			world_market_tape_nasdaq = { frame = global.world_market_frame }
-			world_market_tape_london = { frame = global.world_market_frame }
-			world_market_tape_tokyo = { frame = global.world_market_frame }
-			world_market_tape_mumbai = { frame = global.world_market_frame }
-			world_market_tape_nse = { frame = global.world_market_frame }
+			world_market_strip_3_0 = { frame = global.world_market_strip^24 }
+			world_market_strip_3_1 = { frame = global.world_market_strip^25 }
+			world_market_strip_3_2 = { frame = global.world_market_strip^26 }
+			world_market_strip_3_3 = { frame = global.world_market_strip^27 }
+			world_market_strip_3_4 = { frame = global.world_market_strip^28 }
+			world_market_strip_3_5 = { frame = global.world_market_strip^29 }
+			world_market_strip_3_6 = { frame = global.world_market_strip^30 }
+			world_market_strip_3_7 = { frame = global.world_market_strip^31 }
+			world_market_strip_4_0 = { frame = global.world_market_strip^32 }
+			world_market_strip_4_1 = { frame = global.world_market_strip^33 }
+			world_market_strip_4_2 = { frame = global.world_market_strip^34 }
+			world_market_strip_4_3 = { frame = global.world_market_strip^35 }
+			world_market_strip_4_4 = { frame = global.world_market_strip^36 }
+			world_market_strip_4_5 = { frame = global.world_market_strip^37 }
+			world_market_strip_4_6 = { frame = global.world_market_strip^38 }
+			world_market_strip_4_7 = { frame = global.world_market_strip^39 }
+			world_market_strip_5_0 = { frame = global.world_market_strip^40 }
+			world_market_strip_5_1 = { frame = global.world_market_strip^41 }
+			world_market_strip_5_2 = { frame = global.world_market_strip^42 }
+			world_market_strip_5_3 = { frame = global.world_market_strip^43 }
+			world_market_strip_5_4 = { frame = global.world_market_strip^44 }
+			world_market_strip_5_5 = { frame = global.world_market_strip^45 }
+			world_market_strip_5_6 = { frame = global.world_market_strip^46 }
+			world_market_strip_5_7 = { frame = global.world_market_strip^47 }
+			world_market_strip_0_0 = { frame = global.world_market_strip^0 }
+			world_market_strip_0_1 = { frame = global.world_market_strip^1 }
+			world_market_strip_0_2 = { frame = global.world_market_strip^2 }
+			world_market_strip_0_3 = { frame = global.world_market_strip^3 }
+			world_market_strip_0_4 = { frame = global.world_market_strip^4 }
+			world_market_strip_0_5 = { frame = global.world_market_strip^5 }
+			world_market_strip_0_6 = { frame = global.world_market_strip^6 }
+			world_market_strip_0_7 = { frame = global.world_market_strip^7 }
+			world_market_strip_1_0 = { frame = global.world_market_strip^8 }
+			world_market_strip_1_1 = { frame = global.world_market_strip^9 }
+			world_market_strip_1_2 = { frame = global.world_market_strip^10 }
+			world_market_strip_1_3 = { frame = global.world_market_strip^11 }
+			world_market_strip_1_4 = { frame = global.world_market_strip^12 }
+			world_market_strip_1_5 = { frame = global.world_market_strip^13 }
+			world_market_strip_1_6 = { frame = global.world_market_strip^14 }
+			world_market_strip_1_7 = { frame = global.world_market_strip^15 }
 		}
 
 		ai_enabled = { always = no }
