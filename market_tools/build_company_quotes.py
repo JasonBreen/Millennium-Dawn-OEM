@@ -132,11 +132,31 @@ def compile_market():
             raise ValueError(f"Invalid observation for {row['symbol']} on {day}")
         dates[day] = row
     opens, closes = defaultdict(list), defaultdict(list)
+    stakes = []
     for company in companies:
         asset = int(company["asset_id"])
         venue = company["venues"].split("|")[-1]
         sessions = all_sessions[company["symbol"]]
         baseline = sessions[max(d for d in sessions if d < START)]
+        if company["state_stake"]:
+            # Market cap in millions of US dollars per dollar of quote, from the 1999 close.
+            per_quote = Decimal(company["cap_usd_millions"]) / quote(
+                baseline, "close_local", venue
+            )
+            stakes.extend(
+                [
+                    assignment(
+                        "global.world_market_state_stake",
+                        asset,
+                        company["state_stake"],
+                    ),
+                    assignment(
+                        "global.world_market_cap_per_quote",
+                        asset,
+                        per_quote.quantize(Decimal(".001"), rounding=ROUND_HALF_UP),
+                    ),
+                ]
+            )
         prior = Decimal(baseline["close_local"])
         for week in range(9):
             monday = START + timedelta(weeks=week)
@@ -187,6 +207,8 @@ def compile_market():
         f"resize_array = {{ array = global.world_market_change size = {count} value = 0 }}",
         f"resize_array = {{ array = global.world_market_asset_venue size = {count} value = 0 }}",
         f"resize_array = {{ array = global.world_market_asset_sector size = {count} value = 0 }}",
+        f"resize_array = {{ array = global.world_market_state_stake size = {count} value = 0 }}",
+        f"resize_array = {{ array = global.world_market_cap_per_quote size = {count} value = 0 }}",
     ]
     home = {}
     for asset, venue in listings(companies):
@@ -210,6 +232,7 @@ def compile_market():
         )
         for company in companies
     )
+    setup.extend(stakes)
     body = [
         block("world_company_setup", setup),
         branches("world_company_open_quotes", opens, "global.world_market_day"),

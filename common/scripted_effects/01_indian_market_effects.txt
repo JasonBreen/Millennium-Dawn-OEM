@@ -29,6 +29,14 @@
 @world_market_steel_weight = 0.4
 # Weekly drift for each corporate-history route the market rewards or punishes, capped at 0.4 per company.
 @world_market_route_signal = 0.1
+# Government levers. Capital controls halve a venue's noise and drag its weekly return.
+@world_market_capital_flight = -0.2
+# A weekly venue loss beyond this, in percent, opens the home country's stabilization decisions.
+@world_market_slump = -10
+@world_market_support_floor = -2
+# Each state sale places this many points of the stake, and the placement costs the company 3%.
+@world_market_state_tranche = 10
+@world_market_placement_factor = 0.97
 
 indian_market_advance_day = {
 	set_variable = { global.indian_market_last_day = global.num_days }
@@ -58,6 +66,10 @@ indian_market_advance_day = {
 		resize_array = { array = global.world_market_closed size = 10 value = 0 }
 		resize_array = { array = global.world_market_tape_change size = 10 value = 0 }
 		resize_array = { array = global.world_market_venue_return size = 10 value = 0 }
+		resize_array = { array = global.world_market_controls size = 10 value = 0 }
+		resize_array = { array = global.world_market_slumped size = 10 value = 0 }
+		resize_array = { array = global.world_market_support size = 10 value = 0 }
+		resize_array = { array = global.world_market_halt size = 10 value = 0 }
 		# Eight weekly colour cells for each basket asset, oldest first.
 		resize_array = { array = global.world_market_strip size = 80 value = 1 }
 		set_variable = { global.world_market_oldest_week = 1 }
@@ -276,6 +288,7 @@ world_market_simulate_week = {
 	set_temp_variable_to_random = { var = market_draw_b min = -1 max = 1 }
 	set_variable = { global.world_market_venue_return^1 = { value = market_draw_a add = market_draw_b multiply = @world_market_nse_spread add = global.world_market_venue_return^0 } }
 	set_variable = { global.world_market_closed^1 = global.world_market_closed^0 }
+	set_variable = { global.world_market_controls^1 = global.world_market_controls^0 }
 	set_temp_variable = { market_signal = 0 }
 	set_temp_variable = { market_home_missing = 1 }
 	if = {
@@ -349,6 +362,7 @@ world_market_simulate_week = {
 	world_market_venue_week = yes
 	world_market_commodity_week = yes
 	world_market_tech_week = yes
+	world_market_policy_week = yes
 	for_each_loop = {
 		array = global.indian_market_quotes
 		index = market_asset
@@ -393,24 +407,38 @@ world_market_home_signal = {
 		}
 	}
 	else = { clr_country_flag = world_market_default_shocked }
+	if = {
+		limit = { has_country_flag = world_market_capital_controls }
+		set_temp_variable = { market_controlled = 1 }
+		add_to_temp_variable = { market_signal = @world_market_capital_flight }
+	}
 }
 
 # Effect: world_market_venue_week
 # Purpose: Sets one venue's weekly return from its home signal and two uniform draws.
-# A venue whose home country no longer exists closes and keeps its last quotes.
+# A venue whose home country no longer exists closes and keeps its last quotes. The venue's
+# capital controls follow its current home country, so a new government starts without them.
 # Parameters:
 # - market_venue: venue index.
 # - market_signal: home country signal in percent.
 # - market_noise: half-width of each uniform draw in percent.
 # - market_home_missing: 1 when the home country does not exist.
+# - market_controlled (optional): 1 when the home country runs capital controls.
 world_market_venue_week = {
 	set_temp_variable_to_random = { var = market_draw_a min = -1 max = 1 }
 	set_temp_variable_to_random = { var = market_draw_b min = -1 max = 1 }
+	set_temp_variable = { market_venue_noise = market_noise }
+	if = {
+		limit = { check_variable = { market_controlled = 1 } }
+		multiply_temp_variable = { market_venue_noise = 0.5 }
+	}
+	set_variable = { global.world_market_controls^market_venue = market_controlled }
+	set_temp_variable = { market_controlled = 0 }
 	set_variable = {
 		global.world_market_venue_return^market_venue = {
 			value = market_draw_a
 			add = market_draw_b
-			multiply = market_noise
+			multiply = market_venue_noise
 			add = market_signal
 			add = @world_market_drift
 		}
@@ -471,6 +499,82 @@ world_market_tech_week = {
 		subtract_from_variable = { global.world_market_tech_recovery_weeks = 1 }
 	}
 	set_variable = { global.world_market_venue_return^3 = { value = global.world_market_venue_return^3 add = market_tech_term } }
+}
+
+# Effect: world_market_policy_week
+# Purpose: Applies last week's stabilization choices to this week's venue returns, then
+# marks each open venue that lost more than the slump threshold for its home country.
+world_market_policy_week = {
+	for_loop_effect = {
+		start = 0
+		end = 10
+		value = market_venue
+		if = {
+			limit = { check_variable = { global.world_market_support^market_venue = 1 } }
+			set_variable = { global.world_market_venue_return^market_venue = { value = global.world_market_venue_return^market_venue clamp = { min = @world_market_support_floor max = 100 } } }
+			set_variable = { global.world_market_support^market_venue = 0 }
+		}
+		if = {
+			limit = { check_variable = { global.world_market_halt^market_venue = 1 } }
+			set_variable = { global.world_market_closed^market_venue = 1 }
+			set_variable = { global.world_market_halt^market_venue = 0 }
+		}
+		set_variable = { global.world_market_slumped^market_venue = 0 }
+		if = {
+			limit = {
+				check_variable = { global.world_market_closed^market_venue = 0 }
+				check_variable = { global.world_market_venue_return^market_venue < @world_market_slump }
+			}
+			set_variable = { global.world_market_slumped^market_venue = 1 }
+		}
+	}
+}
+
+# Effect: world_market_mark_home_venues
+# Purpose: Sets one global venue array to a value on every venue the scoped country is home to.
+# Parameters:
+# - market_mark: 0 or 1.
+# - market_mark_controls (optional): 1 to mark capital controls.
+# - market_mark_support (optional): 1 to mark next week's support floor on slumped venues.
+# - market_mark_halt (optional): 1 to mark next week's halt on slumped venues.
+world_market_mark_home_venues = {
+	for_loop_effect = {
+		start = 0
+		end = 10
+		value = market_venue
+		if = {
+			limit = { world_market_is_venue_home = yes }
+			if = {
+				limit = { check_variable = { market_mark_controls = 1 } }
+				set_variable = { global.world_market_controls^market_venue = market_mark }
+			}
+			if = {
+				limit = { check_variable = { global.world_market_slumped^market_venue = 1 } }
+				if = {
+					limit = { check_variable = { market_mark_support = 1 } }
+					set_variable = { global.world_market_support^market_venue = market_mark }
+				}
+				if = {
+					limit = { check_variable = { market_mark_halt = 1 } }
+					set_variable = { global.world_market_halt^market_venue = market_mark }
+				}
+			}
+		}
+	}
+}
+
+# Effect: world_market_sell_state_stake
+# Purpose: Places one tranche of the scoped government's stake in a company at the current
+# quote, credits the proceeds and marks the company down for the new supply.
+# Parameters:
+# - market_asset: company asset index with a remaining state stake.
+world_market_sell_state_stake = {
+	set_temp_variable = { market_tranche = global.world_market_state_stake^market_asset }
+	clamp_temp_variable = { var = market_tranche max = @world_market_state_tranche }
+	set_temp_variable = { treasury_change = { value = market_tranche divide = 100 multiply = global.world_market_cap_per_quote^market_asset multiply = global.indian_market_quotes^market_asset divide = 1000 } }
+	modify_treasury_effect = yes
+	subtract_from_variable = { global.world_market_state_stake^market_asset = market_tranche }
+	multiply_variable = { global.indian_market_quotes^market_asset = @world_market_placement_factor }
 }
 
 # Effect: world_market_company_return
@@ -723,6 +827,14 @@ indian_market_fill_order = {
 	else_if = {
 		limit = { has_country_flag = MD_skip_treasury_cost }
 		set_variable = { indian_market_result = 7 }
+	}
+	else_if = {
+		limit = {
+			check_variable = { market_order_m > 0 }
+			check_variable = { global.world_market_controls^market_venue = 1 }
+			NOT = { world_market_is_venue_home = yes }
+		}
+		set_variable = { indian_market_result = 12 }
 	}
 	else_if = {
 		limit = { check_variable = { market_order_m > 0 } }
