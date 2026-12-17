@@ -251,6 +251,25 @@ def _manifest_item(run):
     return json.loads((run / "manifest.json").read_text())["items"][0]
 
 
+@pytest.mark.parametrize("name", ["rifle.mesh", "rifle_snow.mesh"])
+@pytest.mark.parametrize("change", ["edited", "deleted", "missing snapshot"])
+def test_apply_refuses_stale_sources(optimised, repo, name, change, capsys):
+    _reviewed(optimised, [])
+    folder = repo / "gfx/models/units/weapons"
+    source = folder / name
+    if change == "edited":
+        source.write_bytes(mesh_bytes(mesh_plate(cells=12)))
+    elif change == "deleted":
+        source.unlink()
+    else:
+        (optimised / "before" / source.relative_to(repo)).unlink()
+    before = {p: p.read_bytes() for p in folder.glob("*.mesh")}
+    assert optimise_models.main(["apply", "t", "rifle"]) == 1
+    assert f"{name}: source changed" in capsys.readouterr().out
+    assert {p: p.read_bytes() for p in folder.glob("*.mesh")} == before
+    assert _manifest_item(optimised)["status"] == "optimised"
+
+
 def test_render_measures_each_model_and_renders_the_original_once(
     optimised, monkeypatch
 ):

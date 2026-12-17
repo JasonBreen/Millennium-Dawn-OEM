@@ -191,6 +191,9 @@ def prepare(args):
         if triangles <= limit:
             skipped.append(f"{rel_path}: {triangles} triangles, within {limit}")
             continue
+        snapshot = run / "before" / rel_path
+        snapshot.parent.mkdir(parents=True, exist_ok=True)
+        snapshot.write_bytes(data)
         key = geometry_key(root)
         if key in by_key:
             by_key[key]["copies"].append(rel_path)
@@ -219,9 +222,6 @@ def prepare(args):
         }
         by_key[key] = item
         items.append(item)
-        target = run / "before" / rel_path
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(data)
     batch, counts = 0, {}
     for group in dict.fromkeys(i["category"] for i in items):
         members = [i for i in items if i["category"] == group]
@@ -591,14 +591,27 @@ def transplant(source_root, target_root):
 def apply(args):
     run = run_dir(args.run)
     manifest = load(run)
+    items = selected(manifest, ids=args.ids)
+    for item in items:
+        for path in [item["rel"], *item["copies"]]:
+            source = REPO_ROOT / path
+            snapshot = run / "before" / path
+            if (
+                not source.is_file()
+                or not snapshot.is_file()
+                or source.read_bytes() != snapshot.read_bytes()
+            ):
+                print(f"NOT applied, {path}: source changed. Prepare a new run.")
+                return 1
     written, failed = [], []
-    for item in selected(manifest, ids=args.ids):
+    for item in items:
         before = pdx_mesh.parse((run / "before" / item["rel"]).read_bytes())
         after = pdx_mesh.parse((run / "after" / item["rel"]).read_bytes())
         outputs = {item["rel"]: (before, after)}
         for copy in item["copies"]:
-            original = pdx_mesh.parse((REPO_ROOT / copy).read_bytes())
-            changed = transplant(after, pdx_mesh.parse((REPO_ROOT / copy).read_bytes()))
+            data = (run / "before" / copy).read_bytes()
+            original = pdx_mesh.parse(data)
+            changed = transplant(after, pdx_mesh.parse(data))
             outputs[copy] = (original, changed)
         problems = {p: mesh_review.integrity(b, a) for p, (b, a) in outputs.items()}
         problems = {p: found for p, found in problems.items() if found}
@@ -624,7 +637,7 @@ def apply(args):
     missing = set(args.ids) - {i["id"] for i in manifest["items"]}
     for name in sorted(missing):
         print(f"{name}: not in this run")
-    for item in selected(manifest, ids=args.ids):
+    for item in items:
         if item["status"] == "applied" and item["triangles_after"] > item["budget"]:
             print(
                 f"{item['id']}: {item['triangles_after']} triangles, within the margin"
