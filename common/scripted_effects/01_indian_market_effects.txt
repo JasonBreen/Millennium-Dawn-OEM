@@ -19,6 +19,15 @@
 # The NSE basket tracks the BSE return with its own small weekly spread.
 @world_market_nse_spread = 0.5
 @world_market_company_noise = 3
+# Multipliers on the venue return by sector.
+@world_market_beta_technology = 1.4
+@world_market_beta_financials = 1.3
+@world_market_beta_defensive = 0.6
+# Share of the weekly oil or steel price change, in percent, passed to energy or materials.
+@world_market_oil_weight = 0.6
+@world_market_steel_weight = 0.4
+# Weekly drift for each corporate-history route the market rewards or punishes, capped at 0.4 per company.
+@world_market_route_signal = 0.1
 
 indian_market_advance_day = {
 	set_variable = { global.indian_market_last_day = global.num_days }
@@ -289,6 +298,7 @@ world_market_simulate_week = {
 	}
 	set_temp_variable = { market_venue = 5 }
 	world_market_venue_week = yes
+	world_market_commodity_week = yes
 	for_each_loop = {
 		array = global.indian_market_quotes
 		index = market_asset
@@ -299,15 +309,8 @@ world_market_simulate_week = {
 			limit = { check_variable = { global.world_market_closed^market_venue = 0 } }
 			set_temp_variable = { market_return = global.world_market_venue_return^market_venue }
 			if = {
-				limit = {
-					OR = {
-						check_variable = { market_asset = 2 }
-						check_variable = { market_asset > 5 }
-					}
-				}
-				set_temp_variable_to_random = { var = market_draw_a min = -1 max = 1 }
-				set_temp_variable_to_random = { var = market_draw_b min = -1 max = 1 }
-				add_to_temp_variable = { market_return = { value = market_draw_a add = market_draw_b multiply = @world_market_company_noise } }
+				limit = { check_variable = { global.world_market_asset_sector^market_asset > 0 } }
+				world_market_company_return = yes
 			}
 			clamp_temp_variable = { var = market_return min = -20 max = 20 }
 			set_variable = { global.indian_market_quotes^market_asset = { value = market_quote divide = 100 multiply = market_return add = market_quote max = 1 } }
@@ -363,6 +366,171 @@ world_market_venue_week = {
 		}
 	}
 	set_variable = { global.world_market_closed^market_venue = market_home_missing }
+}
+
+# Effect: world_market_commodity_week
+# Purpose: Sets this week's oil and steel price changes and records the prices for next week.
+# The first simulated week has no prior price and reports no change.
+# Output: market_oil_change, market_steel_change, in percent.
+world_market_commodity_week = {
+	set_temp_variable = { market_oil_change = 0 }
+	set_temp_variable = { market_steel_change = 0 }
+	if = {
+		limit = { check_variable = { global.world_market_last_oil_price > 0 } }
+		set_temp_variable = { market_oil_change = { value = global.oil_price divide = global.world_market_last_oil_price subtract = 1 multiply = 100 clamp = { min = -10 max = 10 } } }
+	}
+	if = {
+		limit = { check_variable = { global.world_market_last_steel_price > 0 } }
+		set_temp_variable = { market_steel_change = { value = global.steel_price divide = global.world_market_last_steel_price subtract = 1 multiply = 100 clamp = { min = -10 max = 10 } } }
+	}
+	set_variable = { global.world_market_last_oil_price = global.oil_price }
+	set_variable = { global.world_market_last_steel_price = global.steel_price }
+}
+
+# Effect: world_market_company_return
+# Purpose: Turns the venue return into one company's weekly return.
+# Parameters:
+# - market_asset: company asset index.
+# - market_return: venue return in percent, replaced by the company return.
+# - market_oil_change, market_steel_change: from world_market_commodity_week.
+world_market_company_return = {
+	set_temp_variable = { market_sector = global.world_market_asset_sector^market_asset }
+	if = {
+		limit = { check_variable = { market_sector = 1 } }
+		multiply_temp_variable = { market_return = @world_market_beta_technology }
+	}
+	else_if = {
+		limit = { check_variable = { market_sector = 6 } }
+		multiply_temp_variable = { market_return = @world_market_beta_financials }
+	}
+	else_if = {
+		limit = {
+			OR = {
+				check_variable = { market_sector = 4 }
+				check_variable = { market_sector = 10 }
+			}
+		}
+		multiply_temp_variable = { market_return = @world_market_beta_defensive }
+	}
+	else_if = {
+		limit = { check_variable = { market_sector = 5 } }
+		add_to_temp_variable = { market_return = { value = market_oil_change multiply = @world_market_oil_weight } }
+	}
+	else_if = {
+		limit = { check_variable = { market_sector = 9 } }
+		add_to_temp_variable = { market_return = { value = market_steel_change multiply = @world_market_steel_weight } }
+	}
+	set_temp_variable_to_random = { var = market_draw_a min = -1 max = 1 }
+	set_temp_variable_to_random = { var = market_draw_b min = -1 max = 1 }
+	add_to_temp_variable = { market_return = { value = market_draw_a add = market_draw_b multiply = @world_market_company_noise } }
+	world_market_route_signal = yes
+}
+
+# Effect: world_market_route_signal
+# Purpose: Adds the weekly drift from corporate-history routes the market rewards or punishes.
+# Covers Microsoft (6), Intel (8), Apple Computer (11) and Sony (18).
+# Parameters:
+# - market_asset: company asset index.
+# - market_return: company return in percent, increased by the drift.
+world_market_route_signal = {
+	set_temp_variable = { market_route = 0 }
+	if = {
+		limit = { check_variable = { market_asset = 6 } }
+		USA = {
+			if = {
+				limit = { has_country_flag = USA_microsoft_cloud_commitment }
+				add_to_temp_variable = { market_route = @world_market_route_signal }
+			}
+			if = {
+				limit = { has_country_flag = USA_microsoft_openai_wager }
+				add_to_temp_variable = { market_route = @world_market_route_signal }
+			}
+			if = {
+				limit = { has_country_flag = USA_microsoft_broken_up }
+				subtract_from_temp_variable = { market_route = @world_market_route_signal }
+			}
+			if = {
+				limit = { has_country_flag = USA_microsoft_nokia_double_down }
+				subtract_from_temp_variable = { market_route = @world_market_route_signal }
+			}
+			if = {
+				limit = { has_country_flag = USA_microsoft_desktop_defence }
+				subtract_from_temp_variable = { market_route = @world_market_route_signal }
+			}
+		}
+	}
+	else_if = {
+		limit = { check_variable = { market_asset = 8 } }
+		USA = {
+			if = {
+				limit = { has_country_flag = USA_intel_efficiency_turn }
+				add_to_temp_variable = { market_route = @world_market_route_signal }
+			}
+			if = {
+				limit = { has_country_flag = USA_intel_integrated_platform }
+				add_to_temp_variable = { market_route = @world_market_route_signal }
+			}
+			if = {
+				limit = { has_country_flag = USA_intel_frequency_race }
+				subtract_from_temp_variable = { market_route = @world_market_route_signal }
+			}
+			if = {
+				limit = { has_country_flag = USA_intel_internal_process_rescue }
+				subtract_from_temp_variable = { market_route = @world_market_route_signal }
+			}
+		}
+	}
+	else_if = {
+		limit = { check_variable = { market_asset = 11 } }
+		USA = {
+			if = {
+				limit = { has_country_flag = USA_apple_retail_flywheel }
+				add_to_temp_variable = { market_route = @world_market_route_signal }
+			}
+			if = {
+				limit = { has_country_flag = USA_apple_carrier_launch }
+				add_to_temp_variable = { market_route = @world_market_route_signal }
+			}
+			if = {
+				limit = { has_country_flag = USA_apple_curated_store }
+				add_to_temp_variable = { market_route = @world_market_route_signal }
+			}
+			if = {
+				limit = { has_country_flag = USA_apple_services_flywheel }
+				add_to_temp_variable = { market_route = @world_market_route_signal }
+			}
+			if = {
+				limit = { has_country_flag = USA_apple_own_silicon }
+				add_to_temp_variable = { market_route = @world_market_route_signal }
+			}
+			if = {
+				limit = { has_country_flag = USA_apple_macintosh_first }
+				subtract_from_temp_variable = { market_route = @world_market_route_signal }
+			}
+		}
+	}
+	else_if = {
+		limit = { check_variable = { market_asset = 18 } }
+		JAP = {
+			if = {
+				limit = { has_country_flag = JAP_sony_sensor_pivot }
+				add_to_temp_variable = { market_route = @world_market_route_signal }
+			}
+			if = {
+				limit = { has_country_flag = JAP_sony_unified_group }
+				add_to_temp_variable = { market_route = @world_market_route_signal }
+			}
+			if = {
+				limit = { has_country_flag = JAP_sony_cell_architecture }
+				subtract_from_temp_variable = { market_route = @world_market_route_signal }
+			}
+			if = {
+				limit = { has_country_flag = JAP_sony_proprietary_drm }
+				subtract_from_temp_variable = { market_route = @world_market_route_signal }
+			}
+		}
+	}
+	add_to_temp_variable = { market_return = { value = market_route clamp = { min = -0.4 max = 0.4 } } }
 }
 
 indian_market_open_account = {
