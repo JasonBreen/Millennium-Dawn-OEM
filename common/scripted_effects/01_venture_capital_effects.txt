@@ -136,17 +136,27 @@ venture_schedule_review = {
 }
 
 # venture_credit_treasury
-# Purpose: Convert fund proceeds from millions to treasury billions at settlement.
+# Purpose: Pool venture proceeds and credit the treasury in whole millions.
 # Parameters:
 # - venture_f: fund slot, starting at 1
 # - venture_distribution: proceeds owed in millions
 venture_credit_treasury = {
 	if = {
 		limit = { check_variable = { venture_distribution > 0 } }
+		# Fund payouts include the pending balance. Treasury receipts count only posted millions.
 		add_to_variable = { venture_paid^venture_f = venture_distribution }
-		set_temp_variable = { treasury_change = { value = venture_distribution divide = 1000 } }
-		modify_treasury_effect = yes
-		add_to_variable = { venture_treasury_total = venture_distribution }
+		add_to_variable = { venture_treasury_carry_m = venture_distribution }
+		set_temp_variable = { venture_posted_m = { value = venture_treasury_carry_m subtract = { value = venture_treasury_carry_m mod = 1 } } }
+		if = {
+			limit = {
+				check_variable = { venture_posted_m > 0 }
+				NOT = { has_country_flag = MD_skip_treasury_cost }
+			}
+			set_temp_variable = { treasury_change = { value = venture_posted_m divide = 1000 } }
+			modify_treasury_effect = yes
+			subtract_from_variable = { venture_treasury_carry_m = venture_posted_m }
+			add_to_variable = { venture_treasury_total = venture_posted_m }
+		}
 	}
 }
 
