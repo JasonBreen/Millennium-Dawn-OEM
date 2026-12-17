@@ -1,8 +1,8 @@
-# World Markets terminal
+# MD Markets Wire terminal
 
 For private company financing, see [Venture capital in OEM](venture-capital.md).
 
-From January 3 in a fresh 2000 campaign, open **Trade → Economy → World Markets**. The **Markets** map button and **Decisions → World markets** also open the heatmap. Select a company, choose an order size of $10M, $50M, or $250M, then press **Buy**, **Sell**, or **Sell all**. The treasury settles in US dollars.
+From January 3 in a fresh 2000 campaign, open **Trade → Economy → World Markets**. The **Wire** map button and **Decisions → MD Markets Wire** also open the heatmap. Select a company, choose an order size of $10M, $50M, or $250M, then press **Buy**, **Sell**, or **Sell all**. The treasury settles in US dollars.
 
 The global view shows 49 companies once each. The exchange filters show seven Nasdaq, four London, two Frankfurt, five Paris, six Tokyo, three Hong Kong, one Seoul, 17 Mumbai, and 21 NSE companies. A share listed on both Indian exchanges has one executable quote and one portfolio position. The **Exchange desk** button opens the nine basket tickets and history export.
 
@@ -18,11 +18,22 @@ Color shows the signed percentage change between consecutive local-currency week
 
 The bundled [session data](company_sessions.csv) contain period opens and closes plus the exchange rate used for dollar settlement. NSE ordinary-share trading files supply the shared Indian prices. The London series use pence and the Federal Reserve's dollars-per-pound rate. Japanese prices use yen, and Indian prices use rupees per dollar. Missing US holiday FX observations use the preceding available rate. US prices are on the share basis traded in 2000. London HSBC and AstraZeneca series are rebased to their issuer-reported year-end price. Each catalogue entry links its capitalization and price sources. [NSE market review](https://nsearchives.nseindia.com/web/sites/default/files/inline-files/ismr1999ch4c.pdf) · [SEBI January bulletin](https://www.sebi.gov.in/sebi_data/attachdocs/1293437125945.pdf) · [Federal Reserve historical exchange rates](https://www.federalreserve.gov/releases/h10/hist/)
 
-To rebuild the bundled game files after updating the tables, run `python market_tools/build_company_quotes.py` and `python market_tools/build_company_heatmap.py` from the checkout. The second command requires Pillow with DDS/DXT1 writing support.
+To rebuild the bundled game files after updating the tables, run `python market_tools/build_company_quotes.py` and `python market_tools/build_company_heatmap.py` from the checkout. `python market_tools/build_wire_chrome.py` redraws the window chrome, buttons, tabs, lamps and the black-text `md_wire_*` fonts. Both art scripts require Pillow with DDS/DXT1 writing support.
 
 The **Exchange desk** has five equal-size basket tiles. Each shows its latest weekly return and eight cells for the last eight weekly returns, oldest on the left, in the heatmap colors. Its directory shows each listing's executable dollar quote, holding value, and profit or loss in millions of dollars. The header totals the portfolio, its profit or loss, and the dividends received.
 
 ![The exchange desk after exporting all eight weeks, with the five February 25 basket closes](world-markets.png)
+
+### Desk tabs and status bar
+
+The left half of the desk is a four-tab sheet. The order ticket on the right stays in place on every tab.
+
+- **Directory** lists the eleven basket listings with quote, holding value and profit or loss.
+- **Quote** shows the selected listing's profile, last quote, position and up to eight weekly closes. **Quote page** on the heatmap ticket opens it for the selected company.
+- **News wire** lists the last twelve market headlines: each exchange's weekly close, the week's top gainer and decliner, trading halts and default shocks. **Your desk** below it logs your last four fills, queued orders, dividends and forced sales.
+- **Movers** ranks the five best and five worst companies for the week on display. Select a row to open its quote page.
+
+Both windows end in a status bar with the date, the trading session (open, Friday close, or weekend queue) and a lamp for each exchange: green open, amber weekend, red halted.
 
 Weekend orders settle at the Monday opening quote. A basket order expires if its venue is closed on Monday. Both Indian listings also observe the January 26 Republic Day closure.
 
