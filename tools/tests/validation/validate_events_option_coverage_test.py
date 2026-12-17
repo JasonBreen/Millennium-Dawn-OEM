@@ -102,6 +102,9 @@ _DEFINITIONS = {
         ),
         (("check_variable = { x > 4 }", "check_variable = { x < 5 }"), True),
         (("date > 2000.1.1", "NOT = { date > 2000.1.1 }"), False),
+        (("test-key<2", "NOT = { test-key < 2 }"), False),
+        (("test-key<2", "NOT = { test-key > 2 }"), True),
+        (("test-key 2", "NOT = { test-key 2 }"), True),
         (("some_trigger = yes", "some_trigger = no"), False),
         # A country or state scope distributes over its conditions.
         (("USA = { has_war = yes }", "USA = { NOT = { has_war = yes } }"), False),

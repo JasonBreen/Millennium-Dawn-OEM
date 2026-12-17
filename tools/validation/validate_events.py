@@ -1230,7 +1230,8 @@ def _extract_untriggered_duplicate_option_names(
 
 # Bounded propositional proof: unsupported syntax is not a proof of coverage.
 # Identical statements in the same scope are one unknown truth value.
-_COVERAGE_STATEMENT_RE = re.compile(r"\s*([A-Za-z0-9_.:@^?-]+)\s*([=<>])\s*")
+_COVERAGE_KEY_RE = re.compile(r"\s*([A-Za-z0-9_.:@^?-]+)")
+_COVERAGE_OPERATOR_RE = re.compile(r"\s*([=<>])\s*")
 _COVERAGE_VALUE_RE = re.compile(r'"[^"\n]*"|[A-Za-z0-9_.:@^?-]+')
 # A country tag or state id is always exactly one existing scope.
 _COVERAGE_SINGLE_SCOPE_RE = re.compile(r"[A-Z][A-Z0-9]{2}|[0-9]+")
@@ -1245,10 +1246,13 @@ def _coverage_statements(body: str):
     statements = []
     pos = 0
     while body[pos:].strip():
-        match = _COVERAGE_STATEMENT_RE.match(body, pos)
-        if not match:
+        key = _COVERAGE_KEY_RE.match(body, pos)
+        if not key:
             return None
-        pos = match.end()
+        operator = _COVERAGE_OPERATOR_RE.match(body, key.end())
+        if not operator:
+            return None
+        pos = operator.end()
         scalar = block = None
         if pos < len(body) and body[pos] == "{":
             end = find_unquoted_brace_close(body, pos)
@@ -1262,7 +1266,7 @@ def _coverage_statements(body: str):
                 return None
             scalar = value.group(0)
             pos = value.end()
-        statements.append((match.group(1), match.group(2), scalar, block))
+        statements.append((key.group(1), operator.group(1), scalar, block))
     return statements
 
 
