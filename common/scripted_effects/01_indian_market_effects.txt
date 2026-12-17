@@ -288,6 +288,7 @@ world_market_simulate_week = {
 	set_temp_variable_to_random = { var = market_draw_b min = -1 max = 1 }
 	set_variable = { global.world_market_venue_return^1 = { value = market_draw_a add = market_draw_b multiply = @world_market_nse_spread add = global.world_market_venue_return^0 } }
 	set_variable = { global.world_market_closed^1 = global.world_market_closed^0 }
+	set_variable = { global.world_market_controls^1 = global.world_market_controls^0 }
 	set_temp_variable = { market_signal = 0 }
 	set_temp_variable = { market_home_missing = 1 }
 	if = {
@@ -415,7 +416,8 @@ world_market_home_signal = {
 
 # Effect: world_market_venue_week
 # Purpose: Sets one venue's weekly return from its home signal and two uniform draws.
-# A venue whose home country no longer exists closes and keeps its last quotes.
+# A venue whose home country no longer exists closes and keeps its last quotes. The venue's
+# capital controls follow its current home country, so a new government starts without them.
 # Parameters:
 # - market_venue: venue index.
 # - market_signal: home country signal in percent.
@@ -430,6 +432,7 @@ world_market_venue_week = {
 		limit = { check_variable = { market_controlled = 1 } }
 		multiply_temp_variable = { market_venue_noise = 0.5 }
 	}
+	set_variable = { global.world_market_controls^market_venue = market_controlled }
 	set_temp_variable = { market_controlled = 0 }
 	set_variable = {
 		global.world_market_venue_return^market_venue = {

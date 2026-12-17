@@ -92,7 +92,7 @@ The fall and the recovery are added to the Nasdaq venue return, so Nasdaq techno
 
 From March 2000, each venue's home country gets **Decisions → World Markets Policy**. India governs Mumbai and NSE. Hong Kong governs its exchange once released, and China until then.
 
-- **Capital controls** (50 political power) bar other countries from buying on your exchanges. Your exchanges' weekly noise halves, and their weekly return drops 0.2 points while the controls last. They can be lifted after 90 days.
+- **Capital controls** (50 political power) bar other countries from buying on your exchanges. Your exchanges' weekly noise halves, and their weekly return drops 0.2 points while the controls last. They can be lifted after 90 days. Each week an exchange takes its controls from its current home country, so a newly released Hong Kong starts without China's.
 - **Support the exchange** (5 billion) opens in the week after one of your exchanges loses more than 10%. Next week that exchange loses at most 2%, as with Hong Kong's August 1998 intervention.
 - **Halt trading** (25 political power) opens on the same condition. The exchange closes for the next week, so prices hold and orders are refused.
 - **State share sales** (25 political power, every 180 days) place up to 10 points of a government stake at the current quote. Proceeds are the tranche times the company's current market cap, which is the 1999 cap scaled by the quote. The share price falls 3% on each sale.
