@@ -16,6 +16,7 @@
 @world_market_default_shock = -15
 @world_market_developed_noise = 2.4
 @world_market_india_noise = 3.7
+@world_market_asia_noise = 3.2
 # The NSE basket tracks the BSE return with its own small weekly spread.
 @world_market_nse_spread = 0.5
 @world_market_company_noise = 3
@@ -42,18 +43,23 @@ indian_market_advance_day = {
 		add_to_array = { global.indian_market_inr = 5209.54 }
 		add_to_array = { global.indian_market_inr = 1482.15 }
 		add_to_array = { global.indian_market_inr = 15625 }
-		# Export order: BSE, NSE, Nasdaq, London and Tokyo baskets, then Infosys.
+		# Export order: BSE, NSE, Nasdaq, London and Tokyo baskets, Infosys, then the
+		# Frankfurt, Paris, Hong Kong and Seoul baskets.
 		add_to_array = { global.world_market_archive_assets = 0 }
 		add_to_array = { global.world_market_archive_assets = 1 }
 		add_to_array = { global.world_market_archive_assets = 3 }
 		add_to_array = { global.world_market_archive_assets = 4 }
 		add_to_array = { global.world_market_archive_assets = 5 }
 		add_to_array = { global.world_market_archive_assets = 2 }
-		resize_array = { array = global.world_market_closed size = 6 value = 0 }
-		resize_array = { array = global.world_market_tape_change size = 6 value = 0 }
-		resize_array = { array = global.world_market_venue_return size = 6 value = 0 }
+		add_to_array = { global.world_market_archive_assets = 6 }
+		add_to_array = { global.world_market_archive_assets = 7 }
+		add_to_array = { global.world_market_archive_assets = 8 }
+		add_to_array = { global.world_market_archive_assets = 9 }
+		resize_array = { array = global.world_market_closed size = 10 value = 0 }
+		resize_array = { array = global.world_market_tape_change size = 10 value = 0 }
+		resize_array = { array = global.world_market_venue_return size = 10 value = 0 }
 		# Eight weekly colour cells for each basket asset, oldest first.
-		resize_array = { array = global.world_market_strip size = 48 value = 1 }
+		resize_array = { array = global.world_market_strip size = 80 value = 1 }
 		set_variable = { global.world_market_oldest_week = 1 }
 		world_company_setup = yes
 		set_temp_variable = { market_inr_per_usd = 43.55 }
@@ -298,6 +304,49 @@ world_market_simulate_week = {
 	}
 	set_temp_variable = { market_venue = 5 }
 	world_market_venue_week = yes
+	set_temp_variable = { market_signal = 0 }
+	set_temp_variable = { market_home_missing = 1 }
+	if = {
+		limit = { country_exists = GER }
+		set_temp_variable = { market_home_missing = 0 }
+		GER = { world_market_home_signal = yes }
+	}
+	set_temp_variable = { market_venue = 6 }
+	world_market_venue_week = yes
+	set_temp_variable = { market_signal = 0 }
+	set_temp_variable = { market_home_missing = 1 }
+	if = {
+		limit = { country_exists = FRA }
+		set_temp_variable = { market_home_missing = 0 }
+		FRA = { world_market_home_signal = yes }
+	}
+	set_temp_variable = { market_venue = 7 }
+	world_market_venue_week = yes
+	# Hong Kong follows its own government once released, and China until then.
+	set_temp_variable = { market_signal = 0 }
+	set_temp_variable = { market_home_missing = 1 }
+	if = {
+		limit = { country_exists = HKG }
+		set_temp_variable = { market_home_missing = 0 }
+		HKG = { world_market_home_signal = yes }
+	}
+	else_if = {
+		limit = { country_exists = CHI }
+		set_temp_variable = { market_home_missing = 0 }
+		CHI = { world_market_home_signal = yes }
+	}
+	set_temp_variable = { market_venue = 8 }
+	set_temp_variable = { market_noise = @world_market_asia_noise }
+	world_market_venue_week = yes
+	set_temp_variable = { market_signal = 0 }
+	set_temp_variable = { market_home_missing = 1 }
+	if = {
+		limit = { country_exists = KOR }
+		set_temp_variable = { market_home_missing = 0 }
+		KOR = { world_market_home_signal = yes }
+	}
+	set_temp_variable = { market_venue = 9 }
+	world_market_venue_week = yes
 	world_market_commodity_week = yes
 	world_market_tech_week = yes
 	for_each_loop = {
@@ -476,14 +525,14 @@ world_market_company_return = {
 
 # Effect: world_market_route_signal
 # Purpose: Adds the weekly drift from corporate-history routes the market rewards or punishes.
-# Covers Microsoft (6), Intel (8), Apple Computer (11) and Sony (18).
+# Covers Microsoft (10), Intel (12), Apple Computer (15) and Sony (22).
 # Parameters:
 # - market_asset: company asset index.
 # - market_return: company return in percent, increased by the drift.
 world_market_route_signal = {
 	set_temp_variable = { market_route = 0 }
 	if = {
-		limit = { check_variable = { market_asset = 6 } }
+		limit = { check_variable = { market_asset = 10 } }
 		USA = {
 			if = {
 				limit = { has_country_flag = USA_microsoft_cloud_commitment }
@@ -508,7 +557,7 @@ world_market_route_signal = {
 		}
 	}
 	else_if = {
-		limit = { check_variable = { market_asset = 8 } }
+		limit = { check_variable = { market_asset = 12 } }
 		USA = {
 			if = {
 				limit = { has_country_flag = USA_intel_efficiency_turn }
@@ -529,7 +578,7 @@ world_market_route_signal = {
 		}
 	}
 	else_if = {
-		limit = { check_variable = { market_asset = 11 } }
+		limit = { check_variable = { market_asset = 15 } }
 		USA = {
 			if = {
 				limit = { has_country_flag = USA_apple_retail_flywheel }
@@ -558,7 +607,7 @@ world_market_route_signal = {
 		}
 	}
 	else_if = {
-		limit = { check_variable = { market_asset = 18 } }
+		limit = { check_variable = { market_asset = 22 } }
 		JAP = {
 			if = {
 				limit = { has_country_flag = JAP_sony_sensor_pivot }
@@ -906,7 +955,7 @@ indian_market_archive_week = {
 	}
 	for_loop_effect = {
 		start = 0
-		end = 6
+		end = 10
 		value = market_asset
 		if = {
 			limit = { NOT = { check_variable = { market_asset = 2 } } }
@@ -1031,7 +1080,7 @@ indian_market_export = {
 			}
 		}
 		for_loop_effect = {
-			start = 6
+			start = 10
 			end = global.indian_market_quotes^num
 			value = market_asset
 			set_temp_variable = { market_price_slot = { value = market_asset multiply = 2 add = 1 } }
@@ -1071,9 +1120,9 @@ world_market_open_terminal = {
 		limit = {
 			NOT = { check_variable = { indian_market_listing = 2 } }
 			NOT = { check_variable = { indian_market_listing = 3 } }
-			check_variable = { indian_market_listing < 7 }
+			check_variable = { indian_market_listing < 11 }
 		}
-		set_variable = { indian_market_listing = 7 }
+		set_variable = { indian_market_listing = 11 }
 	}
 	set_variable = { indian_market_view_week = global.indian_market_weeks }
 	indian_market_show_week = yes

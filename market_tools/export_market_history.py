@@ -20,6 +20,10 @@ WORLD_ASSETS = {
     "7": "London Stock Exchange basket",
     "9": "Tokyo Stock Exchange basket",
     "11": ASSETS["5"],
+    "13": "Frankfurt Stock Exchange basket",
+    "15": "Paris Bourse basket",
+    "17": "Stock Exchange of Hong Kong basket",
+    "19": "Korea Stock Exchange basket",
 }
 FIELDS = ("week", "week_ending", "asset", "close_usd", "weekly_return_pct")
 ROW = re.compile(
@@ -47,7 +51,7 @@ def archive_rows(source: Path) -> list[tuple[int, str, str, str, str]]:
                     )
                 if "MD_MARKET_BEGIN_WORLD" in line:
                     assets = WORLD_ASSETS
-                    final_basket = 9
+                    final_basket = int(max(WORLD_ASSETS, key=int))
                 began = True
             elif "MD_MARKET_END" in line:
                 if not began or ended:
@@ -72,7 +76,7 @@ def archive_rows(source: Path) -> list[tuple[int, str, str, str, str]]:
                         companies = {
                             r["asset_id"]: r["name"]
                             for r in csv.DictReader(catalog)
-                            if int(r["asset_id"]) >= 6
+                            if int(r["asset_id"]) >= 10
                         }
                 names = companies if kind == "SHARE" else assets
                 if (
