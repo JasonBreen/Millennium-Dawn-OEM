@@ -299,6 +299,7 @@ world_market_simulate_week = {
 	set_temp_variable = { market_venue = 5 }
 	world_market_venue_week = yes
 	world_market_commodity_week = yes
+	world_market_tech_week = yes
 	for_each_loop = {
 		array = global.indian_market_quotes
 		index = market_asset
@@ -387,12 +388,50 @@ world_market_commodity_week = {
 	set_variable = { global.world_market_last_steel_price = global.steel_price }
 }
 
+# Effect: world_market_tech_week
+# Purpose: Advances the dot-com arc by one week and adds its term to the Nasdaq return.
+# The first simulated week sends the March 10 peak to the United States, whose answer
+# sets the weekly fall, the points left to lose, and the recovery that follows.
+# Output: market_tech_term, in percent.
+world_market_tech_week = {
+	set_temp_variable = { market_tech_term = 0 }
+	if = {
+		limit = { NOT = { has_global_flag = world_market_tech_peak } }
+		set_global_flag = world_market_tech_peak
+		if = {
+			limit = { country_exists = USA }
+			USA = { country_event = { id = world_markets.1 days = 4 } }
+		}
+	}
+	else_if = {
+		limit = { check_variable = { global.world_market_tech_drop > 0 } }
+		set_temp_variable = { market_tech_term = global.world_market_tech_rate }
+		add_to_variable = { global.world_market_tech_drop = global.world_market_tech_rate }
+		if = {
+			limit = { check_variable = { global.world_market_tech_drop < 0.001 } }
+			set_variable = { global.world_market_tech_drop = 0 }
+			if = {
+				limit = { country_exists = USA }
+				USA = { country_event = { id = world_markets.2 days = 1 } }
+			}
+		}
+	}
+	else_if = {
+		limit = { check_variable = { global.world_market_tech_recovery_weeks > 0 } }
+		set_temp_variable = { market_tech_term = global.world_market_tech_recovery_rate }
+		subtract_from_variable = { global.world_market_tech_recovery_weeks = 1 }
+	}
+	set_variable = { global.world_market_venue_return^3 = { value = global.world_market_venue_return^3 add = market_tech_term } }
+}
+
 # Effect: world_market_company_return
 # Purpose: Turns the venue return into one company's weekly return.
 # Parameters:
 # - market_asset: company asset index.
 # - market_return: venue return in percent, replaced by the company return.
 # - market_oil_change, market_steel_change: from world_market_commodity_week.
+# - market_tech_term: from world_market_tech_week. Nasdaq listings already carry it in
+#   the venue return, so only technology and communication companies elsewhere add it.
 world_market_company_return = {
 	set_temp_variable = { market_sector = global.world_market_asset_sector^market_asset }
 	if = {
@@ -419,6 +458,13 @@ world_market_company_return = {
 	else_if = {
 		limit = { check_variable = { market_sector = 9 } }
 		add_to_temp_variable = { market_return = { value = market_steel_change multiply = @world_market_steel_weight } }
+	}
+	if = {
+		limit = {
+			check_variable = { market_sector < 3 }
+			NOT = { check_variable = { market_venue = 3 } }
+		}
+		add_to_temp_variable = { market_return = market_tech_term }
 	}
 	set_temp_variable_to_random = { var = market_draw_a min = -1 max = 1 }
 	set_temp_variable_to_random = { var = market_draw_b min = -1 max = 1 }
