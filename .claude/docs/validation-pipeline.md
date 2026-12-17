@@ -150,8 +150,9 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
   integration, and `validate_tools.py`. Coverage runs on Linux only.
 - `workflow_dispatch` takes `pr_number`, `head_sha`, and `base_sha`, and skips
   diff-scoped style sections. A PR dispatch requires `head_sha` so its run title
-  pins the validated commit. It runs with main's token and cache scope, so it refuses
-  fork PRs; their `pull_request` runs validate them. `nightly-pr-validation.yml`
+  pins the validated commit. Select the PR head branch when dispatching. The run
+  uses a read-only cache and requires the branch commit to match the live head.
+  Fork PRs use their `pull_request` runs. `nightly-pr-validation.yml`
   re-dispatches same-repository PRs with no successful run on their current head and
   base. `validator-cache.yml` rebuilds main's baseline.
 - `validator-cache.yml` runs on every push to main. It saves each complete run as that
@@ -164,8 +165,8 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
   main made after the branch point would read as the PR's findings. When main has not
   saved one, the advisory `baseline-scan` job scans the merge base in the same run:
   the PR's tooling over the base content, no shared cache, a 20-minute budget. The
-  report reads its artifact and marks the source. The scan saves no cache entry,
-  because a dispatched run on main would let PR tooling write a main-scoped baseline.
+  report reads its artifact and marks the source. Only main's baseline workflow
+  saves a main-scoped baseline.
   With neither, the comparison is unavailable.
 - Main's findings in a file the PR renamed count as the new path's, in the file
   field and in messages. A finding that names only a basename does not move.

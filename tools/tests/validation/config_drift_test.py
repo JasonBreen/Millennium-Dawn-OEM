@@ -185,20 +185,23 @@ def test_test_suite_replaces_old_workflows():
     assert not [path for path in leftovers if path.exists()]
 
 
-def test_fork_prs_run_the_same_checks_with_read_only_cache():
+def test_fork_prs_and_dispatches_run_the_same_checks_with_read_only_cache():
     entry, implementation = CI_ENTRY, CI_WORKFLOW
     config = yaml.safe_load(entry.read_text(encoding="utf-8"))
     jobs = config["jobs"]
-    assert set(jobs) == {"fork", "repository"}
+    assert set(jobs) == {"fork", "repository", "dispatch"}
     assert jobs["fork"]["if"] == (
         "github.event_name == 'pull_request' && "
         "github.event.pull_request.head.repo.full_name != github.repository"
     )
     assert jobs["repository"]["if"] == (
-        "github.event_name != 'pull_request' || "
+        "github.event_name == 'pull_request' && "
         "github.event.pull_request.head.repo.full_name == github.repository"
     )
-    assert jobs["fork"]["cache-mode"] == "read"
+    assert jobs["dispatch"]["if"] == "github.event_name == 'workflow_dispatch'"
+    assert jobs["dispatch"]["cache-mode"] == jobs["fork"]["cache-mode"] == "read"
+    for name in ("head_sha", "base_sha", "pr_number"):
+        assert jobs["dispatch"]["with"][name] == "${{ inputs." + name + " || '' }}"
     assert "cache-mode" not in jobs["repository"] and "cache-mode" not in config
     for job in jobs.values():
         assert job["uses"] == f"./.github/workflows/{implementation.name}"
@@ -398,6 +401,28 @@ def test_graphical_culture_validator_inputs_are_in_content_workspace():
     } <= set(profile)
 
 
+_VALIDATION_REVISION = (
+    "${{ github.event_name == 'pull_request' && "
+    "needs.detect-changes.outputs.checkout-ref || github.sha }}"
+)
+
+
+def test_dispatch_uses_the_workflow_revision_for_every_source_checkout():
+    for name, job in suite_workflow()["jobs"].items():
+        for step in job["steps"]:
+            if not step.get("uses", "").startswith("actions/checkout@"):
+                continue
+            if step["name"] == "Checkout base commit content":
+                assert step["with"]["ref"] == "${{ env.BASELINE_SHA }}"
+            elif name == "detect-changes":
+                assert step["with"]["ref"] == (
+                    "${{ github.event_name == 'pull_request' && "
+                    "steps.resolve-ref.outputs.ref || github.sha }}"
+                )
+            else:
+                assert step["with"]["ref"] == _VALIDATION_REVISION
+
+
 def test_file_paths_run_in_a_lightweight_index_job():
     workflow = suite_workflow()
     detect = workflow["jobs"]["detect-changes"]
@@ -410,7 +435,7 @@ def test_file_paths_run_in_a_lightweight_index_job():
     assert checkout["with"]["repository"] == (
         "${{ needs.detect-changes.outputs.checkout-repository }}"
     )
-    assert checkout["with"]["ref"] == "${{ needs.detect-changes.outputs.checkout-ref }}"
+    assert checkout["with"]["ref"] == _VALIDATION_REVISION
     assert checkout["with"]["filter"] == "blob:none"
     sparse = set(checkout["with"]["sparse-checkout"].split())
     assert "descriptor.mod" in sparse
@@ -540,7 +565,7 @@ def test_prepare_workspace_materializes_pr_code_on_every_run():
     assert checkout["with"]["repository"] == (
         "${{ needs.detect-changes.outputs.checkout-repository }}"
     )
-    assert checkout["with"]["ref"] == "${{ needs.detect-changes.outputs.checkout-ref }}"
+    assert checkout["with"]["ref"] == _VALIDATION_REVISION
     assert checkout["with"]["filter"] == "blob:none"
     checkouts = [
         step for step in prepare["steps"] if "actions/checkout@" in step.get("uses", "")
@@ -864,6 +889,8 @@ def test_nightly_dispatches_test_suite_and_matches_its_runs():
     assert "test-suite.yml" in script
     assert "actions/workflows/test-suite.yml/runs" in script
     assert "display_title" in script
+    assert ".head.sha, .head.ref" in script
+    assert '--ref "$head_ref"' in script
     assert "head=$head_sha" in script
     assert "base=$base_sha" in script
     assert "grep -Fqx" in script
@@ -880,6 +907,13 @@ def test_nightly_dispatches_test_suite_and_matches_its_runs():
             True,
             None,
             id="same-repo dispatch",
+        ),
+        pytest.param(
+            "o/r",
+            {"INPUT_PR_NUMBER": "5", "INPUT_HEAD_SHA": "head", "GITHUB_SHA": "main"},
+            False,
+            "Dispatch the workflow on the PR head branch",
+            id="dispatch on a different revision",
         ),
         pytest.param(
             "fork/r",
@@ -914,7 +948,7 @@ def test_dispatch_validates_only_same_repository_prs(
         "PATH": f"{tmp_path / 'bin'}{os.pathsep}{os.environ['PATH']}",
         "GITHUB_OUTPUT": str(tmp_path / "output.txt"),
         "GITHUB_REPOSITORY": "o/r",
-        "GITHUB_SHA": "main",
+        "GITHUB_SHA": "head",
         "EVENT_PR_NUMBER": "",
         "EVENT_HEAD_REPOSITORY": "",
         "EVENT_HEAD_SHA": "",
@@ -1065,6 +1099,7 @@ def test_housekeeping_lints_the_pinned_merge_without_running_pr_code(
     result = run_bash_step(script, tmp_path, {**env, **_fake_gh(gh, "null", "true")})
     assert result.returncode == 0, result.stderr
     assert "ran PR code" not in result.stderr
+    assert not (tmp_path / ".git/FETCH_HEAD").exists()
     assert (gh / "states").read_text(encoding="utf-8") == "true\n"
 
     env.update(_fake_gh(gh, "true"))
@@ -1349,7 +1384,7 @@ _LIVE_PR = '{"head":{"sha":"live","repo":{"full_name":"o/r"}},"base":{"ref":"mai
             {"EVENT_PR_NUMBER": "5", "EVENT_HEAD_SHA": "event"}, "event", id="re-run"
         ),
         pytest.param(
-            {"INPUT_PR_NUMBER": "5", "INPUT_HEAD_SHA": "live"},
+            {"INPUT_PR_NUMBER": "5", "INPUT_HEAD_SHA": "live", "GITHUB_SHA": "live"},
             "live",
             id="dispatch refresh",
         ),

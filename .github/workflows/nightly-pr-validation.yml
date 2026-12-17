@@ -40,23 +40,23 @@ jobs:
           # Suite refuses to dispatch fork PRs; their pull_request runs cover them.
           prs=$(gh api --paginate "$pulls_url" --jq '.[]
             | select(.head.repo.full_name == .base.repo.full_name)
-            | [.number, .head.sha] | @tsv')
-          # The workflow run title is base-owned and carries both pins. A
-          # successful head-only match is never enough to skip a validation.
+            | [.number, .head.sha, .head.ref] | @tsv')
+          # Only a successful run on the same head and base can skip a validation.
           runs_url="repos/$GH_REPO/actions/workflows/test-suite.yml/runs"
-          runs_url="$runs_url?event=workflow_dispatch&branch=main&per_page=100"
+          runs_url="$runs_url?event=workflow_dispatch&per_page=100"
           successful=$(gh api --paginate "$runs_url" --jq '
             .workflow_runs[]
             | select(.status == "completed" and
                 .conclusion == "success" and
                 .event == "workflow_dispatch" and
-                .head_branch == "main")
+                .head_repository.full_name == .repository.full_name)
+            | select(.head_sha as $sha | .display_title | contains(" head=" + $sha + " "))
             | .display_title
           ')
           sent=0
           skipped=0
           failed=0
-          while IFS=$'\t' read -r num head_sha; do
+          while IFS=$'\t' read -r num head_sha head_ref; do
             [ -z "$num" ] && continue
             title="Validate PR #$num head=$head_sha base=$base_sha"
             if [ "$FORCE" != "true" ] &&
@@ -65,7 +65,7 @@ jobs:
               echo "Skipping PR #$num: exact successful head/base pair exists"
               continue
             fi
-            if gh workflow run test-suite.yml --ref main \
+            if gh workflow run test-suite.yml --ref "$head_ref" \
                 -f pr_number="$num" -f head_sha="$head_sha" \
                 -f base_sha="$base_sha"; then
               sent=$((sent + 1))

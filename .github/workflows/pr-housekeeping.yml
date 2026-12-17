@@ -118,6 +118,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Keep PR objects in a bare repository separate from the trusted checker.
+          repo=$(mktemp -d)
+          git init --bare -q "$repo"
+          git -C "$repo" remote add origin "$(git remote get-url origin)"
           # GitHub builds the test merge after this event, and not at all for a
           # PR that conflicts. gh prints a bare null as an empty line.
           for _ in 1 2 3 4 5 6; do
@@ -129,11 +133,11 @@ jobs:
               exit
             fi
             if [ "$mergeable" = true ] &&
-              git fetch --no-tags --depth=2 --filter=blob:none origin \
+              git -C "$repo" fetch --no-tags --depth=2 --filter=blob:none origin \
                 "refs/pull/$PR_NUMBER/merge" &&
-              [ "$(git rev-parse FETCH_HEAD^2)" = "$HEAD_SHA" ]; then
+              [ "$(git -C "$repo" rev-parse FETCH_HEAD^2)" = "$HEAD_SHA" ]; then
               # Main can advance between the event and GitHub building the merge.
-              python3 -I tools/linting/check_changelog.py \
+              GIT_DIR="$repo" python3 -I tools/linting/check_changelog.py \
                 --base-ref FETCH_HEAD^1 --head-ref FETCH_HEAD
               exit
             fi

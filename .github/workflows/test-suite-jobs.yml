@@ -142,11 +142,14 @@ jobs:
             echo "::error::Unable to resolve the PR head repository and SHA"
             exit 1
           fi
-          # A dispatch runs with main's token and cache scope.
           if [ -n "$INPUT_PR_NUMBER" ] &&
               [ "$head_repository" != "$GITHUB_REPOSITORY" ]; then
             echo "::error::Dispatch validates same-repository PRs only." \
               "Fork PRs validate in their pull_request runs."
+            exit 1
+          fi
+          if [ -n "$INPUT_PR_NUMBER" ] && [ "$GITHUB_SHA" != "$head_sha" ]; then
+            echo "::error::Dispatch the workflow on the PR head branch"
             exit 1
           fi
           {
@@ -161,7 +164,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ steps.resolve-ref.outputs.repository }}
-          ref: ${{ steps.resolve-ref.outputs.ref }}
+          ref: >-
+            ${{ github.event_name == 'pull_request' &&
+            steps.resolve-ref.outputs.ref || github.sha }}
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
@@ -312,7 +317,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ needs.detect-changes.outputs.checkout-repository }}
-          ref: ${{ needs.detect-changes.outputs.checkout-ref }}
+          ref: &validation-revision >-
+            ${{ github.event_name == 'pull_request' &&
+            needs.detect-changes.outputs.checkout-ref || github.sha }}
           fetch-depth: 1
           filter: blob:none
           persist-credentials: false
@@ -400,7 +407,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ needs.detect-changes.outputs.checkout-repository }}
-          ref: ${{ needs.detect-changes.outputs.checkout-ref }}
+          ref: *validation-revision
           fetch-depth: 1
           filter: blob:none
           persist-credentials: false
@@ -487,7 +494,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ needs.detect-changes.outputs.checkout-repository }}
-          ref: ${{ needs.detect-changes.outputs.checkout-ref }}
+          ref: *validation-revision
           fetch-depth: 1
           filter: blob:none
           persist-credentials: false
@@ -623,7 +630,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ needs.detect-changes.outputs.checkout-repository }}
-          ref: ${{ needs.detect-changes.outputs.checkout-ref }}
+          ref: *validation-revision
           fetch-depth: 1
           filter: blob:none
           persist-credentials: false
@@ -702,7 +709,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ needs.detect-changes.outputs.checkout-repository }}
-          ref: ${{ needs.detect-changes.outputs.checkout-ref }}
+          ref: *validation-revision
           fetch-depth: 1
           filter: blob:none
           persist-credentials: false
@@ -1101,7 +1108,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ needs.detect-changes.outputs.checkout-repository }}
-          ref: ${{ needs.detect-changes.outputs.checkout-ref }}
+          ref: *validation-revision
           fetch-depth: 1
           filter: blob:none
           persist-credentials: false
@@ -1247,7 +1254,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ needs.detect-changes.outputs.checkout-repository }}
-          ref: ${{ needs.detect-changes.outputs.checkout-ref }}
+          ref: *validation-revision
           fetch-depth: 1
           persist-credentials: false
           sparse-checkout: |
@@ -1354,7 +1361,7 @@ jobs:
           repository: >-
             ${{ needs.detect-changes.outputs.checkout-repository ||
             github.repository }}
-          ref: ${{ needs.detect-changes.outputs.checkout-ref || github.sha }}
+          ref: *validation-revision
           fetch-depth: 1
           persist-credentials: false
           sparse-checkout: |
