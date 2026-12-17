@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Validate event definitions in Millennium Dawn.
 
 Based on Kaiserreich Autotests by Pelmen (https://github.com/Pelmen323),
@@ -1231,7 +1230,8 @@ def _extract_untriggered_duplicate_option_names(
 
 # Bounded propositional proof: unsupported syntax is not a proof of coverage.
 # Identical statements in the same scope are one unknown truth value.
-_COVERAGE_STATEMENT_RE = re.compile(r"\s*([A-Za-z0-9_.:@^?-]+)\s*([=<>])\s*")
+_COVERAGE_KEY_RE = re.compile(r"\s*([A-Za-z0-9_.:@^?-]+)")
+_COVERAGE_OPERATOR_RE = re.compile(r"\s*([=<>])\s*")
 _COVERAGE_VALUE_RE = re.compile(r'"[^"\n]*"|[A-Za-z0-9_.:@^?-]+')
 # A country tag or state id is always exactly one existing scope.
 _COVERAGE_SINGLE_SCOPE_RE = re.compile(r"[A-Z][A-Z0-9]{2}|[0-9]+")
@@ -1246,10 +1246,13 @@ def _coverage_statements(body: str):
     statements = []
     pos = 0
     while body[pos:].strip():
-        match = _COVERAGE_STATEMENT_RE.match(body, pos)
-        if not match:
+        key = _COVERAGE_KEY_RE.match(body, pos)
+        if not key:
             return None
-        pos = match.end()
+        operator = _COVERAGE_OPERATOR_RE.match(body, key.end())
+        if not operator:
+            return None
+        pos = operator.end()
         scalar = block = None
         if pos < len(body) and body[pos] == "{":
             end = find_unquoted_brace_close(body, pos)
@@ -1263,7 +1266,7 @@ def _coverage_statements(body: str):
                 return None
             scalar = value.group(0)
             pos = value.end()
-        statements.append((match.group(1), match.group(2), scalar, block))
+        statements.append((key.group(1), operator.group(1), scalar, block))
     return statements
 
 
@@ -1291,7 +1294,7 @@ def _coverage_expr(
         )
 
     terms = []
-    last_limit = None
+    last_limit: Optional[tuple] = None
     for key, operator, scalar, block in statements:
         limit, last_limit = last_limit, None
         if key in {"AND", "OR", "NOT"}:
@@ -1418,7 +1421,7 @@ def _option_triggers_cover_receivers(
     """Prove that no assignment of the atoms leaves every option hidden."""
     state_event = event_type == "state_event"
     links: Dict[tuple, Optional[tuple]] = {}
-    expressions = [
+    expressions: list[tuple[str, tuple]] = [
         expr
         for trigger in triggers
         if (expr := _coverage_expr(trigger, state_event, definitions, links))
@@ -1642,7 +1645,8 @@ _VARIABLE_EFFECTS = frozenset(
 _IDEA_MUTATION_BLOCKS = frozenset(
     {"add_ideas", "remove_ideas", "add_timed_idea", "remove_timed_idea", "swap_ideas"}
 )
-_BLOCK_TOKEN_RE = re.compile(r"(?:([\w.:@^]+)\s*=\s*)?\{|\}")
+# The lookbehind and `++` try each word once instead of from every character.
+_BLOCK_TOKEN_RE = re.compile(r"(?:(?<![\w.:@^])([\w.:@^]++)\s*=\s*)?\{|\}")
 _OPTION_NAME_RE = re.compile(r'\bname\s*=\s*"?([\w.]+)')
 _AI_WEIGHT_LITERAL_RE = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)")
 _FINANCIAL_GUARD_RE = re.compile(

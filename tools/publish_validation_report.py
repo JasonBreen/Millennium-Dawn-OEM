@@ -86,7 +86,7 @@ def publish_report(event, payload_path, repository, token):
     pr_number, head_sha = target.group("pr", "head")
     if pr_number == "current" and run["event"] == "workflow_dispatch":
         return True, "Run has no PR; no comment to publish"
-    if run["event"] == "pull_request" and run["head_sha"] != head_sha:
+    if run["head_sha"] != head_sha:
         raise ValueError("Validated commit does not match the source run")
 
     payload = _load_payload(payload_path)
@@ -106,15 +106,15 @@ def publish_report(event, payload_path, repository, token):
         raise ValueError("Report targets a different repository or base branch")
     if pr["state"] != "open" or pr["head"]["sha"] != head_sha:
         return True, "PR closed or head moved; comment left as is"
-    if run["event"] == "pull_request":
-        if (
-            pr["head"]["repo"]["full_name"] != run["head_repository"]["full_name"]
-            or pr["head"]["ref"] != run["head_branch"]
-        ):
-            raise ValueError(
-                "PR does not belong to the source run's repository and branch"
-            )
-    elif pr["head"]["repo"]["full_name"] != repository:
+    if (
+        pr["head"]["repo"]["full_name"] != run["head_repository"]["full_name"]
+        or pr["head"]["ref"] != run["head_branch"]
+    ):
+        raise ValueError("PR does not belong to the source run's repository and branch")
+    if (
+        run["event"] == "workflow_dispatch"
+        and pr["head"]["repo"]["full_name"] != repository
+    ):
         raise ValueError("Dispatched validation must target a same-repository PR")
 
     owner, name = repository.split("/")

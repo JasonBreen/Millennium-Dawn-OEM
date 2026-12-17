@@ -52,9 +52,16 @@ from shared_utils import find_matching_brace, strip_comments, strip_inline_comme
 
 # Ship hulls live only in files carrying one of these engine hull-type markers,
 # so the ship/land-air split needs no per-hull annotation.
-_SHIP_HULL_MARKERS = ("screen_ship", "capital_ship", "= submarine", "= carrier")
+_SHIP_HULL_MARKERS = (
+    "screen_ship",
+    "capital_ship",
+    "= submarine",
+    "= carrier",
+    "= support_ship",
+)
 
-_NAME_BLOCK_RE = re.compile(r"([A-Za-z_][\w.]*)\s*=\s*\{")
+# The lookbehind and `*+` try each word once instead of from every character.
+_NAME_BLOCK_RE = re.compile(r"(?<![A-Za-z_])([A-Za-z_][\w.]*+)\s*=\s*\{")
 _ASSIGN_RE = re.compile(r"([A-Za-z_]\w*)\s*[=<>]\s*")
 _CATEGORY_TOKEN_RE = re.compile(r"[A-Za-z_]\w*")
 _META_PLACEHOLDER_RE = re.compile(r"\[(\w+)\]")
@@ -142,10 +149,10 @@ def blank_comments(text: str) -> str:
     offsets so character positions still map to the original line numbers."""
     if "#" not in text:
         return text
-    lines = []
-    for line in text.split("\n"):
-        code = strip_inline_comment(line)
-        lines.append(code + " " * (len(line) - len(code)))
+    lines = text.split("\n")
+    for i, line in enumerate(lines):
+        if "#" in line:
+            lines[i] = strip_inline_comment(line).ljust(len(line))
     return "\n".join(lines)
 
 

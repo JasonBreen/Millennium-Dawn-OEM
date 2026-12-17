@@ -166,6 +166,7 @@ def staged_changed_lines(filepath):
             ["git", "-C", root, "diff", "--cached", "--unified=0", "--", relative],
             capture_output=True,
             text=True,
+            errors="surrogateescape",
             check=False,
             timeout=15,
         )

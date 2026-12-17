@@ -138,20 +138,24 @@ def test_main_binds_comment_writes_to_the_source_run(
 
 
 @pytest.mark.parametrize(
-    "head_repository,number,code,posts",
+    "head_repository,number,revision,branch,code,posts",
     [
-        pytest.param("owner/repo", "42", 0, True, id="same-repo dispatch"),
-        pytest.param("author/fork", "42", 1, False, id="fork dispatch rejected"),
-        pytest.param("owner/repo", "current", 0, False, id="dispatch without a PR"),
+        ("owner/repo", "42", _HEAD, "topic", 0, True),
+        ("author/fork", "42", _HEAD, "topic", 1, False),
+        ("owner/repo", "current", _BASE, "main", 0, False),
+        ("owner/repo", "42", _BASE, "topic", 1, False),
+        ("owner/repo", "42", _HEAD, "other", 1, False),
     ],
 )
-def test_dispatch_uses_its_pinned_target_not_the_workflow_commit(
-    tmp_path, publishing, head_repository, number, code, posts
+def test_dispatch_requires_its_pinned_target_to_match_the_run(
+    tmp_path, publishing, head_repository, number, revision, branch, code, posts
 ):
     run, pr, payload, calls = publishing
     run.update(
         event="workflow_dispatch",
-        head_sha=_BASE,
+        head_sha=revision,
+        head_branch=branch,
+        head_repository={"full_name": head_repository},
         display_title=f"Validate PR #{number} head={_HEAD} base={_BASE}",
     )
     pr["head"]["repo"]["full_name"] = head_repository
