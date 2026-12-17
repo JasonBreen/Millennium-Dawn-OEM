@@ -1,7 +1,10 @@
-"""Tests for headless_batch_report.py, with the report tools stubbed."""
+"""Tests for headless_batch_report.py."""
+
+from argparse import Namespace
 
 import headless_batch_report as batch
 import pytest
+import script_test_report
 from shared.suite import write_tree
 
 TOOLS = (
@@ -75,14 +78,41 @@ def test_each_report_is_saved_with_its_inputs(run_batch):
         "mechanic-usage-run2.txt",
         "new-errors-run1.txt",
         "new-errors-run2.txt",
-        "script-tests.txt",
+        "script-tests-run1.txt",
+        "script-tests-run2.txt",
     ]
-    tests = (out / "script-tests.txt").read_text(encoding="utf-8")
-    assert tests.count("tests_2026_12_11_18_20_47.log") == 2
-    assert "--min-runs 2" in tests
+    for run in ("run1", "run2"):
+        tests = (out / f"script-tests-{run}.txt").read_text(encoding="utf-8")
+        assert tests.strip() == str(
+            out.parent / run / "tests/tests_2026_12_11_18_20_47.log"
+        )
     usage = (out / "mechanic-usage-run1.txt").read_text(encoding="utf-8")
     assert "final.hoi4" in usage
     assert "TEST_FAIL" not in usage
+
+
+def test_extra_resolutions_cannot_cover_another_run(tmp_path):
+    passed = "OK - sample ( 2000.1.1 )\n"
+    write_tree(
+        tmp_path,
+        {
+            "run1/tests/tests_first.log": passed,
+            "run1/tests/tests_extra.log": passed,
+            "run2/tests/tests_second.log": 'CONFIG - sample {"acceptable_fail_rate": 0.0}\n',
+        },
+    )
+    args = Namespace(
+        runs=[tmp_path / "run1", tmp_path / "run2"],
+        gap_days=180,
+        max_gaps=5,
+        baseline=tmp_path / "old.log",
+    )
+    verdicts = [
+        script_test_report.main(command[1:])
+        for _, command in batch.build_checks(args)
+        if command[0] == "script_test_report.py"
+    ]
+    assert verdicts == [0, 2]
 
 
 @pytest.mark.parametrize("missing", ["game.log", "saves/final.hoi4"])

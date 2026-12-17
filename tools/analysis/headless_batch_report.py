@@ -7,8 +7,7 @@ A run folder holds game.log, error.log, a logs/tests report and at least one tex
 save, as `headless_run.py save` writes them. Reports and saves may sit in
 subfolders. TEST_FAIL saves are skipped.
 
-- script tests: script_test_report.py over every run, with each test resolved at
-  least once per run.
+- script tests: script_test_report.py per run, with each test resolved at least once.
 - focus pacing: focus_pacing.py per run, with --gap-days and --max-gaps.
 - mechanic usage: report_mechanic_usage.py per run. It has no threshold, so it only
   fails a save it cannot read.
@@ -43,11 +42,9 @@ def run_files(run: Path) -> tuple[list[Path], list[Path]]:
 
 def build_checks(args: argparse.Namespace) -> list[tuple[str, list[str]]]:
     """(check name, tool command) in the order they are reported."""
-    reports: list[str] = []
     per_run: list[tuple[str, list[str]]] = []
     for run in args.runs:
         tests, saves = run_files(run)
-        reports += map(str, tests)
         saved = [str(path) for path in saves]
         pacing = ["focus_pacing.py", "--log", str(run / "game.log")]
         for path in saved:
@@ -57,6 +54,7 @@ def build_checks(args: argparse.Namespace) -> list[tuple[str, list[str]]]:
         errors += ["--baseline", str(args.baseline), "--fail-on-new"]
         spec = str(ANALYSIS / "mechanic_usage_spec.json")
         per_run += [
+            (f"script-tests-{run.name}", ["script_test_report.py", *map(str, tests)]),
             (f"focus-pacing-{run.name}", pacing),
             (
                 f"mechanic-usage-{run.name}",
@@ -64,8 +62,7 @@ def build_checks(args: argparse.Namespace) -> list[tuple[str, list[str]]]:
             ),
             (f"new-errors-{run.name}", errors),
         ]
-    minimum = ["--min-runs", str(len(args.runs))]
-    return [("script-tests", ["script_test_report.py", *reports, *minimum]), *per_run]
+    return per_run
 
 
 def main(argv: Sequence[str] | None = None) -> int:
