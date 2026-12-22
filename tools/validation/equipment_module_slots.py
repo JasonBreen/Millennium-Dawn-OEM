@@ -323,6 +323,13 @@ def parse_hulls(text: str) -> Dict[str, _Hull]:
     return hulls
 
 
+def _iter_duplicate_archetypes(text: str):
+    """Yield the direct children of each top-level duplicate_archetypes block."""
+    for name, lo, hi, _ in _iter_blocks(text, 0, len(text)):
+        if name == "duplicate_archetypes":
+            yield from _iter_blocks(text, lo, hi)
+
+
 def parse_duplicate_archetypes(
     text: str,
 ) -> Tuple[Dict[str, str], Dict[str, Set[str]]]:
@@ -336,14 +343,11 @@ def parse_duplicate_archetypes(
     """
     dups: Dict[str, str] = {}
     types: Dict[str, Set[str]] = {}
-    for name, blo, bhi, _ in _iter_blocks(text, 0, len(text)):
-        if name != "duplicate_archetypes":
-            continue
-        for dup, dlo, dhi, _ in _iter_blocks(text, blo, bhi):
-            m = re.search(r"\barchetype\s*=\s*(\w+)", _depth0_text(text, dlo, dhi))
-            if m:
-                dups[dup] = m.group(1)
-                types[dup] = _named_type_tokens(text, dlo, dhi, "type")
+    for dup, dlo, dhi, _ in _iter_duplicate_archetypes(text):
+        m = re.search(r"\barchetype\s*=\s*(\w+)", _depth0_text(text, dlo, dhi))
+        if m:
+            dups[dup] = m.group(1)
+            types[dup] = _named_type_tokens(text, dlo, dhi, "type")
     return dups, types
 
 
