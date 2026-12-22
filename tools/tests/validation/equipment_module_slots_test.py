@@ -22,6 +22,7 @@ from equipment_module_slots import (
     check_target_variants,
     created_variant_spans,
     entity_names_from_text,
+    parse_duplicate_archetypes,
     parse_variant_names,
     role_strip_frames,
 )
@@ -301,6 +302,17 @@ def test_duplicate_archetype_clones_the_whole_family():
     assert index.hull_sources["test_boat_hull_1"] == "test_ship_hull_1"
     assert index.hull_sources["test_boat"] == "test_ship"
     assert index.hull_sources["test_ship_hull_1"] == "test_ship_hull_1"
+
+
+def test_duplicate_archetypes_reads_all_top_level_blocks_only():
+    text = """
+    duplicate_archetypes = { first = { archetype = base type = light } }
+    other = { duplicate_archetypes = { nested = { archetype = base } } }
+    duplicate_archetypes = { second = { archetype = base type = heavy } }
+    """
+    sources, types = parse_duplicate_archetypes(text)
+    assert sources == {"first": "base", "second": "base"}
+    assert types == {"first": {"light"}, "second": {"heavy"}}
 
 
 def test_explicit_clone_keeps_its_own_unlock_source():
