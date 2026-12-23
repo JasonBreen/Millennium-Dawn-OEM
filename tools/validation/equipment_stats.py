@@ -51,7 +51,7 @@ from equipment_module_slots import (
     EquipmentIndex,
     _depth0_text,
     _iter_blocks,
-    _iter_duplicate_archetypes,
+    _iter_duplicate_archetype_blocks,
     _read_text,
     blank_comments,
     build_indexes,
@@ -246,7 +246,7 @@ def _parse_duplicates(text: str) -> Dict[str, _Entry]:
     the same definition and which MIOs reference by that name.
     """
     dups: Dict[str, _Entry] = {}
-    for dup, dlo, dhi, _ in _iter_duplicate_archetypes(text):
+    for dup, dlo, dhi, _ in _iter_duplicate_archetype_blocks(text):
         body = _depth0_text(text, dlo, dhi)
         am = re.search(r"\barchetype\s*=\s*([A-Za-z_]\w*)", body)
         stats: Set[str] = set()

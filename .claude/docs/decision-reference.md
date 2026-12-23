@@ -26,6 +26,9 @@ A decision is targeted when it has `targets`, `target_array`, `target_trigger`, 
 | `visible`             | ROOT + FROM | Every tick         |
 | `available`           | ROOT + FROM | Every tick         |
 
+- Never start a targeted decision with `activate_decision`. It runs with no target, so
+  `FROM` falls back to ROOT. Let its triggers open it and announce it with
+  `unlock_decision_tooltip`, or use `activate_targeted_decision` with a `target`.
 - Use `target_root_trigger` for daily ROOT-only filters. It does not enforce a
   cooldown across targets for the AI. When `complete_effect` sets a timed flag on
   ROOT, also check `NOT = { has_country_flag = ... }` in `available`. Use
@@ -221,8 +224,8 @@ pick must remain.
 ## Timers
 
 - `days_remove = N` keeps a decision active for N days. Use it only when something
-  reads the timer: a `remove_effect` that runs at the end, a `modifier` or
-  `targeted_modifier` that lasts while it is active, or a `has_decision` check.
+  reads the timer: a `remove_effect`, `war_with_on_remove`, or `war_with_target_on_remove`
+  at expiry, a `modifier` or `targeted_modifier` while active, or a `has_decision` check.
 - For a cooldown before a repeatable decision comes back, use `days_re_enable`.
 - A `fire_only_once = yes` mission that times out does not re-arm in the same
   session, even if its `activation` stays true. Leave it off a repeating mission.
