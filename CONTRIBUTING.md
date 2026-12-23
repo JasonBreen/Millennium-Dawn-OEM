@@ -47,12 +47,6 @@ The use of AI tools is permitted provided you follow the AI stylization guide. T
 
 - **Code**:
   - AI may draft, refactor, or debug. Review all output line-by-line. Run pre-commit. Verify game objects exist. Do not submit raw AI output.
-- **Content**:
-  - AI should not be used to design your content. AI is a tool and not the driver. If you are using it as the driver, find a different team.
-- **Localization**:
-  - Localization must be drafted and written by humans. This is one of the most human parts of the game and as such you need to have them written with your own creativity.
-  - We highly discourage pure AI generated localization and writing as it does not add anything meaningful to the description and takes away from part of the fun of modding.
-  - Any localization that is found to be purely generated will be removed from the mod and could result on your contributions in the mod being removed from the mod.
 - **Graphics**:
   - Pure AI-generated art is not allowed. AI-generated military vehicle side profiles are acceptable only when no existing profile is available, and must be manually finalized and reviewed.
   - Creating scripts to support actions like use via API with Blender is acceptable
