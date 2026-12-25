@@ -4,7 +4,8 @@
 @world_market_ai_fund_order = 5
 @world_market_ai_dip_order = 2
 @world_market_ai_order_cap = 1000
-# One order buys at most this share of the company.
+# One order buys at most this share of the company, so companies too small for the $10
+# million minimum order are passed over.
 @world_market_ai_company_share = 0.01
 # Largest portfolio as a share of GDP, in the same units.
 @world_market_ai_target = 10
@@ -13,7 +14,7 @@
 @world_market_ai_spare_cash = 0.02
 @world_market_ai_short_cash = 0.005
 # Chance in percent to add to the last company bought instead of picking a new one.
-@world_market_ai_loyalty = 35
+@world_market_ai_loyalty = 60
 
 # Effect: world_market_ai_week
 # Purpose: Lets each AI exchange home and wealth fund trade once every four weeks, a quarter
@@ -123,15 +124,27 @@ world_market_ai_buy = {
 				}
 			}
 			# Listings 0 to 10 are the exchange baskets and Infosys.
-			set_temp_variable = { market_last_listing = { value = global.world_market_assets^num subtract = 1 } }
-			set_temp_variable_to_random = { var = market_order_listing min = 11 max = market_last_listing integer = yes }
+			set_temp_variable_to_random = { var = market_order_listing min = 11 max = global.world_market_assets^num integer = yes }
+			set_temp_variable = { market_asset = global.world_market_assets^market_order_listing }
+			set_temp_variable = { market_ai_max_m = { value = global.world_market_cap_per_quote^market_asset multiply = @world_market_ai_company_share multiply = global.indian_market_quotes^market_asset } }
+			# Of two random companies take the larger, or every fund ends up in the smallest exchange.
+			set_temp_variable_to_random = { var = market_candidate min = 11 max = global.world_market_assets^num integer = yes }
+			set_temp_variable = { market_asset = global.world_market_assets^market_candidate }
+			set_temp_variable = { market_candidate_max_m = { value = global.world_market_cap_per_quote^market_asset multiply = @world_market_ai_company_share multiply = global.indian_market_quotes^market_asset } }
+			if = {
+				limit = { check_variable = { market_candidate_max_m > market_ai_max_m } }
+				set_temp_variable = { market_order_listing = market_candidate }
+			}
 			set_variable = { world_market_ai_pick = market_order_listing }
 		}
 		set_temp_variable = { market_asset = global.world_market_assets^market_order_listing }
 		set_temp_variable = { market_ai_max_m = { value = global.world_market_cap_per_quote^market_asset multiply = @world_market_ai_company_share multiply = global.indian_market_quotes^market_asset } }
 		set_temp_variable = { market_order_m = { value = market_order_m min = market_ai_max_m round = yes clamp = { min = 10 max = @world_market_ai_order_cap } } }
-		indian_market_fill_order = yes
-		world_market_refresh_portfolio = yes
+		if = {
+			limit = { check_variable = { market_ai_max_m > 9.999 } }
+			indian_market_fill_order = yes
+			world_market_refresh_portfolio = yes
+		}
 	}
 }
 

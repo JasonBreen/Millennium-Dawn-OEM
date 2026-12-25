@@ -1,6 +1,10 @@
 # Chance in percent that a week is a panic, and how much faster crashes fall in one.
 @world_market_panic_chance = 12
 @world_market_panic_pace = 3
+# Weeks drawn between the panic chance and this line are rallies that win back part of a
+# week's fall, only for the crash to take it again.
+@world_market_rally_line = 32
+@world_market_rally_pace = -0.75
 # Weekly memory of an exchange's returns. A steady return of 1% settles at 25.
 @world_market_trend_memory = 0.96
 # Bubble pressure runs from 0 to 100. Above the line, prices run hot and the bubble can burst.
@@ -59,9 +63,14 @@ world_market_crash_week = {
 		}
 	}
 	set_temp_variable = { crash_pace = 1 }
-	random = {
-		chance = @world_market_panic_chance
+	set_temp_variable_to_random = { var = crash_draw min = 0 max = 100 }
+	if = {
+		limit = { check_variable = { crash_draw < @world_market_panic_chance } }
 		set_temp_variable = { crash_pace = @world_market_panic_pace }
+	}
+	else_if = {
+		limit = { check_variable = { crash_draw < @world_market_rally_line } }
+		set_temp_variable = { crash_pace = @world_market_rally_pace }
 	}
 	for_loop_effect = {
 		start = 0
@@ -423,12 +432,18 @@ world_market_crash_hit = {
 # Purpose: Adds one open exchange's crash, rebound or bubble points to its weekly return.
 # Parameters:
 # - market_venue: venue index.
-# - crash_pace: multiplier on the week's fall, above 1 in a panic.
+# - crash_pace: multiplier on the week's fall, above 1 in a panic and negative in a rally.
+#   A crash's first week always falls at its normal rate.
 world_market_crash_step = {
 	set_temp_variable = { crash_term = 0 }
 	if = {
 		limit = { check_variable = { global.world_market_crash_left^market_venue > 0 } }
-		set_temp_variable = { crash_step = { value = global.world_market_crash_rate^market_venue multiply = crash_pace min = global.world_market_crash_left^market_venue } }
+		set_temp_variable = { crash_step = { value = global.world_market_crash_rate^market_venue multiply = crash_pace } }
+		if = {
+			limit = { check_variable = { global.world_market_crash_left^market_venue = global.world_market_crash_size^market_venue } }
+			set_temp_variable = { crash_step = global.world_market_crash_rate^market_venue }
+		}
+		set_temp_variable = { crash_step = { value = crash_step min = global.world_market_crash_left^market_venue } }
 		subtract_from_temp_variable = { crash_term = crash_step }
 		subtract_from_variable = { global.world_market_crash_left^market_venue = crash_step }
 		if = {

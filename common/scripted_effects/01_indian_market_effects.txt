@@ -100,6 +100,7 @@ indian_market_advance_day = {
 		add_to_array = { global.world_wire_venue_order = 3 }
 		set_variable = { global.world_market_oldest_week = 1 }
 		world_company_setup = yes
+		world_market_count_stakes = yes
 		world_bond_setup = yes
 		set_temp_variable = { market_inr_per_usd = 43.55 }
 		indian_market_publish_quotes = yes
@@ -174,6 +175,7 @@ indian_market_advance_day = {
 			world_market_stakes_week = yes
 		}
 		world_market_ai_week = yes
+		world_market_count_stakes = yes
 	}
 	else_if = {
 		limit = {
@@ -972,16 +974,15 @@ indian_market_fill_order = {
 world_market_buy = {
 	set_temp_variable = { market_cash_bn = { value = market_order_m divide = 1000 } }
 	set_temp_variable = { market_shares_k = { value = market_order_m multiply = 1000 divide = market_price divide = @world_market_buy_factor } }
+	set_temp_variable = { market_order_stake = 0 }
 	set_temp_variable = { market_new_stake = 0 }
-	set_temp_variable = { market_free_stake = @world_market_max_stake }
+	set_temp_variable = { market_free_stake = 100 }
 	set_temp_variable = { market_cap_unit = global.world_market_cap_per_quote^market_asset }
 	if = {
 		limit = { check_variable = { market_cap_unit > 0 } }
-		# Divide each part first: two large holdings can pass the variable range when added.
-		set_temp_variable = { market_new_stake = { value = market_held_k divide = market_cap_unit } }
-		add_to_temp_variable = { market_new_stake = { value = market_shares_k divide = market_cap_unit } }
-		divide_temp_variable = { market_new_stake = 10 }
-		set_temp_variable = { market_free_stake = { value = 100 subtract = global.world_market_state_stake^market_asset min = @world_market_max_stake } }
+		set_temp_variable = { market_order_stake = { value = market_shares_k divide = market_cap_unit divide = 10 } }
+		set_temp_variable = { market_new_stake = { value = market_held_k divide = market_cap_unit divide = 10 add = market_order_stake } }
+		set_temp_variable = { market_free_stake = { value = 100 subtract = global.world_market_state_stake^market_asset subtract = global.world_market_held_stake^market_asset } }
 	}
 	if = {
 		limit = { check_variable = { treasury < market_cash_bn } }
@@ -996,7 +997,8 @@ world_market_buy = {
 					subtract = market_held_k
 					less_than = market_shares_k
 				}
-				check_variable = { market_new_stake > market_free_stake }
+				check_variable = { market_new_stake > @world_market_max_stake }
+				check_variable = { market_order_stake > market_free_stake }
 			}
 		}
 		set_variable = { indian_market_result = 11 }
@@ -1006,6 +1008,7 @@ world_market_buy = {
 		modify_treasury_effect = yes
 		add_to_variable = { indian_market_positions^market_asset = market_shares_k }
 		add_to_variable = { world_market_cost_m^market_asset = market_order_m }
+		add_to_variable = { global.world_market_held_stake^market_asset = market_order_stake }
 		set_variable = { indian_market_fill_quote = { value = market_price multiply = @world_market_buy_factor } }
 		set_variable = { indian_market_fill_shares_k = market_shares_k }
 		set_variable = { indian_market_fill_value_m = market_order_m }

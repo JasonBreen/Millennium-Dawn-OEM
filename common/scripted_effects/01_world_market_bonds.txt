@@ -4,8 +4,7 @@
 @world_bond_fire_sale_factor = 0.9
 # price = 100 * (coupon + slope) / (yield + slope), close to a ten-year bond.
 @world_bond_slope = 10
-# Share of the gap to the issuer's interest rate that the yield closes each week.
-@world_bond_pace = 0.25
+# Largest gap between an issuer's yield and its interest rate, in points.
 @world_bond_noise = 0.1
 # Extra yield while the issuer is in default, in points.
 @world_bond_default_spread = 10
@@ -38,6 +37,7 @@ world_bond_setup = {
 		}
 		add_to_array = { global.world_bond_coupon = bond_yield }
 		add_to_array = { global.world_bond_yield = bond_yield }
+		add_to_array = { global.world_bond_gap = 0 }
 		add_to_array = { global.world_bond_price = 100 }
 		# 1 while the issuer is in default, 2 once it no longer exists.
 		add_to_array = { global.world_bond_status = 0 }
@@ -45,27 +45,22 @@ world_bond_setup = {
 }
 
 # Effect: world_bond_week
-# Purpose: Moves each issuer's yield toward its interest rate and reprices its bonds. A new
-# default writes 70% off every holding, and an issuer that no longer exists pays nothing.
+# Purpose: Reprices each issuer's bonds. A new default writes 70% off every holding, and an
+# issuer that no longer exists pays nothing.
 world_bond_week = {
 	for_each_loop = {
 		array = global.world_bond_issuer
 		index = bond_index
 		value = bond_issuer
 		set_temp_variable = { bond_status = 0 }
-		set_temp_variable = { bond_target = 0 }
 		var:bond_issuer = {
 			if = {
 				limit = { exists = no }
 				set_temp_variable = { bond_status = 2 }
 			}
-			else = {
-				set_temp_variable = { bond_target = { value = interest_rate max = 1 } }
-				if = {
-					limit = { has_active_mission = debt_default_main_mission }
-					set_temp_variable = { bond_status = 1 }
-					add_to_temp_variable = { bond_target = @world_bond_default_spread }
-				}
+			else_if = {
+				limit = { has_active_mission = debt_default_main_mission }
+				set_temp_variable = { bond_status = 1 }
 			}
 		}
 		if = {
@@ -85,20 +80,30 @@ world_bond_week = {
 		if = {
 			limit = { check_variable = { bond_status < 2 } }
 			set_temp_variable_to_random = { var = market_draw_a min = -1 max = 1 }
-			set_variable = {
-				global.world_bond_yield^bond_index = {
-					value = bond_target
-					subtract = global.world_bond_yield^bond_index
-					multiply = @world_bond_pace
-					add = global.world_bond_yield^bond_index
-					add = { value = market_draw_a multiply = @world_bond_noise }
-					max = 0.5
-				}
-			}
-			set_temp_variable = { bond_yield_base = { value = global.world_bond_yield^bond_index add = @world_bond_slope } }
-			set_variable = { global.world_bond_price^bond_index = { value = global.world_bond_coupon^bond_index add = @world_bond_slope divide = { value = bond_yield_base max = 1 } multiply = 100 } }
+			set_variable = { global.world_bond_gap^bond_index = { value = market_draw_a multiply = @world_bond_noise } }
+			world_bond_reprice = yes
 		}
 	}
+}
+
+# Effect: world_bond_reprice
+# Purpose: Sets one issuer's yield and price from its current interest rate.
+# Parameters:
+# - bond_index (set by world_bond_week or world_bond_order): issuer index.
+# - bond_issuer (set by world_bond_week or world_bond_order): issuer country id.
+world_bond_reprice = {
+	set_temp_variable = { bond_yield = 1 }
+	var:bond_issuer = {
+		set_temp_variable = { bond_yield = { value = interest_rate max = 1 } }
+		if = {
+			limit = { has_active_mission = debt_default_main_mission }
+			add_to_temp_variable = { bond_yield = @world_bond_default_spread }
+		}
+	}
+	add_to_temp_variable = { bond_yield = global.world_bond_gap^bond_index }
+	set_variable = { global.world_bond_yield^bond_index = bond_yield }
+	set_temp_variable = { bond_yield_base = { value = bond_yield add = @world_bond_slope } }
+	set_variable = { global.world_bond_price^bond_index = { value = global.world_bond_coupon^bond_index add = @world_bond_slope divide = { value = bond_yield_base max = 1 } multiply = 100 } }
 }
 
 # Effect: world_bond_write_down
@@ -146,6 +151,7 @@ world_bond_order = {
 	set_temp_variable = { bond_index = world_bond_selected }
 	set_temp_variable = { bond_issuer = global.world_bond_issuer^bond_index }
 	set_temp_variable = { bond_held_m = world_bond_face_m^bond_index }
+	world_bond_reprice = yes
 	if = {
 		limit = { check_variable = { global.indian_market_weekday > 4 } }
 		set_variable = { indian_market_result = 15 }
@@ -155,8 +161,19 @@ world_bond_order = {
 		set_variable = { indian_market_result = 7 }
 	}
 	else_if = {
-		limit = { check_variable = { global.world_bond_status^bond_index = 2 } }
+		limit = { var:bond_issuer = { exists = no } }
 		set_variable = { indian_market_result = 29 }
+	}
+	# A default is written down on Monday. Nobody gets out at the old price before that.
+	else_if = {
+		limit = {
+			var:bond_issuer = { has_active_mission = debt_default_main_mission }
+			OR = {
+				check_variable = { market_order_m > 0 }
+				check_variable = { global.world_bond_status^bond_index = 0 }
+			}
+		}
+		set_variable = { indian_market_result = 30 }
 	}
 	else_if = {
 		limit = { world_bond_frozen = yes }
@@ -251,8 +268,9 @@ world_bond_sell = {
 }
 
 # Effect: world_bond_holder_week
-# Purpose: Pays the scoped holder its quarterly coupons, or sells its bonds at a loss when it
-# is in default itself. Bonds of an enemy or a defaulted issuer pay nothing.
+# Purpose: Adds a week's coupons to what the scoped holder is owed and pays it out every 13
+# weeks, or sells its bonds at a loss when it is in default itself. Bonds of an enemy or a
+# defaulted issuer earn nothing.
 world_bond_holder_week = {
 	set_temp_variable = { market_coupon_week = { value = global.indian_market_weeks mod = 13 } }
 	set_temp_variable = { market_cash_m = 0 }
@@ -272,14 +290,18 @@ world_bond_holder_week = {
 				set_variable = { world_bond_cost_m^bond_index = 0 }
 			}
 			else_if = {
-				limit = {
-					check_variable = { market_coupon_week = 0 }
-					check_variable = { global.world_bond_status^bond_index = 0 }
-				}
-				# Four coupons a year on each 100 of face value.
-				add_to_temp_variable = { market_cash_m = { value = bond_held_m divide = 400 multiply = global.world_bond_coupon^bond_index } }
+				limit = { check_variable = { global.world_bond_status^bond_index = 0 } }
+				add_to_variable = { world_bond_accrued_m = { value = bond_held_m divide = 100 multiply = global.world_bond_coupon^bond_index divide = 52 } }
 			}
 		}
+	}
+	if = {
+		limit = {
+			check_variable = { market_coupon_week = 0 }
+			NOT = { has_active_mission = debt_default_main_mission }
+		}
+		set_temp_variable = { market_cash_m = world_bond_accrued_m }
+		set_variable = { world_bond_accrued_m = 0 }
 	}
 	if = {
 		limit = { check_variable = { market_cash_m > 0 } }

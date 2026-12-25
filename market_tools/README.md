@@ -52,7 +52,7 @@ python market_tools/export_market_history.py "path/to/md_indian_market.log" "mar
 
 The CSV has six rows per week for the five baskets and Infosys, then one row for each of the other 37 companies. The return column is in percentage points. A value of 10 means a 10% gain.
 
-Orders are sized in dollars. A buy spends exactly $10M, $50M, $250M, or $1B and receives the whole shares that amount buys at 0.5% above the quote. A sell receives 0.5% below the quote, and a sell larger than the holding sells what is held. Holdings count in thousands of shares, and one holding is capped at two billion shares and at 49% of the company. Where the state owns more than 51%, the cap is whatever it doesn't own.
+Orders are sized in dollars. A buy spends exactly $10M, $50M, $250M, or $1B and receives the whole shares that amount buys at 0.5% above the quote. A sell receives 0.5% below the quote, and a sell larger than the holding sells what is held. Holdings count in thousands of shares, and one holding is capped at two billion shares and at 49% of the company. Governments can't buy shares that the state or another government already holds.
 
 The treasury is kept in billions with three decimals, so it moves in whole millions of dollars. Buys are always whole millions. Sales and dividends credit whole millions and carry the remainder into the next credit. A buy needs the full order amount in the treasury, and an unfilled order shows how much more it needs.
 
@@ -104,7 +104,7 @@ The fall and the recovery are added to the Nasdaq venue return, so Nasdaq techno
 
 ## Crashes
 
-From March 6, 2000, an exchange can crash. A crash is a total of points to lose and a weekly pace, like the dot-com bust. Each week has a 12% chance to be a panic, when every crash runs at triple pace. No crash has a fixed date in this system. Each one starts from the state of the campaign:
+From March 6, 2000, an exchange can crash. A crash is a total of points to lose and a weekly pace, like the dot-com bust. After the first week, each week has a 12% chance to be a panic, when every crash runs at triple pace, and a 20% chance to be a rally, when it wins back three quarters of a week's pace and then has to lose it again. No crash has a fixed date in this system. Each one starts from the state of the campaign:
 
 | Cause | When it starts | Points | Pace | Share passed to other exchanges |
 | --- | --- | ---: | ---: | ---: |
@@ -142,7 +142,7 @@ Your ownership of a company is your shares divided by its share count. The gener
 
 The home government has three rulings. It reviews one stake at a time, and a review with no ruling lapses after 60 days and starts again.
 
-- **Welcome the investment.** The share price rises 5%, and the holder's opinion of the home country rises 15. Every 13 weeks the holder gains 0.25 points of influence for a stake above 10%, or 1 point above 25%.
+- **Welcome the investment.** The holder's opinion of the home country rises 15. Every 13 weeks the holder gains 0.25 points of influence for a stake above 10%, or 1 point above 25%.
 - **Cap the holding.** The holder keeps its shares and dividends, earns no influence, and can't buy more until it sells the whole position.
 - **Order them to sell.** The holder sells down to 4.9% at the market price, and the share price then falls 8%. The holder's opinion falls 25, and it can't buy more until it sells the rest.
 
@@ -165,10 +165,10 @@ AI governments never short. The effects are in `common/scripted_effects/01_world
 
 The **Bonds** tab trades ten-year bonds of the United States, Japan, Germany, the United Kingdom, France, Italy, Greece, Russia, China, India, Brazil and Argentina.
 
-- **Coupon.** Fixed at the issuer's interest rate on January 3, 2000, and paid on face value every 13 weeks.
-- **Yield.** Each Monday it closes a quarter of the gap to the issuer's current interest rate, plus or minus up to 0.1 points. A default adds 10 points while it lasts.
+- **Coupon.** Fixed at the issuer's interest rate on January 3, 2000, and earned weekly on face value, and paid every 13 weeks.
+- **Yield.** The issuer's current interest rate, plus or minus up to 0.1 points drawn each Monday. A default adds 10 points while it lasts.
 - **Price.** `100 × (coupon + 10) / (yield + 10)`, close to how a ten-year bond moves. A 12% bond is worth about 73 when its yield reaches 20%.
-- **Default.** When an issuer defaults, every holding loses 70% of its face value and pays no coupon until the default ends. If the issuer stops existing, the bonds are worthless.
+- **Default.** Trading stops when an issuer defaults. On Monday every holding loses 70% of its face value. After that you can sell but not buy, and the bonds earn nothing until the default ends. If the issuer stops existing, the bonds are worthless.
 - **Limits.** You can hold up to 5% of an issuer's debt. You can't buy your own bonds. War with the issuer freezes them. Your own default sells the rest 10% below the price.
 
 Bonds change hands between investors, so buying them doesn't lend the issuer money or change its budget. AI governments don't trade them. The effects are in `common/scripted_effects/01_world_market_bonds.txt`.
@@ -177,8 +177,8 @@ Bonds change hands between investors, so buying them doesn't lend the issuer mon
 
 From March 6, 2000, sixteen AI governments trade through the same orders, limits and rulings as a player: the eight that host an exchange, plus Saudi Arabia, the UAE, Kuwait, Qatar, Norway, Singapore, Switzerland and Russia as wealth funds. Each trades once every four weeks, a quarter of them each Monday.
 
-- **Buying** needs a treasury above 2% of GDP, no high deficit, and no default or bankruptcy mission. An exchange home orders 0.05% of its GDP and stops at a portfolio of 1% of GDP. A wealth fund orders 0.25% and stops at 10%. An order is between $10M and $1B, and at most 1% of the company's value where that is above $10M.
-- **Choosing** is random across the listed companies, with a 35% chance to buy the last pick again. That is how an AI ends up with a stake large enough to review.
+- **Buying** needs a treasury above 2% of GDP, no high deficit, and no default or bankruptcy mission. An exchange home orders 0.05% of its GDP and stops at a portfolio of 1% of GDP. A wealth fund orders 0.25% and stops at 10%. An order is between $10M and $1B, and at most 1% of the company's value.
+- **Choosing** takes the larger of two random listed companies, with a 60% chance to buy the last pick again. Companies worth less than $1B are passed over. That is how an AI ends up with a stake large enough to review.
 - **Crashes** stop exchange homes from buying and double wealth fund orders.
 - **Selling** starts when the treasury falls below 0.5% of GDP, or when a crash meets a high deficit. The AI then sells its most valuable holding on an open exchange. A government on the bankruptcy mission sells one every week.
 

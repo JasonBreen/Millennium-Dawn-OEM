@@ -21,6 +21,22 @@ world_market_clear_enemy_stakes = {
 	}
 }
 
+# Recounts the percentage of each company that governments hold between them. Buys add to it
+# during the week, so together they can never own more than the state has let go.
+world_market_count_stakes = {
+	clear_array = global.world_market_held_stake
+	resize_array = { array = global.world_market_held_stake size = global.world_market_cap_per_quote^num value = 0 }
+	every_country = {
+		limit = { check_variable = { world_market_stake_pct^num > 0 } }
+		for_each_loop = {
+			array = world_market_stake_pct
+			index = market_asset
+			value = market_stake
+			add_to_variable = { global.world_market_held_stake^market_asset = market_stake }
+		}
+	}
+}
+
 # Effect: world_market_stakes_week
 # Purpose: Moves each of the scoped holder's foreign stakes through disclosure, the home
 # government's review and quarterly influence. Status: 0 none, 1 disclosed, 2 under review,
