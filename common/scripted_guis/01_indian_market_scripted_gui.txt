@@ -12,6 +12,7 @@ scripted_gui = {
 			wire_desk_log = { array = world_wire_desk_asset entry_container = "wire_desk_entry" }
 			wire_up = { array = world_wire_up entry_container = "wire_mover_entry" }
 			wire_down = { array = world_wire_down entry_container = "wire_mover_entry" }
+			wire_bonds = { array = global.world_bond_issuer entry_container = "wire_bond_entry" }
 		}
 
 		effects = {
@@ -113,6 +114,34 @@ scripted_gui = {
 				set_temp_variable = { market_order_m = -1 }
 				indian_market_order = yes
 			}
+			world_market_short_open_click = {
+				set_temp_variable = { market_order_m = { value = world_market_order_m max = 10 } }
+				world_market_short_order = yes
+			}
+			world_market_short_cover_click = {
+				set_temp_variable = { market_order_m = { value = world_market_order_m max = 10 multiply = -1 } }
+				world_market_short_order = yes
+			}
+			world_market_short_cover_all_click = {
+				set_temp_variable = { market_order_m = -1 }
+				world_market_short_order = yes
+			}
+			wire_bond_row_click = {
+				set_variable = { world_bond_selected = i }
+				set_variable = { world_bond_selected_id = v }
+			}
+			wire_bond_buy_click = {
+				set_temp_variable = { market_order_m = { value = world_market_order_m max = 10 } }
+				world_bond_order = yes
+			}
+			wire_bond_sell_click = {
+				set_temp_variable = { market_order_m = { value = world_market_order_m max = 10 multiply = -1 } }
+				world_bond_order = yes
+			}
+			wire_bond_sell_all_click = {
+				set_temp_variable = { market_order_m = -1 }
+				world_bond_order = yes
+			}
 			indian_market_prev_click = {
 				subtract_from_variable = { indian_market_view_week = 1 }
 				indian_market_show_week = yes
@@ -130,6 +159,10 @@ scripted_gui = {
 			wire_tab_1_click = { set_variable = { world_wire_tab = 1 } }
 			wire_tab_2_click = { set_variable = { world_wire_tab = 2 } }
 			wire_tab_3_click = { set_variable = { world_wire_tab = 3 } }
+			wire_tab_4_click = {
+				world_bond_refresh = yes
+				set_variable = { world_wire_tab = 4 }
+			}
 			wire_mover_row_click = {
 				set_temp_variable = { market_asset = v }
 				world_wire_select_asset = yes
@@ -168,6 +201,11 @@ scripted_gui = {
 			wire_page_1_visible = { check_variable = { world_wire_tab = 1 } }
 			wire_page_2_visible = { check_variable = { world_wire_tab = 2 } }
 			wire_page_3_visible = { check_variable = { world_wire_tab = 3 } }
+			wire_page_4_visible = { check_variable = { world_wire_tab = 4 } }
+			world_market_short_cover_click_enabled = { check_variable = { world_market_short_k^world_heat_asset > 0 } }
+			world_market_short_cover_all_click_enabled = { check_variable = { world_market_short_k^world_heat_asset > 0 } }
+			wire_bond_sell_click_enabled = { check_variable = { world_bond_face_m^world_bond_selected > 0 } }
+			wire_bond_sell_all_click_enabled = { check_variable = { world_bond_face_m^world_bond_selected > 0 } }
 			wire_news_market_empty_visible = { check_variable = { global.world_wire_kind^num = 0 } }
 			wire_news_desk_empty_visible = { check_variable = { world_wire_desk_kind^num = 0 } }
 			wire_movers_empty_visible = { check_variable = { world_wire_up^num = 0 } }
@@ -275,6 +313,8 @@ scripted_gui = {
 			wire_tab_1 = { image = "[GetWireTabSprite1]" }
 			wire_tab_2 = { image = "[GetWireTabSprite2]" }
 			wire_tab_3 = { image = "[GetWireTabSprite3]" }
+			wire_tab_4 = { image = "[GetWireTabSprite4]" }
+			wire_bond_row = { image = "[GetWireBondRow]" }
 			wire_q_cell_0 = { frame = world_wire_hist_color^0 }
 			wire_q_cell_1 = { frame = world_wire_hist_color^1 }
 			wire_q_cell_2 = { frame = world_wire_hist_color^2 }

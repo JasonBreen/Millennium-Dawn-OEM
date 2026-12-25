@@ -11,7 +11,7 @@ DARK = "#404040"
 # Window widths that carry a title bar: the Exchange desk and the heatmap.
 TITLE_WIDTHS = (954, 1074)
 BUTTONS = ((78, 24), (90, 24), (100, 24), (130, 24))
-ROWS = ((576, 26), (280, 24))
+ROWS = ((576, 26), (576, 20), (280, 24))
 FONTS = {
     "md_wire_16": (
         "hoi_16mbs",
@@ -207,6 +207,11 @@ def build():
             effect="buttonstate_nodowneffect.lua",
         )
     sprite("select_576x26", Image.new("RGB", (576, 26), "#C3D5F0"), effect=None)
+    sprite(
+        "select_576x20",
+        Image.new("RGB", (576, 20), "#C3D5F0"),
+        effect="buttonstate_nodowneffect.lua",
+    )
     sprite("lamp", lamps(14), frames=3, effect=None)
     fonts = [entry for name, spec in FONTS.items() for entry in font(name, *spec)]
     (ROOT / "interface/md_markets_wire.gfx").write_text(

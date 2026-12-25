@@ -1,0 +1,317 @@
+# Same half-percent spread as share orders. A default sells the lot 10% below the price.
+@world_bond_buy_factor = 1.005
+@world_bond_sell_factor = 0.995
+@world_bond_fire_sale_factor = 0.9
+# price = 100 * (coupon + slope) / (yield + slope), close to a ten-year bond.
+@world_bond_slope = 10
+# Share of the gap to the issuer's interest rate that the yield closes each week.
+@world_bond_pace = 0.25
+@world_bond_noise = 0.1
+# Extra yield while the issuer is in default, in points.
+@world_bond_default_spread = 10
+# Face value left after a default.
+@world_bond_recovery = 0.3
+# Largest holding: 5% of the issuer's debt, in millions per billion owed, for debts up to $20 trillion.
+@world_bond_max_share = 50
+@world_bond_debt_cap = 20000
+
+world_bond_setup = {
+	USA = { add_to_array = { global.world_bond_issuer = THIS.id } }
+	JAP = { add_to_array = { global.world_bond_issuer = THIS.id } }
+	GER = { add_to_array = { global.world_bond_issuer = THIS.id } }
+	ENG = { add_to_array = { global.world_bond_issuer = THIS.id } }
+	FRA = { add_to_array = { global.world_bond_issuer = THIS.id } }
+	ITA = { add_to_array = { global.world_bond_issuer = THIS.id } }
+	GRE = { add_to_array = { global.world_bond_issuer = THIS.id } }
+	SOV = { add_to_array = { global.world_bond_issuer = THIS.id } }
+	CHI = { add_to_array = { global.world_bond_issuer = THIS.id } }
+	RAJ = { add_to_array = { global.world_bond_issuer = THIS.id } }
+	BRA = { add_to_array = { global.world_bond_issuer = THIS.id } }
+	ARG = { add_to_array = { global.world_bond_issuer = THIS.id } }
+	for_each_loop = {
+		array = global.world_bond_issuer
+		value = bond_issuer
+		set_temp_variable = { bond_yield = 1 }
+		var:bond_issuer = {
+			calculate_interest_rate = yes
+			set_temp_variable = { bond_yield = { value = interest_rate max = 1 } }
+		}
+		add_to_array = { global.world_bond_coupon = bond_yield }
+		add_to_array = { global.world_bond_yield = bond_yield }
+		add_to_array = { global.world_bond_price = 100 }
+		# 1 while the issuer is in default, 2 once it no longer exists.
+		add_to_array = { global.world_bond_status = 0 }
+	}
+}
+
+# Effect: world_bond_week
+# Purpose: Moves each issuer's yield toward its interest rate and reprices its bonds. A new
+# default writes 70% off every holding, and an issuer that no longer exists pays nothing.
+world_bond_week = {
+	for_each_loop = {
+		array = global.world_bond_issuer
+		index = bond_index
+		value = bond_issuer
+		set_temp_variable = { bond_status = 0 }
+		set_temp_variable = { bond_target = 0 }
+		var:bond_issuer = {
+			if = {
+				limit = { exists = no }
+				set_temp_variable = { bond_status = 2 }
+			}
+			else = {
+				set_temp_variable = { bond_target = { value = interest_rate max = 1 } }
+				if = {
+					limit = { has_active_mission = debt_default_main_mission }
+					set_temp_variable = { bond_status = 1 }
+					add_to_temp_variable = { bond_target = @world_bond_default_spread }
+				}
+			}
+		}
+		if = {
+			limit = { check_variable = { bond_status > global.world_bond_status^bond_index } }
+			set_temp_variable = { bond_recovery = @world_bond_recovery }
+			if = {
+				limit = { check_variable = { bond_status = 2 } }
+				set_temp_variable = { bond_recovery = 0 }
+			}
+			world_bond_write_down = yes
+			set_temp_variable = { wire_kind = 10 }
+			set_temp_variable = { wire_asset = 0 }
+			set_temp_variable = { wire_value = bond_issuer }
+			world_wire_post = yes
+		}
+		set_variable = { global.world_bond_status^bond_index = bond_status }
+		if = {
+			limit = { check_variable = { bond_status < 2 } }
+			set_temp_variable_to_random = { var = market_draw_a min = -1 max = 1 }
+			set_variable = {
+				global.world_bond_yield^bond_index = {
+					value = bond_target
+					subtract = global.world_bond_yield^bond_index
+					multiply = @world_bond_pace
+					add = global.world_bond_yield^bond_index
+					add = { value = market_draw_a multiply = @world_bond_noise }
+					max = 0.5
+				}
+			}
+			set_temp_variable = { bond_yield_base = { value = global.world_bond_yield^bond_index add = @world_bond_slope } }
+			set_variable = { global.world_bond_price^bond_index = { value = global.world_bond_coupon^bond_index add = @world_bond_slope divide = { value = bond_yield_base max = 1 } multiply = 100 } }
+		}
+	}
+}
+
+# Effect: world_bond_write_down
+# Purpose: Cuts every holding of one issuer's bonds to its recovery value and tells the
+# players who held them.
+# Parameters:
+# - bond_index (set by world_bond_week): issuer index.
+# - bond_issuer (set by world_bond_week): issuer country id.
+# - bond_recovery (set by world_bond_week): share of the face value left, 0 to 1.
+world_bond_write_down = {
+	every_country = {
+		limit = {
+			check_variable = { world_bond_face_m^num > 0 }
+			check_variable = { world_bond_face_m^bond_index > 0 }
+		}
+		set_variable = { world_bond_loss_m = { value = 1 subtract = bond_recovery multiply = world_bond_face_m^bond_index } }
+		multiply_variable = { world_bond_face_m^bond_index = bond_recovery }
+		set_variable = { world_bond_loss_issuer = bond_issuer }
+		if = {
+			limit = { is_ai = no }
+			country_event = { id = world_markets.9 hours = 6 }
+		}
+	}
+}
+
+world_bond_open_book = {
+	if = {
+		limit = { check_variable = { world_bond_face_m^num = 0 } }
+		resize_array = { array = world_bond_face_m size = global.world_bond_issuer^num value = 0 }
+		resize_array = { array = world_bond_cost_m size = global.world_bond_issuer^num value = 0 }
+		resize_array = { array = world_bond_value_m size = global.world_bond_issuer^num value = 0 }
+		resize_array = { array = world_bond_pnl_m size = global.world_bond_issuer^num value = 0 }
+	}
+}
+
+# Effect: world_bond_order
+# Purpose: Buys or sells the selected issuer's bonds at the current price. Bonds trade on
+# weekdays only and never queue.
+# Parameters:
+# - market_order_m: positive millions of US dollars to buy, negative to sell, -1 to sell the
+#   whole holding.
+world_bond_order = {
+	indian_market_open_account = yes
+	world_bond_open_book = yes
+	set_temp_variable = { bond_index = world_bond_selected }
+	set_temp_variable = { bond_issuer = global.world_bond_issuer^bond_index }
+	set_temp_variable = { bond_held_m = world_bond_face_m^bond_index }
+	if = {
+		limit = { check_variable = { global.indian_market_weekday > 4 } }
+		set_variable = { indian_market_result = 15 }
+	}
+	else_if = {
+		limit = { has_country_flag = MD_skip_treasury_cost }
+		set_variable = { indian_market_result = 7 }
+	}
+	else_if = {
+		limit = { check_variable = { global.world_bond_status^bond_index = 2 } }
+		set_variable = { indian_market_result = 29 }
+	}
+	else_if = {
+		limit = { world_bond_frozen = yes }
+		set_variable = { indian_market_result = 28 }
+	}
+	else_if = {
+		limit = { check_variable = { market_order_m < 0 } }
+		if = {
+			limit = { NOT = { check_variable = { bond_held_m > 0 } } }
+			set_variable = { indian_market_result = 26 }
+		}
+		else = { world_bond_sell = yes }
+	}
+	else_if = {
+		limit = { has_active_mission = debt_default_main_mission }
+		set_variable = { indian_market_result = 5 }
+	}
+	else_if = {
+		limit = { check_variable = { THIS.id = bond_issuer } }
+		set_variable = { indian_market_result = 27 }
+	}
+	else = { world_bond_buy = yes }
+	world_bond_refresh = yes
+}
+
+# Effect: world_bond_buy
+# Purpose: Spends exactly the order amount on bonds above the quoted price.
+# Parameters:
+# - bond_index (set by world_bond_order): issuer index.
+# - bond_issuer (set by world_bond_order): issuer country id.
+# - bond_held_m (set by world_bond_order): face value held in millions of US dollars.
+# - market_order_m (set by world_bond_order): order size in millions of US dollars.
+world_bond_buy = {
+	set_temp_variable = { market_cash_bn = { value = market_order_m divide = 1000 } }
+	set_temp_variable = { bond_paid = { value = global.world_bond_price^bond_index divide = 100 multiply = @world_bond_buy_factor max = 0.01 } }
+	set_temp_variable = { bond_face_m = { value = market_order_m divide = bond_paid } }
+	set_temp_variable = { bond_limit_m = 0 }
+	var:bond_issuer = { set_temp_variable = { bond_limit_m = { value = debt min = @world_bond_debt_cap multiply = @world_bond_max_share } } }
+	set_temp_variable = { bond_new_m = { value = bond_held_m add = bond_face_m } }
+	if = {
+		limit = { check_variable = { treasury < market_cash_bn } }
+		set_variable = { indian_market_shortfall_million = { value = market_cash_bn subtract = treasury multiply = 1000 } }
+		set_variable = { indian_market_result = 3 }
+	}
+	else_if = {
+		limit = { check_variable = { bond_new_m > bond_limit_m } }
+		set_variable = { indian_market_result = 25 }
+	}
+	else = {
+		set_temp_variable = { treasury_change = { value = market_cash_bn multiply = -1 } }
+		modify_treasury_effect = yes
+		set_variable = { world_bond_face_m^bond_index = bond_new_m }
+		add_to_variable = { world_bond_cost_m^bond_index = market_order_m }
+		set_variable = { indian_market_fill_quote = { value = bond_paid multiply = 100 } }
+		set_variable = { indian_market_fill_shares_k = bond_face_m }
+		set_variable = { indian_market_fill_value_m = market_order_m }
+		set_variable = { indian_market_result = 24 }
+		set_temp_variable = { wire_kind = 10 }
+		set_temp_variable = { wire_asset = bond_issuer }
+		set_temp_variable = { wire_value = market_order_m }
+		world_wire_desk_post = yes
+	}
+}
+
+# Effect: world_bond_sell
+# Purpose: Sells up to the order amount below the quoted price and scales down the cost basis.
+# Parameters:
+# - bond_index (set by world_bond_order): issuer index.
+# - bond_issuer (set by world_bond_order): issuer country id.
+# - bond_held_m (set by world_bond_order): face value held in millions of US dollars, above 0.
+# - market_order_m (set by world_bond_order): negative order size in millions of US dollars, -1 for the whole holding.
+world_bond_sell = {
+	set_temp_variable = { bond_paid = { value = global.world_bond_price^bond_index divide = 100 multiply = @world_bond_sell_factor max = 0.01 } }
+	set_temp_variable = { bond_face_m = bond_held_m }
+	if = {
+		limit = { check_variable = { market_order_m < -1 } }
+		set_temp_variable = { bond_face_m = { value = market_order_m multiply = -1 divide = bond_paid min = bond_held_m } }
+	}
+	set_temp_variable = { bond_kept = { value = bond_held_m subtract = bond_face_m divide = { value = bond_held_m max = 0.001 } } }
+	multiply_variable = { world_bond_cost_m^bond_index = bond_kept }
+	subtract_from_variable = { world_bond_face_m^bond_index = bond_face_m }
+	set_temp_variable = { market_cash_m = { value = bond_face_m multiply = bond_paid } }
+	world_market_post_cash = yes
+	set_variable = { indian_market_fill_quote = { value = bond_paid multiply = 100 } }
+	set_variable = { indian_market_fill_shares_k = { value = bond_face_m multiply = -1 } }
+	set_variable = { indian_market_fill_value_m = market_cash_m }
+	set_variable = { indian_market_result = 24 }
+	set_temp_variable = { wire_kind = 11 }
+	set_temp_variable = { wire_asset = bond_issuer }
+	set_temp_variable = { wire_value = market_cash_m }
+	world_wire_desk_post = yes
+}
+
+# Effect: world_bond_holder_week
+# Purpose: Pays the scoped holder its quarterly coupons, or sells its bonds at a loss when it
+# is in default itself. Bonds of an enemy or a defaulted issuer pay nothing.
+world_bond_holder_week = {
+	set_temp_variable = { market_coupon_week = { value = global.indian_market_weeks mod = 13 } }
+	set_temp_variable = { market_cash_m = 0 }
+	for_each_loop = {
+		array = world_bond_face_m
+		index = bond_index
+		value = bond_held_m
+		if = {
+			limit = {
+				check_variable = { bond_held_m > 0 }
+				NOT = { world_bond_frozen = yes }
+			}
+			if = {
+				limit = { has_active_mission = debt_default_main_mission }
+				add_to_temp_variable = { market_cash_m = { value = global.world_bond_price^bond_index divide = 100 multiply = @world_bond_fire_sale_factor multiply = bond_held_m } }
+				set_variable = { world_bond_face_m^bond_index = 0 }
+				set_variable = { world_bond_cost_m^bond_index = 0 }
+			}
+			else_if = {
+				limit = {
+					check_variable = { market_coupon_week = 0 }
+					check_variable = { global.world_bond_status^bond_index = 0 }
+				}
+				# Four coupons a year on each 100 of face value.
+				add_to_temp_variable = { market_cash_m = { value = bond_held_m divide = 400 multiply = global.world_bond_coupon^bond_index } }
+			}
+		}
+	}
+	if = {
+		limit = { check_variable = { market_cash_m > 0 } }
+		set_temp_variable = { wire_kind = 7 }
+		if = {
+			limit = { NOT = { has_active_mission = debt_default_main_mission } }
+			set_temp_variable = { wire_kind = 12 }
+			add_to_variable = { world_bond_income_m = market_cash_m }
+		}
+		world_market_post_cash = yes
+		set_temp_variable = { wire_asset = 0 }
+		set_temp_variable = { wire_value = market_cash_m }
+		world_wire_desk_post = yes
+	}
+	world_bond_refresh = yes
+}
+
+world_bond_refresh = {
+	set_variable = { world_bond_total_m = 0 }
+	set_variable = { world_bond_total_pnl_m = 0 }
+	for_each_loop = {
+		array = world_bond_face_m
+		index = bond_index
+		value = bond_held_m
+		set_temp_variable = { bond_value_m = { value = global.world_bond_price^bond_index divide = 100 multiply = bond_held_m } }
+		if = {
+			limit = { check_variable = { global.world_bond_status^bond_index = 2 } }
+			set_temp_variable = { bond_value_m = 0 }
+		}
+		set_variable = { world_bond_value_m^bond_index = bond_value_m }
+		set_variable = { world_bond_pnl_m^bond_index = { value = bond_value_m subtract = world_bond_cost_m^bond_index } }
+		add_to_variable = { world_bond_total_m = bond_value_m }
+		add_to_variable = { world_bond_total_pnl_m = world_bond_pnl_m^bond_index }
+	}
+}

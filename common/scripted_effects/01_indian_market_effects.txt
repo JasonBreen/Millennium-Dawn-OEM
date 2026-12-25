@@ -100,6 +100,7 @@ indian_market_advance_day = {
 		add_to_array = { global.world_wire_venue_order = 3 }
 		set_variable = { global.world_market_oldest_week = 1 }
 		world_company_setup = yes
+		world_bond_setup = yes
 		set_temp_variable = { market_inr_per_usd = 43.55 }
 		indian_market_publish_quotes = yes
 	}
@@ -148,6 +149,7 @@ indian_market_advance_day = {
 			else = { indian_market_february_open = yes }
 		}
 		else = { world_market_simulate_week = yes }
+		world_bond_week = yes
 		world_market_clear_enemy_stakes = yes
 		every_country = {
 			limit = { check_variable = { indian_market_positions^num > 0 } }
@@ -158,6 +160,14 @@ indian_market_advance_day = {
 					check_variable = { world_market_portfolio_m > world_market_frozen_m }
 				}
 				world_market_fire_sale = yes
+			}
+			if = {
+				limit = { check_variable = { world_market_short_k^num > 0 } }
+				world_market_shorts_week = yes
+			}
+			if = {
+				limit = { check_variable = { world_bond_face_m^num > 0 } }
+				world_bond_holder_week = yes
 			}
 			indian_market_settle_queue = yes
 			world_market_refresh_portfolio = yes
@@ -178,6 +188,13 @@ indian_market_advance_day = {
 				check_variable = { indian_market_positions^2 > 0 }
 			}
 			multiply_variable = { indian_market_positions^2 = 2 }
+		}
+		every_country = {
+			limit = {
+				check_variable = { world_market_short_k^num > 2 }
+				check_variable = { world_market_short_k^2 > 0 }
+			}
+			multiply_variable = { world_market_short_k^2 = 2 }
 		}
 		multiply_variable = { global.world_market_cap_per_quote^2 = 2 }
 		set_variable = { global.indian_market_inr^2 = 7570.00 }
@@ -931,6 +948,14 @@ indian_market_fill_order = {
 		set_variable = { indian_market_result = 14 }
 	}
 	else_if = {
+		limit = {
+			check_variable = { market_order_m > 0 }
+			check_variable = { world_market_short_k^num > 0 }
+			check_variable = { world_market_short_k^market_asset > 0 }
+		}
+		set_variable = { indian_market_result = 19 }
+	}
+	else_if = {
 		limit = { check_variable = { market_order_m > 0 } }
 		world_market_buy = yes
 	}
@@ -1104,6 +1129,10 @@ world_market_refresh_portfolio = {
 		set_variable = { world_market_pnl_m^market_asset = { value = market_value_m subtract = world_market_cost_m^market_asset } }
 		add_to_variable = { world_market_portfolio_m = market_value_m }
 		add_to_variable = { world_market_portfolio_pnl_m = world_market_pnl_m^market_asset }
+	}
+	if = {
+		limit = { check_variable = { world_market_short_k^num > 0 } }
+		world_market_refresh_shorts = yes
 	}
 }
 
@@ -1386,6 +1415,9 @@ indian_market_export = {
 world_market_open_terminal = {
 	indian_market_open_account = yes
 	world_market_refresh_portfolio = yes
+	world_bond_open_book = yes
+	world_bond_refresh = yes
+	set_variable = { world_bond_selected_id = global.world_bond_issuer^world_bond_selected }
 	set_country_flag = world_heat_open
 	set_variable = { world_heat_filter = 0 }
 	if = {
@@ -1444,9 +1476,9 @@ world_heat_refresh = {
 # Purpose: Adds a headline to the top of the market wire and keeps the latest twelve.
 # Parameters:
 # - wire_kind: 1 weekly close, 2 top gainer, 3 top loser, 4 venue halted, 5 default shock,
-#   6 crash, 7 contagion, 8 crash floor, 9 stake disclosure.
-# - wire_asset: basket or company asset index named by the headline.
-# - wire_value: return in percent, the crash cause, or the country disclosing a stake.
+#   6 crash, 7 contagion, 8 crash floor, 9 stake disclosure, 10 bond default.
+# - wire_asset: basket or company asset index named by the headline, 0 for a bond default.
+# - wire_value: return in percent, the crash cause, or the country that disclosed a stake or defaulted.
 world_wire_post = {
 	add_to_array = { array = global.world_wire_kind value = wire_kind index = 0 }
 	add_to_array = { array = global.world_wire_asset value = wire_asset index = 0 }
@@ -1465,8 +1497,9 @@ world_wire_post = {
 # Purpose: Adds a line to the scoped player's own desk log and keeps the latest four.
 # Parameters:
 # - wire_kind: 1 bought, 2 sold, 3 queued buy, 4 queued sell, 5 queued sell-all,
-#   6 dividend, 7 forced sale.
-# - wire_asset: asset index, 0 when the line names no listing.
+#   6 dividend, 7 forced sale, 8 sold short, 9 short covered, 10 bonds bought,
+#   11 bonds sold, 12 coupons.
+# - wire_asset: asset index, the issuer for bonds, 0 when the line names neither.
 # - wire_value: amount in millions of US dollars.
 world_wire_desk_post = {
 	if = {

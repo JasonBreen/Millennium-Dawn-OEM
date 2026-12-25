@@ -26,12 +26,13 @@ The **Exchange desk** has five equal-size basket tiles. Each shows its latest we
 
 ### Desk tabs and status bar
 
-The left half of the desk is a four-tab sheet. The order ticket on the right stays in place on every tab.
+The left half of the desk is a five-tab sheet. The order ticket on the right stays in place on every tab.
 
 - **Directory** lists the eleven basket listings with quote, holding value and profit or loss.
 - **Quote** shows the selected listing's profile, last quote, position, up to eight weekly closes, and your ownership of the company. **Quote page** on the heatmap ticket opens it for the selected company.
-- **News wire** lists the last twelve market headlines: each exchange's weekly close, the week's top gainer and decliner, trading halts, default shocks, crashes with their cause, contagion and floor, and foreign stakes above 5%. **Your desk** below it logs your last four fills, queued orders, dividends and forced sales.
+- **News wire** lists the last twelve market headlines: each exchange's weekly close, the week's top gainer and decliner, trading halts, default shocks, crashes with their cause, contagion and floor, foreign stakes above 5%, and government defaults. **Your desk** below it logs your last four fills, queued orders, dividends, coupons and forced sales.
 - **Movers** ranks the five best and five worst companies for the week on display. Select a row to open its quote page.
+- **Bonds** lists twelve governments' bonds with coupon, yield, price, holding value and profit or loss. Select a row, set the size in the order ticket, then use the buttons under the list.
 
 Both windows end in a status bar with the date, the trading session (open, Friday close, or weekend queue) and a lamp for each exchange: green open, amber weekend, red halted.
 
@@ -148,6 +149,29 @@ The home government has three rulings. It reviews one stake at a time, and a rev
 War between the holder and the home country freezes every share the holder has on that country's exchanges, baskets included. Frozen shares can't be traded, pay no dividends, and are left out of a default's forced sale. Peace releases them. Until then, the home government can use **Seize Enemy Shareholdings** (25 political power) to take them all and collect half their market value. Each victim's opinion of it falls 50.
 
 The effects are in `common/scripted_effects/01_world_market_stakes.txt`.
+
+## Short selling
+
+**Sell short** in the order ticket borrows shares and sells them at 0.5% below the quote. You post half the order as collateral, and the broker keeps the sale proceeds until you cover. **Cover** buys back one order's worth at 0.5% above the quote, and **Cover all** closes the short. You get back the proceeds and the collateral, less the cost of the shares.
+
+- **Costs.** Every Monday the borrow fee takes 0.06% of the short's value (3% a year) from the collateral. Every 13 weeks a dividend takes 0.5%.
+- **Forced cover.** On a Monday when the loss passes 80% of the remaining collateral, the broker closes the short. You never lose more than the collateral. War with the exchange's home country, your own default, or the end of the home country also closes it.
+- **Limits.** One short is capped at 10% of the company and two billion shares. You can't hold a listing and short it at the same time. Shorts trade Monday to Friday and never queue.
+- **Bans.** A home government whose exchange lost more than 7% in a week can use **Ban Short Selling** (25 political power, again after 180 days). It blocks new shorts for 90 days and gives that government 1% stability. It doesn't slow the fall or close open shorts.
+
+AI governments never short. The effects are in `common/scripted_effects/01_world_market_shorts.txt`.
+
+## Government bonds
+
+The **Bonds** tab trades ten-year bonds of the United States, Japan, Germany, the United Kingdom, France, Italy, Greece, Russia, China, India, Brazil and Argentina.
+
+- **Coupon.** Fixed at the issuer's interest rate on January 3, 2000, and paid on face value every 13 weeks.
+- **Yield.** Each Monday it closes a quarter of the gap to the issuer's current interest rate, plus or minus up to 0.1 points. A default adds 10 points while it lasts.
+- **Price.** `100 × (coupon + 10) / (yield + 10)`, close to how a ten-year bond moves. A 12% bond is worth about 73 when its yield reaches 20%.
+- **Default.** When an issuer defaults, every holding loses 70% of its face value and pays no coupon until the default ends. If the issuer stops existing, the bonds are worthless.
+- **Limits.** You can hold up to 5% of an issuer's debt. You can't buy your own bonds. War with the issuer freezes them. Your own default sells the rest 10% below the price.
+
+Bonds change hands between investors, so buying them doesn't lend the issuer money or change its budget. AI governments don't trade them. The effects are in `common/scripted_effects/01_world_market_bonds.txt`.
 
 ## AI governments
 
