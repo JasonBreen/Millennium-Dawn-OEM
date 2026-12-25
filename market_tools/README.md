@@ -2,7 +2,7 @@
 
 For private company financing, see [Venture capital in OEM](venture-capital.md).
 
-From January 3 in a fresh 2000 campaign, open **Trade → Economy → World Markets**. The **Wire** map button and **Decisions → MD Markets Wire** also open the heatmap. Select a company, choose an order size of $10M, $50M, or $250M, then press **Buy**, **Sell**, or **Sell all**. The treasury settles in US dollars.
+From January 3 in a fresh 2000 campaign, open **Trade → Economy → World Markets**. The **Wire** map button and **Decisions → MD Markets Wire** also open the heatmap. Select a company, choose an order size of $10M, $50M, $250M, or $1B, then press **Buy**, **Sell**, or **Sell all**. The treasury settles in US dollars.
 
 The global view shows 49 companies once each. The exchange filters show seven Nasdaq, four London, two Frankfurt, five Paris, six Tokyo, three Hong Kong, one Seoul, 17 Mumbai, and 21 NSE companies. A share listed on both Indian exchanges has one executable quote and one portfolio position. The **Exchange desk** button opens the nine basket tickets and history export.
 
@@ -29,8 +29,8 @@ The **Exchange desk** has five equal-size basket tiles. Each shows its latest we
 The left half of the desk is a four-tab sheet. The order ticket on the right stays in place on every tab.
 
 - **Directory** lists the eleven basket listings with quote, holding value and profit or loss.
-- **Quote** shows the selected listing's profile, last quote, position and up to eight weekly closes. **Quote page** on the heatmap ticket opens it for the selected company.
-- **News wire** lists the last twelve market headlines: each exchange's weekly close, the week's top gainer and decliner, trading halts, default shocks, and crashes with their cause, contagion and floor. **Your desk** below it logs your last four fills, queued orders, dividends and forced sales.
+- **Quote** shows the selected listing's profile, last quote, position, up to eight weekly closes, and your ownership of the company. **Quote page** on the heatmap ticket opens it for the selected company.
+- **News wire** lists the last twelve market headlines: each exchange's weekly close, the week's top gainer and decliner, trading halts, default shocks, crashes with their cause, contagion and floor, and foreign stakes above 5%. **Your desk** below it logs your last four fills, queued orders, dividends and forced sales.
 - **Movers** ranks the five best and five worst companies for the week on display. Select a row to open its quote page.
 
 Both windows end in a status bar with the date, the trading session (open, Friday close, or weekend queue) and a lamp for each exchange: green open, amber weekend, red halted.
@@ -51,7 +51,7 @@ python market_tools/export_market_history.py "path/to/md_indian_market.log" "mar
 
 The CSV has six rows per week for the five baskets and Infosys, then one row for each of the other 37 companies. The return column is in percentage points. A value of 10 means a 10% gain.
 
-Orders are sized in dollars. A buy spends exactly $10M, $50M, or $250M and receives the whole shares that amount buys at 0.5% above the quote. A sell receives 0.5% below the quote, and a sell larger than the holding sells what is held. Holdings count in thousands of shares, and one holding is capped at one billion shares.
+Orders are sized in dollars. A buy spends exactly $10M, $50M, $250M, or $1B and receives the whole shares that amount buys at 0.5% above the quote. A sell receives 0.5% below the quote, and a sell larger than the holding sells what is held. Holdings count in thousands of shares, and one holding is capped at two billion shares and at 49% of the company. Where the state owns more than 51%, the cap is whatever it doesn't own.
 
 The treasury is kept in billions with three decimals, so it moves in whole millions of dollars. Buys are always whole millions. Sales and dividends credit whole millions and carry the remainder into the next credit. A buy needs the full order amount in the treasury, and an unfilled order shows how much more it needs.
 
@@ -127,6 +127,27 @@ When the points are spent, the exchange wins back 60% of them over 52 weeks. Aft
 The country where a bubble, terror or war crash starts chooses how to answer it: spend 1% of GDP to cut the rest of the fall by 40%, let it run for a stronger recovery, or shut the exchange for two weeks. Its economy takes a Market Slump for 180 days, or Market Crash Fallout for 365 days when more than 35 points remain. If a deep crash is left to run, its economic cycle also drops one level, at most once a year. Countries that catch more than 10 points of contagion take the spirit or pay 0.4% of GDP to guarantee their banks. The credit crisis and the pandemic add no spirits here, because their own events already hit the economy.
 
 The effects are in `common/scripted_effects/01_world_market_crash.txt`.
+
+## Foreign stakes
+
+Your ownership of a company is your shares divided by its share count. The generator works out the share count from the sourced market cap in `companies.csv` and the 1999 closing quote. From March 6, 2000, each Monday checks every stake a country holds in a company listed in another country:
+
+| Stake | What happens |
+| --- | --- |
+| 5% | The news wire names the holder |
+| 10% | The home government reviews the stake |
+| 25%, approved | The holder has a board seat |
+| 49% | No more buying |
+
+The home government has three rulings. It reviews one stake at a time, and a review with no ruling lapses after 60 days and starts again.
+
+- **Welcome the investment.** The share price rises 5%, and the holder's opinion of the home country rises 15. Every 13 weeks the holder gains 0.25 points of influence for a stake above 10%, or 1 point above 25%.
+- **Cap the holding.** The holder keeps its shares and dividends, earns no influence, and can't buy more until it sells the whole position.
+- **Order them to sell.** The holder sells down to 4.9% at the market price, and the share price then falls 8%. The holder's opinion falls 25, and it can't buy more until it sells the rest.
+
+War between the holder and the home country freezes every share the holder has on that country's exchanges, baskets included. Frozen shares can't be traded, pay no dividends, and are left out of a default's forced sale. Peace releases them. Until then, the home government can use **Seize Enemy Shareholdings** (25 political power) to take them all and collect half their market value. Each victim's opinion of it falls 50.
+
+The effects are in `common/scripted_effects/01_world_market_stakes.txt`.
 
 ## Government levers
 

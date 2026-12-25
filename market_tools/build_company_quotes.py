@@ -139,24 +139,22 @@ def compile_market():
         sessions = all_sessions[company["symbol"]]
         baseline = sessions[max(d for d in sessions if d < START)]
         if company["state_stake"]:
-            # Market cap in millions of US dollars per dollar of quote, from the 1999 close.
-            per_quote = Decimal(company["cap_usd_millions"]) / quote(
-                baseline, "close_local", venue
+            stakes.append(
+                assignment(
+                    "global.world_market_state_stake", asset, company["state_stake"]
+                )
             )
-            stakes.extend(
-                [
-                    assignment(
-                        "global.world_market_state_stake",
-                        asset,
-                        company["state_stake"],
-                    ),
-                    assignment(
-                        "global.world_market_cap_per_quote",
-                        asset,
-                        per_quote.quantize(Decimal(".001"), rounding=ROUND_HALF_UP),
-                    ),
-                ]
+        # Market cap in millions of US dollars per dollar of quote, from the 1999 close.
+        per_quote = Decimal(company["cap_usd_millions"]) / quote(
+            baseline, "close_local", venue
+        )
+        stakes.append(
+            assignment(
+                "global.world_market_cap_per_quote",
+                asset,
+                per_quote.quantize(Decimal(".001"), rounding=ROUND_HALF_UP),
             )
+        )
         prior = Decimal(baseline["close_local"])
         for week in range(9):
             monday = START + timedelta(weeks=week)

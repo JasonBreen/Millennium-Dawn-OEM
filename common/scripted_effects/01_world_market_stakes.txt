@@ -1,0 +1,206 @@
+# Percentages of a company at which a foreign stake is disclosed, reviewed and seated.
+@world_market_disclosure = 5
+@world_market_review = 10
+@world_market_board_seat = 25
+# A forced sale leaves the holder just under the disclosure line.
+@world_market_forced_stake = 4.9
+# Influence points per stake every 13 weeks.
+@world_market_stake_influence = 0.25
+@world_market_board_influence = 1
+# Seized shares are sold off at this share of their market value.
+@world_market_seizure_value = 0.5
+
+world_market_clear_enemy_stakes = {
+	for_each_loop = {
+		array = global.world_market_home
+		value = market_stake_home
+		if = {
+			limit = { check_variable = { market_stake_home > 0 } }
+			var:market_stake_home = { set_variable = { world_market_enemy_stakes_m = 0 } }
+		}
+	}
+}
+
+# Effect: world_market_stakes_week
+# Purpose: Moves each of the scoped holder's foreign stakes through disclosure, the home
+# government's review and quarterly influence. Status: 0 none, 1 disclosed, 2 under review,
+# 3 approved, 4 capped, 5 forced sale. The last two hold until the holder sells out.
+world_market_stakes_week = {
+	set_temp_variable = { market_influence_week = { value = global.indian_market_weeks mod = 13 } }
+	for_each_loop = {
+		array = indian_market_positions
+		index = market_asset
+		value = market_shares_k
+		if = {
+			limit = {
+				check_variable = { market_shares_k = 0 }
+				check_variable = { world_market_stake_status^market_asset > 0 }
+			}
+			set_variable = { world_market_stake_status^market_asset = 0 }
+		}
+		else_if = {
+			limit = { check_variable = { market_shares_k > 0 } }
+			set_temp_variable = { market_venue = global.world_market_asset_venue^market_asset }
+			set_temp_variable = { market_stake_home = global.world_market_home^market_venue }
+			if = {
+				limit = { world_market_stake_frozen = yes }
+				set_temp_variable = { market_value_m = world_market_value_m^market_asset }
+				var:market_stake_home = { add_to_variable = { world_market_enemy_stakes_m = market_value_m } }
+			}
+			else_if = {
+				limit = {
+					check_variable = { market_stake_home > 0 }
+					NOT = { check_variable = { market_stake_home = THIS.id } }
+				}
+				world_market_stake_week = yes
+			}
+		}
+	}
+	# Later influence calls in the same daily pulse fall back to their own defaults at 0.
+	set_temp_variable = { tag_index = 0 }
+	set_temp_variable = { influence_target = 0 }
+}
+
+# Effect: world_market_stake_week
+# Purpose: Updates one foreign stake of the scoped holder.
+# Parameters:
+# - market_asset (set by world_market_stakes_week): asset index.
+# - market_stake_home (set by world_market_stakes_week): id of the country that hosts the listing.
+# - market_influence_week (set by world_market_stakes_week): 0 in the weeks that pay influence.
+world_market_stake_week = {
+	set_temp_variable = { market_stake = world_market_stake_pct^market_asset }
+	if = {
+		limit = {
+			check_variable = { world_market_stake_status^market_asset < 4 }
+			check_variable = { market_stake < @world_market_disclosure }
+		}
+		set_variable = { world_market_stake_status^market_asset = 0 }
+	}
+	else_if = {
+		limit = { check_variable = { world_market_stake_status^market_asset = 0 } }
+		set_variable = { world_market_stake_status^market_asset = 1 }
+		set_temp_variable = { wire_kind = 9 }
+		set_temp_variable = { wire_asset = market_asset }
+		set_temp_variable = { wire_value = THIS.id }
+		world_wire_post = yes
+	}
+	# A review lapses if the home government never rules, and the stake is sent again.
+	if = {
+		limit = {
+			check_variable = { world_market_stake_status^market_asset > 0 }
+			check_variable = { world_market_stake_status^market_asset < 3 }
+			check_variable = { market_stake > @world_market_review }
+			var:market_stake_home = { NOT = { has_country_flag = world_market_review_pending } }
+		}
+		set_variable = { world_market_stake_status^market_asset = 2 }
+		var:market_stake_home = {
+			set_variable = { world_market_review_holder = PREV.id }
+			set_variable = { world_market_review_asset = market_asset }
+			set_variable = { world_market_review_stake = market_stake }
+			set_country_flag = {
+				flag = world_market_review_pending
+				value = 1
+				days = 60
+			}
+			country_event = { id = world_markets.6 hours = 6 }
+		}
+	}
+	if = {
+		limit = {
+			check_variable = { market_influence_week = 0 }
+			check_variable = { world_market_stake_status^market_asset = 3 }
+			check_variable = { market_stake > @world_market_review }
+		}
+		set_temp_variable = { percent_change = @world_market_stake_influence }
+		if = {
+			limit = { check_variable = { market_stake > @world_market_board_seat } }
+			set_temp_variable = { percent_change = @world_market_board_influence }
+		}
+		set_temp_variable = { tag_index = THIS.id }
+		set_temp_variable = { influence_target = market_stake_home }
+		change_influence_percentage = yes
+	}
+}
+
+# Effect: world_market_rule_on_stake
+# Purpose: Records the scoped home government's ruling on the stake under review and tells
+# the holder.
+# Parameters:
+# - market_ruling: stake status to set, 3 approved, 4 capped or 5 forced sale.
+world_market_rule_on_stake = {
+	clr_country_flag = world_market_review_pending
+	set_variable = { world_market_ruling = market_ruling }
+	set_temp_variable = { market_asset = world_market_review_asset }
+	var:world_market_review_holder = {
+		set_variable = { world_market_stake_status^market_asset = market_ruling }
+		if = {
+			limit = { check_variable = { market_ruling = 5 } }
+			world_market_force_sale = yes
+		}
+		if = {
+			limit = { is_ai = no }
+			country_event = { id = world_markets.7 hours = 6 }
+		}
+	}
+}
+
+# Effect: world_market_force_sale
+# Purpose: Sells the scoped holder's stake in one company down to just under the disclosure line.
+# Parameters:
+# - market_asset: company asset index.
+world_market_force_sale = {
+	set_temp_variable = { market_held_k = indian_market_positions^market_asset }
+	set_temp_variable = { market_shares_k = { value = global.world_market_cap_per_quote^market_asset multiply = @world_market_forced_stake multiply = -10 add = market_held_k } }
+	if = {
+		limit = { check_variable = { market_shares_k > 0 } }
+		set_temp_variable = { market_price = global.indian_market_quotes^market_asset }
+		world_market_sell_shares = yes
+		world_market_refresh_portfolio = yes
+	}
+}
+
+# Effect: world_market_seize_stakes
+# Purpose: Takes every holding that the scoped country's enemies own on its exchanges and
+# credits half their market value.
+world_market_seize_stakes = {
+	set_temp_variable = { market_seizer = THIS.id }
+	set_temp_variable = { market_proceeds_m = 0 }
+	every_enemy_country = {
+		limit = { check_variable = { indian_market_positions^num > 0 } }
+		set_temp_variable = { market_taken_m = 0 }
+		for_each_loop = {
+			array = indian_market_positions
+			index = market_asset
+			value = market_shares_k
+			set_temp_variable = { market_venue = global.world_market_asset_venue^market_asset }
+			if = {
+				limit = {
+					check_variable = { market_shares_k > 0 }
+					check_variable = { global.world_market_home^market_venue = market_seizer }
+				}
+				set_temp_variable = { market_price = global.indian_market_quotes^market_asset }
+				world_market_value_shares = yes
+				add_to_temp_variable = { market_taken_m = market_value_m }
+				set_variable = { indian_market_positions^market_asset = 0 }
+				set_variable = { world_market_cost_m^market_asset = 0 }
+			}
+		}
+		if = {
+			limit = { check_variable = { market_taken_m > 0 } }
+			add_to_temp_variable = { market_proceeds_m = { value = market_taken_m multiply = @world_market_seizure_value } }
+			set_variable = { world_market_seized_m = market_taken_m }
+			add_opinion_modifier = {
+				target = PREV
+				modifier = nationalized_companies
+			}
+			world_market_refresh_portfolio = yes
+			if = {
+				limit = { is_ai = no }
+				country_event = { id = world_markets.8 hours = 6 }
+			}
+		}
+	}
+	set_temp_variable = { market_cash_m = market_proceeds_m }
+	world_market_post_cash = yes
+	set_variable = { world_market_enemy_stakes_m = 0 }
+}

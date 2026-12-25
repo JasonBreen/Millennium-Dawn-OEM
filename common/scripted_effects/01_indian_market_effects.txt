@@ -4,7 +4,9 @@
 # Paid on market value every 13 weekly archives.
 @world_market_dividend_rate = 0.005
 @world_market_fire_sale_factor = 0.9
-@world_market_max_shares_k = 1000000
+@world_market_max_shares_k = 2000000
+# No government may hold more than this percentage of a company.
+@world_market_max_stake = 49
 # Weekly venue return in percent after the historical window.
 @world_market_drift = 0.05
 # Quarterly GDP growth as a fraction, spread over 13 weeks and expressed in percent.
@@ -146,18 +148,20 @@ indian_market_advance_day = {
 			else = { indian_market_february_open = yes }
 		}
 		else = { world_market_simulate_week = yes }
+		world_market_clear_enemy_stakes = yes
 		every_country = {
 			limit = { check_variable = { indian_market_positions^num > 0 } }
 			world_market_refresh_portfolio = yes
 			if = {
 				limit = {
 					has_active_mission = debt_default_main_mission
-					check_variable = { world_market_portfolio_m > 0 }
+					check_variable = { world_market_portfolio_m > world_market_frozen_m }
 				}
 				world_market_fire_sale = yes
 			}
 			indian_market_settle_queue = yes
 			world_market_refresh_portfolio = yes
+			world_market_stakes_week = yes
 		}
 	}
 	else_if = {
@@ -174,6 +178,7 @@ indian_market_advance_day = {
 			}
 			multiply_variable = { indian_market_positions^2 = 2 }
 		}
+		multiply_variable = { global.world_market_cap_per_quote^2 = 2 }
 		set_variable = { global.indian_market_inr^2 = 7570.00 }
 		set_temp_variable = { market_inr_per_usd = 43.63 }
 		set_temp_variable = { market_asset = 2 }
@@ -803,6 +808,8 @@ indian_market_open_account = {
 		resize_array = { array = world_market_cost_m size = global.indian_market_quotes^num value = 0 }
 		resize_array = { array = world_market_value_m size = global.indian_market_quotes^num value = 0 }
 		resize_array = { array = world_market_pnl_m size = global.indian_market_quotes^num value = 0 }
+		resize_array = { array = world_market_stake_pct size = global.indian_market_quotes^num value = 0 }
+		resize_array = { array = world_market_stake_status size = global.indian_market_quotes^num value = 0 }
 	}
 }
 
@@ -904,12 +911,23 @@ indian_market_fill_order = {
 		set_variable = { indian_market_result = 7 }
 	}
 	else_if = {
+		limit = { world_market_stake_frozen = yes }
+		set_variable = { indian_market_result = 13 }
+	}
+	else_if = {
 		limit = {
 			check_variable = { market_order_m > 0 }
 			check_variable = { global.world_market_controls^market_venue = 1 }
 			NOT = { world_market_is_venue_home = yes }
 		}
 		set_variable = { indian_market_result = 12 }
+	}
+	else_if = {
+		limit = {
+			check_variable = { market_order_m > 0 }
+			check_variable = { world_market_stake_status^market_asset > 3 }
+		}
+		set_variable = { indian_market_result = 14 }
 	}
 	else_if = {
 		limit = { check_variable = { market_order_m > 0 } }
@@ -928,13 +946,33 @@ indian_market_fill_order = {
 world_market_buy = {
 	set_temp_variable = { market_cash_bn = { value = market_order_m divide = 1000 } }
 	set_temp_variable = { market_shares_k = { value = market_order_m multiply = 1000 divide = market_price divide = @world_market_buy_factor } }
+	set_temp_variable = { market_new_stake = 0 }
+	set_temp_variable = { market_free_stake = @world_market_max_stake }
+	set_temp_variable = { market_cap_unit = global.world_market_cap_per_quote^market_asset }
+	if = {
+		limit = { check_variable = { market_cap_unit > 0 } }
+		# Divide each part first: two large holdings can pass the variable range when added.
+		set_temp_variable = { market_new_stake = { value = market_held_k divide = market_cap_unit } }
+		add_to_temp_variable = { market_new_stake = { value = market_shares_k divide = market_cap_unit } }
+		divide_temp_variable = { market_new_stake = 10 }
+		set_temp_variable = { market_free_stake = { value = 100 subtract = global.world_market_state_stake^market_asset min = @world_market_max_stake } }
+	}
 	if = {
 		limit = { check_variable = { treasury < market_cash_bn } }
 		set_variable = { indian_market_shortfall_million = { value = market_cash_bn subtract = treasury multiply = 1000 } }
 		set_variable = { indian_market_result = 3 }
 	}
 	else_if = {
-		limit = { check_expr = { value = market_held_k add = market_shares_k greater_than = @world_market_max_shares_k } }
+		limit = {
+			OR = {
+				check_expr = {
+					value = @world_market_max_shares_k
+					subtract = market_held_k
+					less_than = market_shares_k
+				}
+				check_variable = { market_new_stake > market_free_stake }
+			}
+		}
 		set_variable = { indian_market_result = 11 }
 	}
 	else = {
@@ -971,21 +1009,33 @@ world_market_sell = {
 			limit = { check_variable = { market_order_m < -1 } }
 			set_temp_variable = { market_shares_k = { value = market_order_m multiply = -1000 divide = market_price min = market_held_k } }
 		}
-		set_variable = { world_market_cost_m^market_asset = { value = market_held_k subtract = market_shares_k divide = market_held_k multiply = world_market_cost_m^market_asset } }
-		subtract_from_variable = { indian_market_positions^market_asset = market_shares_k }
-		set_temp_variable = { market_price = { value = market_price multiply = @world_market_sell_factor } }
-		world_market_value_shares = yes
-		set_temp_variable = { market_cash_m = market_value_m }
-		world_market_post_cash = yes
-		set_variable = { indian_market_fill_quote = market_price }
-		set_variable = { indian_market_fill_shares_k = { value = market_shares_k multiply = -1 } }
-		set_variable = { indian_market_fill_value_m = market_value_m }
-		set_variable = { indian_market_result = 1 }
-		set_temp_variable = { wire_kind = 2 }
-		set_temp_variable = { wire_asset = market_asset }
-		set_temp_variable = { wire_value = market_value_m }
-		world_wire_desk_post = yes
+		world_market_sell_shares = yes
 	}
+}
+
+# Effect: world_market_sell_shares
+# Purpose: Sells a number of shares below the quote, scales down the cost basis and logs the
+# sale on the holder's desk.
+# Parameters:
+# - market_asset (set by indian_market_fill_order): asset index.
+# - market_price (set by indian_market_fill_order): quote in US dollars.
+# - market_held_k (set by indian_market_fill_order): current holding in thousands of shares, above 0.
+# - market_shares_k: thousands of shares to sell, at most the holding.
+world_market_sell_shares = {
+	set_variable = { world_market_cost_m^market_asset = { value = market_held_k subtract = market_shares_k divide = market_held_k multiply = world_market_cost_m^market_asset } }
+	subtract_from_variable = { indian_market_positions^market_asset = market_shares_k }
+	set_temp_variable = { market_price = { value = market_price multiply = @world_market_sell_factor } }
+	world_market_value_shares = yes
+	set_temp_variable = { market_cash_m = market_value_m }
+	world_market_post_cash = yes
+	set_variable = { indian_market_fill_quote = market_price }
+	set_variable = { indian_market_fill_shares_k = { value = market_shares_k multiply = -1 } }
+	set_variable = { indian_market_fill_value_m = market_value_m }
+	set_variable = { indian_market_result = 1 }
+	set_temp_variable = { wire_kind = 2 }
+	set_temp_variable = { wire_asset = market_asset }
+	set_temp_variable = { wire_value = market_value_m }
+	world_wire_desk_post = yes
 }
 
 # Effect: world_market_value_shares
@@ -1026,16 +1076,29 @@ world_market_post_cash = {
 world_market_refresh_portfolio = {
 	set_variable = { world_market_portfolio_m = 0 }
 	set_variable = { world_market_portfolio_pnl_m = 0 }
+	set_variable = { world_market_frozen_m = 0 }
 	for_each_loop = {
 		array = indian_market_positions
 		index = market_asset
 		value = market_shares_k
 		set_temp_variable = { market_value_m = 0 }
+		set_temp_variable = { market_stake = 0 }
 		if = {
 			limit = { check_variable = { market_shares_k > 0 } }
 			set_temp_variable = { market_price = global.indian_market_quotes^market_asset }
 			world_market_value_shares = yes
+			set_temp_variable = { market_venue = global.world_market_asset_venue^market_asset }
+			if = {
+				limit = { world_market_stake_frozen = yes }
+				add_to_variable = { world_market_frozen_m = market_value_m }
+			}
+			set_temp_variable = { market_cap_unit = global.world_market_cap_per_quote^market_asset }
+			if = {
+				limit = { check_variable = { market_cap_unit > 0 } }
+				set_temp_variable = { market_stake = { value = market_shares_k divide = market_cap_unit divide = 10 } }
+			}
 		}
+		set_variable = { world_market_stake_pct^market_asset = market_stake }
 		set_variable = { world_market_value_m^market_asset = market_value_m }
 		set_variable = { world_market_pnl_m^market_asset = { value = market_value_m subtract = world_market_cost_m^market_asset } }
 		add_to_variable = { world_market_portfolio_m = market_value_m }
@@ -1044,7 +1107,7 @@ world_market_refresh_portfolio = {
 }
 
 world_market_pay_dividends = {
-	set_temp_variable = { market_cash_m = { value = world_market_portfolio_m multiply = @world_market_dividend_rate } }
+	set_temp_variable = { market_cash_m = { value = world_market_portfolio_m subtract = world_market_frozen_m multiply = @world_market_dividend_rate } }
 	add_to_variable = { world_market_dividends_m = market_cash_m }
 	world_market_post_cash = yes
 	set_temp_variable = { wire_kind = 6 }
@@ -1059,8 +1122,12 @@ world_market_fire_sale = {
 		array = indian_market_positions
 		index = market_asset
 		value = market_shares_k
+		set_temp_variable = { market_venue = global.world_market_asset_venue^market_asset }
 		if = {
-			limit = { check_variable = { market_shares_k > 0 } }
+			limit = {
+				check_variable = { market_shares_k > 0 }
+				NOT = { world_market_stake_frozen = yes }
+			}
 			set_temp_variable = { market_price = { value = global.indian_market_quotes^market_asset multiply = @world_market_fire_sale_factor } }
 			world_market_value_shares = yes
 			add_to_temp_variable = { market_cash_m = market_value_m }
@@ -1376,9 +1443,9 @@ world_heat_refresh = {
 # Purpose: Adds a headline to the top of the market wire and keeps the latest twelve.
 # Parameters:
 # - wire_kind: 1 weekly close, 2 top gainer, 3 top loser, 4 venue halted, 5 default shock,
-#   6 crash, 7 contagion, 8 crash floor.
+#   6 crash, 7 contagion, 8 crash floor, 9 stake disclosure.
 # - wire_asset: basket or company asset index named by the headline.
-# - wire_value: return in percent, or the crash cause for a crash.
+# - wire_value: return in percent, the crash cause, or the country disclosing a stake.
 world_wire_post = {
 	add_to_array = { array = global.world_wire_kind value = wire_kind index = 0 }
 	add_to_array = { array = global.world_wire_asset value = wire_asset index = 0 }

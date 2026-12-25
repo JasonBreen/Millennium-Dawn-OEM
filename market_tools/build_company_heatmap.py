@@ -727,6 +727,11 @@ def build():
         if title in ("Symbol", "Name"):
             # Wire, movers and desk-log rows pass the asset as the gridbox value.
             definitions.append(defined("GetWire" + title, "v", values))
+        if title == "Name":
+            # Stake review events name the company under review.
+            definitions.append(
+                defined("GetWorldMarketReviewName", "world_market_review_asset", values)
+            )
     for c in companies:
         a = c["asset_id"]
         key(

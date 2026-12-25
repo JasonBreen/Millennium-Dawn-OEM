@@ -245,3 +245,126 @@ country_event = {
 
 	option = { name = world_markets.5.b }
 }
+
+# Fired by world_market_stake_week in the country that hosts a listing when a foreign
+# government passes 10% of it. FROM is not the holder, who is in world_market_review_holder.
+country_event = {
+	id = world_markets.6
+	title = world_markets.6.t
+	desc = world_markets.6.d
+	picture = GFX_stock_market
+	is_triggered_only = yes
+
+	option = {
+		name = world_markets.6.a
+		log = "[GetDateText]: [Root.GetTag]: world_markets.6.a executed"
+		var:world_market_review_holder = {
+			add_opinion_modifier = {
+				target = ROOT
+				modifier = world_market_stake_approved
+			}
+		}
+		custom_effect_tooltip = world_markets.6.a_tt
+		hidden_effect = {
+			multiply_variable = { global.indian_market_quotes^world_market_review_asset = 1.05 }
+			set_temp_variable = { market_ruling = 3 }
+			world_market_rule_on_stake = yes
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				factor = 2
+				var:world_market_review_holder = { ROOT = { has_opinion = { target = PREV value > 25 } } }
+			}
+			modifier = {
+				factor = 0.25
+				var:world_market_review_holder = { ROOT = { has_opinion = { target = PREV value < -25 } } }
+			}
+		}
+	}
+
+	option = {
+		name = world_markets.6.b
+		log = "[GetDateText]: [Root.GetTag]: world_markets.6.b executed"
+		custom_effect_tooltip = world_markets.6.b_tt
+		hidden_effect = {
+			set_temp_variable = { market_ruling = 4 }
+			world_market_rule_on_stake = yes
+		}
+		ai_chance = {
+			base = 5
+			# State holdings, telecoms and energy companies draw more scrutiny.
+			modifier = {
+				factor = 2
+				OR = {
+					check_variable = { global.world_market_state_stake^world_market_review_asset > 0 }
+					check_variable = { global.world_market_asset_sector^world_market_review_asset = 2 }
+					check_variable = { global.world_market_asset_sector^world_market_review_asset = 5 }
+				}
+			}
+		}
+	}
+
+	option = {
+		name = world_markets.6.c
+		log = "[GetDateText]: [Root.GetTag]: world_markets.6.c executed"
+		var:world_market_review_holder = {
+			add_opinion_modifier = {
+				target = ROOT
+				modifier = world_market_forced_sale
+			}
+		}
+		custom_effect_tooltip = world_markets.6.c_tt
+		hidden_effect = {
+			set_temp_variable = { market_ruling = 5 }
+			world_market_rule_on_stake = yes
+			multiply_variable = { global.indian_market_quotes^world_market_review_asset = 0.92 }
+		}
+		ai_chance = {
+			base = 1
+			modifier = {
+				factor = 8
+				var:world_market_review_holder = { ROOT = { has_opinion = { target = PREV value < -25 } } }
+			}
+			modifier = {
+				factor = 0
+				var:world_market_review_holder = { is_in_faction_with = ROOT }
+			}
+		}
+	}
+}
+
+# Fired by world_market_rule_on_stake for a player whose stake was ruled on. FROM is the ruling government.
+country_event = {
+	id = world_markets.7
+	title = world_markets.7.t
+	desc = {
+		text = world_markets.7.d_approved
+		trigger = { FROM = { check_variable = { world_market_ruling = 3 } } }
+	}
+	desc = {
+		text = world_markets.7.d_capped
+		trigger = { FROM = { check_variable = { world_market_ruling = 4 } } }
+	}
+	desc = {
+		text = world_markets.7.d_forced
+		trigger = { FROM = { check_variable = { world_market_ruling = 5 } } }
+	}
+	picture = GFX_stock_market
+	is_triggered_only = yes
+	minor_flavor = yes
+
+	option = { name = world_markets.7.a }
+}
+
+# Fired by world_market_seize_stakes for a player whose holdings were taken. FROM is the seizing government.
+country_event = {
+	id = world_markets.8
+	title = world_markets.8.t
+	desc = world_markets.8.d
+	picture = GFX_stock_market
+	is_triggered_only = yes
+	minor_flavor = yes
+
+	option = { name = world_markets.8.a }
+}
