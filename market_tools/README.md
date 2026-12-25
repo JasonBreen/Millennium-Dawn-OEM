@@ -149,6 +149,17 @@ War between the holder and the home country freezes every share the holder has o
 
 The effects are in `common/scripted_effects/01_world_market_stakes.txt`.
 
+## AI governments
+
+From March 6, 2000, sixteen AI governments trade through the same orders, limits and rulings as a player: the eight that host an exchange, plus Saudi Arabia, the UAE, Kuwait, Qatar, Norway, Singapore, Switzerland and Russia as wealth funds. Each trades once every four weeks, a quarter of them each Monday.
+
+- **Buying** needs a treasury above 2% of GDP, no high deficit, and no default or bankruptcy mission. An exchange home orders 0.05% of its GDP and stops at a portfolio of 1% of GDP. A wealth fund orders 0.25% and stops at 10%. An order is between $10M and $1B, and at most 1% of the company's value where that is above $10M.
+- **Choosing** is random across the listed companies, with a 35% chance to buy the last pick again. That is how an AI ends up with a stake large enough to review.
+- **Crashes** stop exchange homes from buying and double wealth fund orders.
+- **Selling** starts when the treasury falls below 0.5% of GDP, or when a crash meets a high deficit. The AI then sells its most valuable holding on an open exchange. A government on the bankruptcy mission sells one every week.
+
+The effects are in `common/scripted_effects/01_world_market_ai.txt`.
+
 ## Government levers
 
 From March 2000, each venue's home country gets **Decisions → World Markets Policy**. India governs Mumbai and NSE. Hong Kong governs its exchange once released, and China until then.

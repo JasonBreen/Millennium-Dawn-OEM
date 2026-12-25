@@ -1,0 +1,169 @@
+# Monthly order in millions of US dollars per billion of GDP, 0.05% of GDP.
+@world_market_ai_order = 0.5
+# Wealth funds buy five times as much, and double that while any exchange is crashing.
+@world_market_ai_fund_order = 5
+@world_market_ai_dip_order = 2
+@world_market_ai_order_cap = 1000
+# One order buys at most this share of the company.
+@world_market_ai_company_share = 0.01
+# Largest portfolio as a share of GDP, in the same units.
+@world_market_ai_target = 10
+@world_market_ai_fund_target = 100
+# Treasury as a share of GDP: buy only above the first, sell below the second.
+@world_market_ai_spare_cash = 0.02
+@world_market_ai_short_cash = 0.005
+# Chance in percent to add to the last company bought instead of picking a new one.
+@world_market_ai_loyalty = 35
+
+# Effect: world_market_ai_week
+# Purpose: Lets each AI exchange home and wealth fund trade once every four weeks, a quarter
+# of them each Monday. A government facing bankruptcy sells every week.
+world_market_ai_week = {
+	set_temp_variable = { market_ai_turn = { value = global.indian_market_weeks mod = 4 } }
+	set_temp_variable = { market_ai_crash = 0 }
+	for_each_loop = {
+		array = global.world_market_crash_left
+		value = market_points_left
+		if = {
+			limit = { check_variable = { market_points_left > 0 } }
+			set_temp_variable = { market_ai_crash = 1 }
+		}
+	}
+	every_country = {
+		limit = {
+			is_ai = yes
+			world_market_ai_trader = yes
+			NOT = { has_active_mission = debt_default_main_mission }
+		}
+		set_temp_variable = { market_ai_slot = { value = THIS.id mod = 4 } }
+		if = {
+			limit = {
+				OR = {
+					check_variable = { market_ai_slot = market_ai_turn }
+					has_active_mission = bankruptcy_incoming_collapse
+				}
+			}
+			world_market_ai_trade = yes
+		}
+	}
+}
+
+# Effect: world_market_ai_trade
+# Purpose: Sells the scoped AI's largest open holding when it is short of cash, or buys when
+# it has cash to spare and room in its portfolio.
+# Parameters:
+# - market_ai_crash (set by world_market_ai_week): 1 while any exchange is crashing.
+world_market_ai_trade = {
+	indian_market_open_account = yes
+	if = {
+		limit = {
+			check_variable = { world_market_portfolio_m > world_market_frozen_m }
+			OR = {
+				has_active_mission = bankruptcy_incoming_collapse
+				check_expr = {
+					value = gdp_total
+					multiply = @world_market_ai_short_cash
+					greater_than = treasury
+				}
+				AND = {
+					check_variable = { market_ai_crash = 1 }
+					ai_has_high_deficit = yes
+				}
+			}
+		}
+		world_market_ai_sell = yes
+	}
+	else_if = {
+		limit = {
+			NOT = {
+				OR = {
+					has_active_mission = bankruptcy_incoming_collapse
+					ai_has_high_deficit = yes
+				}
+			}
+			check_expr = {
+				value = gdp_total
+				multiply = @world_market_ai_spare_cash
+				less_than = treasury
+			}
+			OR = {
+				world_market_wealth_fund = yes
+				check_variable = { market_ai_crash = 0 }
+			}
+		}
+		world_market_ai_buy = yes
+	}
+}
+
+# Effect: world_market_ai_buy
+# Purpose: Buys one company for the scoped AI through the same order rules a player faces.
+# Parameters:
+# - market_ai_crash (set by world_market_ai_week): 1 while any exchange is crashing.
+world_market_ai_buy = {
+	set_temp_variable = { market_order_m = { value = gdp_total multiply = @world_market_ai_order } }
+	set_temp_variable = { market_ai_limit_m = { value = gdp_total multiply = @world_market_ai_target } }
+	if = {
+		limit = { world_market_wealth_fund = yes }
+		multiply_temp_variable = { market_order_m = @world_market_ai_fund_order }
+		set_temp_variable = { market_ai_limit_m = { value = gdp_total multiply = @world_market_ai_fund_target } }
+		if = {
+			limit = { check_variable = { market_ai_crash = 1 } }
+			multiply_temp_variable = { market_order_m = @world_market_ai_dip_order }
+		}
+	}
+	if = {
+		limit = { check_variable = { world_market_portfolio_m < market_ai_limit_m } }
+		set_temp_variable = { market_order_listing = world_market_ai_pick }
+		set_temp_variable_to_random = { var = market_draw_a min = 0 max = 100 }
+		if = {
+			limit = {
+				OR = {
+					check_variable = { market_order_listing = 0 }
+					check_variable = { market_draw_a > @world_market_ai_loyalty }
+				}
+			}
+			# Listings 0 to 10 are the exchange baskets and Infosys.
+			set_temp_variable = { market_last_listing = { value = global.world_market_assets^num subtract = 1 } }
+			set_temp_variable_to_random = { var = market_order_listing min = 11 max = market_last_listing integer = yes }
+			set_variable = { world_market_ai_pick = market_order_listing }
+		}
+		set_temp_variable = { market_asset = global.world_market_assets^market_order_listing }
+		set_temp_variable = { market_ai_max_m = { value = global.world_market_cap_per_quote^market_asset multiply = @world_market_ai_company_share multiply = global.indian_market_quotes^market_asset } }
+		set_temp_variable = { market_order_m = { value = market_order_m min = market_ai_max_m round = yes clamp = { min = 10 max = @world_market_ai_order_cap } } }
+		indian_market_fill_order = yes
+		world_market_refresh_portfolio = yes
+	}
+}
+
+# Effect: world_market_ai_sell
+# Purpose: Sells the scoped AI's most valuable holding on an open exchange.
+world_market_ai_sell = {
+	set_temp_variable = { market_best_m = 0 }
+	set_temp_variable = { market_best_asset = 0 }
+	for_each_loop = {
+		array = world_market_value_m
+		index = market_asset
+		value = market_value_m
+		if = {
+			limit = { check_variable = { market_value_m > market_best_m } }
+			set_temp_variable = { market_venue = global.world_market_asset_venue^market_asset }
+			if = {
+				limit = {
+					check_variable = { global.world_market_closed^market_venue = 0 }
+					NOT = { world_market_stake_frozen = yes }
+				}
+				set_temp_variable = { market_best_m = market_value_m }
+				set_temp_variable = { market_best_asset = market_asset }
+			}
+		}
+	}
+	if = {
+		limit = { check_variable = { market_best_m > 0 } }
+		set_temp_variable = { market_asset = market_best_asset }
+		set_temp_variable = { market_price = global.indian_market_quotes^market_asset }
+		set_temp_variable = { market_held_k = indian_market_positions^market_asset }
+		set_temp_variable = { market_shares_k = market_held_k }
+		world_market_sell_shares = yes
+		world_market_refresh_portfolio = yes
+	}
+}
