@@ -30,7 +30,7 @@ The left half of the desk is a four-tab sheet. The order ticket on the right sta
 
 - **Directory** lists the eleven basket listings with quote, holding value and profit or loss.
 - **Quote** shows the selected listing's profile, last quote, position and up to eight weekly closes. **Quote page** on the heatmap ticket opens it for the selected company.
-- **News wire** lists the last twelve market headlines: each exchange's weekly close, the week's top gainer and decliner, trading halts and default shocks. **Your desk** below it logs your last four fills, queued orders, dividends and forced sales.
+- **News wire** lists the last twelve market headlines: each exchange's weekly close, the week's top gainer and decliner, trading halts, default shocks, and crashes with their cause, contagion and floor. **Your desk** below it logs your last four fills, queued orders, dividends and forced sales.
 - **Movers** ranks the five best and five worst companies for the week on display. Select a row to open its quote page.
 
 Both windows end in a status bar with the date, the trading session (open, Friday close, or weekend queue) and a lamp for each exchange: green open, amber weekend, red halted.
@@ -66,7 +66,7 @@ The historical quotes end with the February 29 close. From Monday, March 6, ever
 - −1 while in sovereign default, plus a one-time −15 when the default begins
 - two uniform draws of ±2.4 each, or ±3.7 for India
 
-The NSE basket takes the Mumbai return plus two draws of ±0.5 each, so the two Indian baskets move closely but not identically. Companies, including Infosys, follow the rules in [Company fundamentals](#company-fundamentals). Each weekly return is capped at ±20%, and no quote falls below $1. Returns apply to the dollar quotes directly; exchange rates are no longer modeled. If a venue's home country no longer exists, the venue closes and its quotes stop moving.
+The NSE basket takes the Mumbai return plus two draws of ±0.5 each, so the two Indian baskets move closely but not identically. Companies, including Infosys, follow the rules in [Company fundamentals](#company-fundamentals). A week moves a listing between −35% and +20%, and no quote falls below $1. Returns apply to the dollar quotes directly; exchange rates are no longer modeled. If a venue's home country no longer exists, the venue closes and its quotes stop moving.
 
 Holdings pay 0.5% of their market value every 13 weekly archives. A government in sovereign default cannot buy, and at the next Monday open it sells every holding at 10% below market and loses its queued orders.
 
@@ -101,17 +101,45 @@ In the first simulated week, the United States receives the March 10 Nasdaq peak
 
 The fall and the recovery are added to the Nasdaq venue return, so Nasdaq technology companies take 1.4 times as much through their sector beta. Technology and Communication Services companies on other exchanges add the same points once. When the total is spent, the United States receives a notice that technology shares have found a floor, and the recovery begins the following week. If the United States does not exist in the first simulated week, there is no bust.
 
+## Crashes
+
+From March 6, 2000, an exchange can crash. A crash is a total of points to lose and a weekly pace, like the dot-com bust. Each week has a 12% chance to be a panic, when every crash runs at triple pace. No crash has a fixed date in this system. Each one starts from the state of the campaign:
+
+| Cause | When it starts | Points | Pace | Share passed to other exchanges |
+| --- | --- | ---: | ---: | ---: |
+| Bubble | Bubble pressure passes 50, then a weekly roll | 22 to 59 | 4 | By exchange, below |
+| Credit crisis | The United States gets its light, medium or severe Great Recession spirit | 22 / 47 / 78 | 3 / 4 / 5 | 95% |
+| Terror attack | The September 11 plot succeeds. New York also closes for a week | 16 | 8 | 100% |
+| Pandemic | 50 days after the COVID outbreak | 34 | 7 | 100% |
+| Default | The home country defaults, on top of the one-time −15 | 12 | 4 | By exchange |
+| Invasion | The home country's surrender progress passes 10% | 35 | 5 | By exchange |
+| War between two exchange countries | The first week of the war, on both exchanges | 18 | 6 | By exchange |
+| Stock Market Crash event | The home country gets the random economic event | 15 | 5 | none |
+
+New York passes on 60% of its own crash. London, Tokyo, Frankfurt, Paris and Hong Kong pass on 25%. Mumbai and Seoul pass on 10%. Capital controls halve what an exchange receives. Contagion never triggers more contagion, and a new shock replaces a running crash only if it is deeper.
+
+The totals are set against peak-to-trough falls in the same benchmarks, from Yahoo Finance daily closes. The 2007 to 2009 credit crisis took 47% to 61% off them, and a severe crisis here takes about 54%. The 2020 pandemic took 18% to 35%, and takes about 30% here.
+
+**Bubble pressure** runs from 0 to 100 for each exchange. It climbs with a long run of gains, Fast Growth, an Economic Boom, Easy Money and the Stock Market Boom event, and falls in a recession. Above 50, shares gain an extra 0.15 points a week, and each week the bubble has a 0.1% chance to burst for every point over 50. New York builds no pressure until the dot-com arc ends. World Markets Policy shows the pressure on your own exchange.
+
+When the points are spent, the exchange wins back 60% of them over 52 weeks. After a terror attack or a pandemic it wins back 90% over 20 weeks.
+
+The country where a bubble, terror or war crash starts chooses how to answer it: spend 1% of GDP to cut the rest of the fall by 40%, let it run for a stronger recovery, or shut the exchange for two weeks. Its economy takes a Market Slump for 180 days, or Market Crash Fallout for 365 days when more than 35 points remain. If a deep crash is left to run, its economic cycle also drops one level, at most once a year. Countries that catch more than 10 points of contagion take the spirit or pay 0.4% of GDP to guarantee their banks. The credit crisis and the pandemic add no spirits here, because their own events already hit the economy.
+
+The effects are in `common/scripted_effects/01_world_market_crash.txt`.
+
 ## Government levers
 
 From March 2000, each venue's home country gets **Decisions → World Markets Policy**. India governs Mumbai and NSE. Hong Kong governs its exchange once released, and China until then.
 
 - **Capital controls** (50 political power) bar other countries from buying on your exchanges. Your exchanges' weekly noise halves, and their weekly return drops 0.2 points while the controls last. They can be lifted after 90 days. Each week an exchange takes its controls from its current home country, so a newly released Hong Kong starts without China's.
-- **Support the exchange** (5 billion) opens in the week after one of your exchanges loses more than 10%. Next week that exchange loses at most 2%, as with Hong Kong's August 1998 intervention.
-- **Halt trading** (25 political power) opens on the same condition. The exchange closes for the next week, so prices hold and orders are refused.
+- **Raise margin requirements** (50 political power) opens when bubble pressure on your exchange passes 35. For 180 days, pressure falls 1 point a week faster and the weekly return drops 0.1 points.
+- **Support the exchange** (5 billion) opens in the week after one of your exchanges loses more than 7%. Next week that exchange loses at most 2%, as with Hong Kong's August 1998 intervention. During a crash, half of the loss you prevent comes back in later weeks.
+- **Halt trading** (25 political power) opens on the same condition. The exchange closes for the next week, so prices hold and orders are refused. A crash waits and resumes when trading does.
 - **State share sales** (25 political power, every 180 days) place up to 10 points of a government stake at the current quote. Proceeds are the tranche times the company's current market cap, which is the 1999 cap scaled by the quote. The share price falls 3% on each sale.
 
 | Company | Seller | Stake at end-1999 |
-|---|---|---:|
+| --- | --- | ---: |
 | State Bank of India | India (held by the Reserve Bank) | 59.73% |
 | BHEL | India | 67.72% |
 | Hindustan Petroleum | India | 51% |

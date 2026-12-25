@@ -115,6 +115,34 @@ world_market_government = {
 		ai_will_do = { base = 2 }
 	}
 
+	world_market_raise_margins = {
+		icon = international_bankers
+		cost = 50
+		days_re_enable = 180
+		visible = {
+			is_in_array = { array = global.world_market_home value = THIS.id }
+			check_variable = { global.world_market_pressure^world_market_home_venue > 35 }
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision world_market_raise_margins"
+			custom_effect_tooltip = world_market_raise_margins_tt
+			hidden_effect = {
+				set_country_flag = {
+					flag = world_market_margin_rules
+					value = 1
+					days = 180
+				}
+			}
+		}
+		ai_will_do = {
+			base = 1
+			modifier = {
+				add = 3
+				check_variable = { global.world_market_pressure^world_market_home_venue > 60 }
+			}
+		}
+	}
+
 	world_market_sell_sbin = {
 		icon = attract_foreign_investor
 		cost = 25

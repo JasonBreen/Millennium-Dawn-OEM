@@ -85,3 +85,163 @@ country_event = {
 		custom_effect_tooltip = world_markets.2.a_tt
 	}
 }
+
+# Fired by world_market_crash_hit in the home country of the exchange where a crash starts.
+country_event = {
+	id = world_markets.3
+	title = world_markets.3.t
+	desc = {
+		text = world_markets.3.d_bubble
+		trigger = { check_variable = { global.world_market_crash_cause^world_market_crash_venue = 1 } }
+	}
+	desc = {
+		text = world_markets.3.d_terror
+		trigger = { check_variable = { global.world_market_crash_cause^world_market_crash_venue = 3 } }
+	}
+	desc = {
+		text = world_markets.3.d_war
+		trigger = {
+			NOT = {
+				OR = {
+					check_variable = { global.world_market_crash_cause^world_market_crash_venue = 1 }
+					check_variable = { global.world_market_crash_cause^world_market_crash_venue = 3 }
+				}
+			}
+		}
+	}
+	picture = GFX_stock_market
+	is_triggered_only = yes
+
+	option = {
+		name = world_markets.3.a
+		log = "[GetDateText]: [Root.GetTag]: world_markets.3.a executed"
+		set_temp_variable = { treasury_change = { value = gdp_total multiply = -0.01 } }
+		modify_treasury_effect = yes
+		set_temp_variable = { crash_size = { value = global.world_market_crash_left^world_market_crash_venue multiply = 0.6 } }
+		custom_effect_tooltip = world_markets.3.a_tt
+		multiply_variable = { global.world_market_crash_left^world_market_crash_venue = 0.6 }
+		set_variable = { global.world_market_pressure^world_market_crash_venue = 30 }
+		world_market_crash_fallout = yes
+		ai_chance = {
+			base = 10
+			modifier = {
+				factor = 2
+				check_variable = { global.world_market_crash_left^world_market_crash_venue > 35 }
+			}
+			modifier = {
+				factor = 0.25
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	option = {
+		name = world_markets.3.b
+		log = "[GetDateText]: [Root.GetTag]: world_markets.3.b executed"
+		set_temp_variable = { crash_size = global.world_market_crash_left^world_market_crash_venue }
+		custom_effect_tooltip = world_markets.3.b_tt
+		set_variable = { global.world_market_rebound_share^world_market_crash_venue = { value = global.world_market_rebound_share^world_market_crash_venue add = 0.2 min = 1 } }
+		world_market_crash_fallout = yes
+		world_market_crash_downturn = yes
+		ai_chance = {
+			base = 5
+			modifier = {
+				factor = 0.5
+				has_stability < 0.4
+			}
+			modifier = {
+				factor = 0.25
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+		}
+	}
+
+	option = {
+		name = world_markets.3.c
+		log = "[GetDateText]: [Root.GetTag]: world_markets.3.c executed"
+		add_political_power = -50
+		set_temp_variable = { crash_size = { value = global.world_market_crash_left^world_market_crash_venue multiply = 0.85 } }
+		custom_effect_tooltip = world_markets.3.c_tt
+		hidden_effect = {
+			multiply_variable = { global.world_market_crash_left^world_market_crash_venue = 0.85 }
+			set_variable = { global.world_market_halt^world_market_crash_venue = 2 }
+			# The NSE closes with Mumbai.
+			if = {
+				limit = { check_variable = { world_market_crash_venue = 0 } }
+				set_variable = { global.world_market_halt^1 = 2 }
+			}
+		}
+		world_market_crash_fallout = yes
+		world_market_crash_downturn = yes
+		ai_chance = {
+			base = 2
+			modifier = {
+				factor = 0.5
+				has_stability < 0.4
+			}
+			modifier = {
+				factor = 0.25
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+		}
+	}
+}
+
+# Fired by world_market_crash_hit in a home country hit by contagion.
+country_event = {
+	id = world_markets.4
+	title = world_markets.4.t
+	desc = world_markets.4.d
+	picture = GFX_stock_market
+	is_triggered_only = yes
+
+	option = {
+		name = world_markets.4.a
+		log = "[GetDateText]: [Root.GetTag]: world_markets.4.a executed"
+		set_temp_variable = { crash_size = world_market_crash_points }
+		world_market_crash_fallout = yes
+		ai_chance = { base = 5 }
+	}
+
+	option = {
+		name = world_markets.4.b
+		log = "[GetDateText]: [Root.GetTag]: world_markets.4.b executed"
+		medium_expenditure = yes
+		custom_effect_tooltip = world_markets.4.b_tt
+		ai_chance = {
+			base = 5
+			modifier = {
+				factor = 0.25
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.25
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+}
+
+# Fired by world_market_crash_start for players who hold shares and host no exchange.
+country_event = {
+	id = world_markets.5
+	title = world_markets.5.t
+	desc = world_markets.5.d
+	picture = GFX_stock_market
+	is_triggered_only = yes
+	minor_flavor = yes
+	trigger = { is_ai = no }
+
+	option = {
+		name = world_markets.5.a
+		log = "[GetDateText]: [Root.GetTag]: world_markets.5.a executed"
+		custom_effect_tooltip = world_markets.5.a_tt
+		hidden_effect = { world_market_open_terminal = yes }
+	}
+
+	option = { name = world_markets.5.b }
+}

@@ -32,8 +32,10 @@
 # Government levers. Capital controls halve a venue's noise and drag its weekly return.
 @world_market_capital_flight = -0.2
 # A weekly venue loss beyond this, in percent, opens the home country's stabilization decisions.
-@world_market_slump = -10
+@world_market_slump = -7
 @world_market_support_floor = -2
+# During a crash, this share of the loss that support prevents returns in later weeks.
+@world_market_support_deferred = 0.5
 # Each state sale places this many points of the stake, and the placement costs the company 3%.
 @world_market_state_tranche = 10
 @world_market_placement_factor = 0.97
@@ -70,6 +72,16 @@ indian_market_advance_day = {
 		resize_array = { array = global.world_market_slumped size = 10 value = 0 }
 		resize_array = { array = global.world_market_support size = 10 value = 0 }
 		resize_array = { array = global.world_market_halt size = 10 value = 0 }
+		resize_array = { array = global.world_market_home size = 10 value = 0 }
+		resize_array = { array = global.world_market_trend size = 10 value = 0 }
+		resize_array = { array = global.world_market_pressure size = 10 value = 0 }
+		resize_array = { array = global.world_market_crash_left size = 10 value = 0 }
+		resize_array = { array = global.world_market_crash_size size = 10 value = 0 }
+		resize_array = { array = global.world_market_crash_rate size = 10 value = 0 }
+		resize_array = { array = global.world_market_crash_cause size = 10 value = 0 }
+		resize_array = { array = global.world_market_rebound_share size = 10 value = 0 }
+		resize_array = { array = global.world_market_rebound_weeks size = 10 value = 0 }
+		resize_array = { array = global.world_market_rebound_rate size = 10 value = 0 }
 		# Eight weekly colour cells for each basket asset, oldest first.
 		resize_array = { array = global.world_market_strip size = 80 value = 1 }
 		resize_array = { array = global.world_wire_lamp size = 10 value = 1 }
@@ -287,6 +299,7 @@ indian_market_publish_quote = {
 # Purpose: Moves every quote by one week after the historical window. Each home country's
 # growth, stability, war and default set its venue return. Companies add their own noise.
 world_market_simulate_week = {
+	set_temp_variable = { market_venue = 0 }
 	set_temp_variable = { market_signal = 0 }
 	set_temp_variable = { market_home_missing = 1 }
 	if = {
@@ -294,7 +307,6 @@ world_market_simulate_week = {
 		set_temp_variable = { market_home_missing = 0 }
 		RAJ = { world_market_home_signal = yes }
 	}
-	set_temp_variable = { market_venue = 0 }
 	set_temp_variable = { market_noise = @world_market_india_noise }
 	world_market_venue_week = yes
 	set_temp_variable_to_random = { var = market_draw_a min = -1 max = 1 }
@@ -302,6 +314,8 @@ world_market_simulate_week = {
 	set_variable = { global.world_market_venue_return^1 = { value = market_draw_a add = market_draw_b multiply = @world_market_nse_spread add = global.world_market_venue_return^0 } }
 	set_variable = { global.world_market_closed^1 = global.world_market_closed^0 }
 	set_variable = { global.world_market_controls^1 = global.world_market_controls^0 }
+	set_variable = { global.world_market_home^1 = global.world_market_home^0 }
+	set_temp_variable = { market_venue = 3 }
 	set_temp_variable = { market_signal = 0 }
 	set_temp_variable = { market_home_missing = 1 }
 	if = {
@@ -309,9 +323,9 @@ world_market_simulate_week = {
 		set_temp_variable = { market_home_missing = 0 }
 		USA = { world_market_home_signal = yes }
 	}
-	set_temp_variable = { market_venue = 3 }
 	set_temp_variable = { market_noise = @world_market_developed_noise }
 	world_market_venue_week = yes
+	set_temp_variable = { market_venue = 4 }
 	set_temp_variable = { market_signal = 0 }
 	set_temp_variable = { market_home_missing = 1 }
 	if = {
@@ -319,8 +333,8 @@ world_market_simulate_week = {
 		set_temp_variable = { market_home_missing = 0 }
 		ENG = { world_market_home_signal = yes }
 	}
-	set_temp_variable = { market_venue = 4 }
 	world_market_venue_week = yes
+	set_temp_variable = { market_venue = 5 }
 	set_temp_variable = { market_signal = 0 }
 	set_temp_variable = { market_home_missing = 1 }
 	if = {
@@ -328,8 +342,8 @@ world_market_simulate_week = {
 		set_temp_variable = { market_home_missing = 0 }
 		JAP = { world_market_home_signal = yes }
 	}
-	set_temp_variable = { market_venue = 5 }
 	world_market_venue_week = yes
+	set_temp_variable = { market_venue = 6 }
 	set_temp_variable = { market_signal = 0 }
 	set_temp_variable = { market_home_missing = 1 }
 	if = {
@@ -337,8 +351,8 @@ world_market_simulate_week = {
 		set_temp_variable = { market_home_missing = 0 }
 		GER = { world_market_home_signal = yes }
 	}
-	set_temp_variable = { market_venue = 6 }
 	world_market_venue_week = yes
+	set_temp_variable = { market_venue = 7 }
 	set_temp_variable = { market_signal = 0 }
 	set_temp_variable = { market_home_missing = 1 }
 	if = {
@@ -346,9 +360,9 @@ world_market_simulate_week = {
 		set_temp_variable = { market_home_missing = 0 }
 		FRA = { world_market_home_signal = yes }
 	}
-	set_temp_variable = { market_venue = 7 }
 	world_market_venue_week = yes
 	# Hong Kong follows its own government once released, and China until then.
+	set_temp_variable = { market_venue = 8 }
 	set_temp_variable = { market_signal = 0 }
 	set_temp_variable = { market_home_missing = 1 }
 	if = {
@@ -361,9 +375,9 @@ world_market_simulate_week = {
 		set_temp_variable = { market_home_missing = 0 }
 		CHI = { world_market_home_signal = yes }
 	}
-	set_temp_variable = { market_venue = 8 }
 	set_temp_variable = { market_noise = @world_market_asia_noise }
 	world_market_venue_week = yes
+	set_temp_variable = { market_venue = 9 }
 	set_temp_variable = { market_signal = 0 }
 	set_temp_variable = { market_home_missing = 1 }
 	if = {
@@ -371,10 +385,10 @@ world_market_simulate_week = {
 		set_temp_variable = { market_home_missing = 0 }
 		KOR = { world_market_home_signal = yes }
 	}
-	set_temp_variable = { market_venue = 9 }
 	world_market_venue_week = yes
 	world_market_commodity_week = yes
 	world_market_tech_week = yes
+	world_market_crash_week = yes
 	world_market_policy_week = yes
 	for_each_loop = {
 		array = global.indian_market_quotes
@@ -389,7 +403,7 @@ world_market_simulate_week = {
 				limit = { check_variable = { global.world_market_asset_sector^market_asset > 0 } }
 				world_market_company_return = yes
 			}
-			clamp_temp_variable = { var = market_return min = -20 max = 20 }
+			clamp_temp_variable = { var = market_return min = -35 max = 20 }
 			set_variable = { global.indian_market_quotes^market_asset = { value = market_quote divide = 100 multiply = market_return add = market_quote max = 1 } }
 		}
 		set_variable = { global.world_market_change^market_asset = market_return }
@@ -397,9 +411,14 @@ world_market_simulate_week = {
 }
 
 # Effect: world_market_home_signal
-# Purpose: Adds the scoped home country's weekly equity signal to market_signal, in percent.
+# Purpose: Adds the scoped home country's weekly equity signal to market_signal, in percent,
+# and records the country as the exchange's home.
+# Parameters:
+# - market_venue: venue index the scoped country is home to.
 # Output: market_signal
 world_market_home_signal = {
+	set_variable = { global.world_market_home^market_venue = THIS.id }
+	set_variable = { world_market_home_venue = market_venue }
 	add_to_temp_variable = { market_signal = { value = last_quarter_gdp_growth_rate multiply = @world_market_growth_weight clamp = { min = -1.5 max = 1.5 } } }
 	add_to_temp_variable = { market_signal = { value = stability subtract = 0.5 multiply = @world_market_stability_weight } }
 	if = {
@@ -439,6 +458,10 @@ world_market_home_signal = {
 # - market_home_missing: 1 when the home country does not exist.
 # - market_controlled (optional): 1 when the home country runs capital controls.
 world_market_venue_week = {
+	if = {
+		limit = { check_variable = { market_home_missing = 1 } }
+		set_variable = { global.world_market_home^market_venue = 0 }
+	}
 	if = {
 		limit = {
 			check_variable = { market_home_missing = 1 }
@@ -543,13 +566,20 @@ world_market_policy_week = {
 		value = market_venue
 		if = {
 			limit = { check_variable = { global.world_market_support^market_venue = 1 } }
+			if = {
+				limit = {
+					check_variable = { global.world_market_crash_left^market_venue > 0 }
+					check_variable = { global.world_market_venue_return^market_venue < @world_market_support_floor }
+				}
+				add_to_variable = { global.world_market_crash_left^market_venue = { value = @world_market_support_floor subtract = global.world_market_venue_return^market_venue multiply = @world_market_support_deferred } }
+			}
 			set_variable = { global.world_market_venue_return^market_venue = { value = global.world_market_venue_return^market_venue clamp = { min = @world_market_support_floor max = 100 } } }
 			set_variable = { global.world_market_support^market_venue = 0 }
 		}
 		if = {
-			limit = { check_variable = { global.world_market_halt^market_venue = 1 } }
+			limit = { check_variable = { global.world_market_halt^market_venue > 0 } }
 			set_variable = { global.world_market_closed^market_venue = 1 }
-			set_variable = { global.world_market_halt^market_venue = 0 }
+			subtract_from_variable = { global.world_market_halt^market_venue = 1 }
 		}
 		set_variable = { global.world_market_slumped^market_venue = 0 }
 		if = {
@@ -1345,9 +1375,10 @@ world_heat_refresh = {
 # Effect: world_wire_post
 # Purpose: Adds a headline to the top of the market wire and keeps the latest twelve.
 # Parameters:
-# - wire_kind: 1 weekly close, 2 top gainer, 3 top loser, 4 venue halted, 5 default shock.
+# - wire_kind: 1 weekly close, 2 top gainer, 3 top loser, 4 venue halted, 5 default shock,
+#   6 crash, 7 contagion, 8 crash floor.
 # - wire_asset: basket or company asset index named by the headline.
-# - wire_value: return in percent.
+# - wire_value: return in percent, or the crash cause for a crash.
 world_wire_post = {
 	add_to_array = { array = global.world_wire_kind value = wire_kind index = 0 }
 	add_to_array = { array = global.world_wire_asset value = wire_asset index = 0 }
