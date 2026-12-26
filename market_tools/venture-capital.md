@@ -50,6 +50,10 @@ The country receives profits on a sale. The active fund can invest recovered pri
 
 Sites can expand into a different state after 90 days. Expanding in the first year puts the new site at higher risk of closing. If a site has operated at a qualifying tier for a year, its host keeps a quarter of the contribution on closure. That share declines monthly and ends after 365 days.
 
+## Foreign funds
+
+AI governments run venture funds in 11 startup hubs: the United States, the United Kingdom, Germany, France, Israel, Japan, South Korea, China, India, Sweden and Singapore. Each hub opens one sector at a time while its treasury holds more than 2% of GDP, commits $20 to $100 million by the size of its economy, and refills a fund that runs dry. A hub facing bankruptcy winds its funds down. The same rules apply to them and to you.
+
 ## Real companies and campaign assumptions
 
 `startups.csv` lists 96 private companies from 22 countries with their line of business, founding year and the date they listed, were sold or stopped being independent. A company can pitch only in its own country, only between those dates and only once per campaign. Fictional businesses fill every other opportunity. Campaign sites, checks, valuations, investment terms and results are simulated.

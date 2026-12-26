@@ -1,0 +1,97 @@
+@venture_sectors = 5
+# Treasury as a share of GDP that has to remain before a government commits more.
+@venture_ai_spare_cash = 0.02
+# Commitment in millions of US dollars, by GDP in billions.
+@venture_ai_small_fund = 20
+@venture_ai_medium_fund = 50
+@venture_ai_large_fund = 100
+@venture_ai_medium_gdp = 500
+@venture_ai_large_gdp = 2000
+# A fund with less cash than this gets new capital.
+@venture_ai_low_cash = 5
+
+# Lets a quarter of the AI startup hubs act each Monday. One facing bankruptcy winds its funds down.
+venture_ai_week = {
+	set_temp_variable = { venture_turn = { value = global.indian_market_weeks mod = 4 } }
+	every_country = {
+		limit = {
+			is_ai = yes
+			venture_startup_hub = yes
+			check_expr = {
+				value = THIS.id
+				mod = 4
+				equals = venture_turn
+			}
+		}
+		if = {
+			limit = {
+				has_active_mission = bankruptcy_incoming_collapse
+				check_variable = { venture_sector^num > 1 }
+			}
+			for_loop_effect = {
+				start = 1
+				end = @venture_sectors
+				value = venture_kind
+				venture_return_cash = yes
+			}
+		}
+		else_if = {
+			limit = {
+				NOT = {
+					OR = {
+						has_active_mission = bankruptcy_incoming_collapse
+						has_active_mission = debt_default_main_mission
+						ai_has_high_deficit = yes
+					}
+				}
+				check_expr = {
+					value = gdp_total
+					multiply = @venture_ai_spare_cash
+					less_than = treasury
+				}
+			}
+			venture_ai_commit = yes
+		}
+	}
+}
+
+# Opens a fund in the first sector without one, or refills the first fund that ran dry.
+venture_ai_commit = {
+	if = {
+		limit = { check_variable = { venture_sector^num = 0 } }
+		venture_prepare_books = yes
+	}
+	set_temp_variable = { venture_budget = @venture_ai_small_fund }
+	if = {
+		limit = { check_variable = { gdp_total > @venture_ai_large_gdp } }
+		set_temp_variable = { venture_budget = @venture_ai_large_fund }
+	}
+	else_if = {
+		limit = { check_variable = { gdp_total > @venture_ai_medium_gdp } }
+		set_temp_variable = { venture_budget = @venture_ai_medium_fund }
+	}
+	set_temp_variable = { venture_found = 0 }
+	for_loop_effect = {
+		start = 1
+		end = @venture_sectors
+		value = venture_kind
+		break = venture_found
+		set_temp_variable = { venture_f = venture_manager^venture_kind }
+		if = {
+			limit = { check_variable = { venture_f = 0 } }
+			set_temp_variable_to_random = { var = venture_roll min = 0 max = 100 integer = yes }
+			set_temp_variable = { venture_plan = 0 }
+			if = {
+				limit = { check_variable = { venture_roll < 25 } }
+				set_temp_variable = { venture_plan = 1 }
+			}
+			venture_open_fund = yes
+			set_temp_variable = { venture_found = 1 }
+		}
+		else_if = {
+			limit = { check_variable = { venture_cash^venture_f < @venture_ai_low_cash } }
+			venture_add_capital = yes
+			set_temp_variable = { venture_found = 1 }
+		}
+	}
+}
