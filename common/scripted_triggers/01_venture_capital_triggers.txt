@@ -1,7 +1,8 @@
 venture_can_open = {
 	custom_trigger_tooltip = {
 		tooltip = venture_eligible_tt
-		check_variable = { venture_sector^num < 333 }
+		# Stake slot f * 7 + c has to stay inside the 1,000-entry array cap.
+		check_variable = { venture_sector^num < 142 }
 		NOT = {
 			OR = {
 				has_active_mission = debt_default_main_mission
@@ -19,9 +20,24 @@ venture_can_return_cash = {
 }
 
 venture_review_needed = {
+	check_variable = { venture_sector^num > 1 }
 	OR = {
-		check_variable = { venture_tech > 0 }
-		check_variable = { venture_industry > 0 }
+		check_variable = { venture_manager^1 > 0 }
+		check_variable = { venture_manager^2 > 0 }
+		check_variable = { venture_manager^3 > 0 }
+		check_variable = { venture_manager^4 > 0 }
 		check_variable = { venture_runoff > 0 }
+	}
+}
+
+# Checks that the treasury covers the commitment chosen in the venture window.
+venture_desk_can_pay = {
+	venture_can_open = yes
+	NOT = {
+		check_expr = {
+			value = venture_desk_size
+			multiply = 0.001
+			greater_than = treasury
+		}
 	}
 }

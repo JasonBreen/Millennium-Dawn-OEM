@@ -1,0 +1,170 @@
+@venture_slots = 7
+@venture_sectors = 5
+
+venture_open_desk = {
+	if = {
+		limit = { check_variable = { venture_sector^num = 0 } }
+		venture_prepare_books = yes
+	}
+	if = {
+		limit = { NOT = { has_variable = venture_desk_sector } }
+		set_variable = { venture_desk_sector = 1 }
+		set_variable = { venture_desk_size = 20 }
+		set_variable = { venture_desk_tab = 0 }
+		set_variable = { venture_company = 0 }
+		if = {
+			limit = { NOT = { venture_review_needed = yes } }
+			set_variable = { venture_desk_tab = 3 }
+		}
+	}
+	clr_country_flag = world_market_terminal_open
+	set_country_flag = venture_desk_open
+	venture_refresh_desk = yes
+}
+
+venture_refresh_desk = {
+	clear_array = venture_deals
+	clear_array = venture_show_days
+	clear_array = venture_show_worth
+	clear_array = venture_show_offers
+	clear_array = venture_show_units
+	clear_array = venture_show_basis
+	clear_array = venture_show_value
+	clear_array = venture_show_pct
+	resize_array = { array = venture_show_days size = @venture_slots value = 0 }
+	resize_array = { array = venture_show_worth size = @venture_slots value = 0 }
+	resize_array = { array = venture_show_offers size = @venture_slots value = 0 }
+	resize_array = { array = venture_show_units size = @venture_slots value = 0 }
+	resize_array = { array = venture_show_basis size = @venture_slots value = 0 }
+	resize_array = { array = venture_show_value size = @venture_slots value = 0 }
+	resize_array = { array = venture_show_pct size = @venture_slots value = 0 }
+	set_variable = { venture_total_cost = 0 }
+	set_variable = { venture_total_value = 0 }
+	for_loop_effect = {
+		start = 1
+		end = venture_sector^num
+		value = venture_f
+		if = {
+			limit = { check_variable = { venture_invested^venture_f > 0 } }
+			for_loop_effect = {
+				start = 0
+				end = @venture_slots
+				value = venture_c
+				set_temp_variable = { venture_pos = { value = venture_f multiply = @venture_slots add = venture_c } }
+				add_to_variable = { venture_show_units^venture_c = venture_units^venture_pos }
+				add_to_variable = { venture_show_basis^venture_c = venture_basis^venture_pos }
+			}
+		}
+	}
+	for_loop_effect = {
+		start = 0
+		end = @venture_slots
+		value = venture_c
+		if = {
+			limit = {
+				OR = {
+					check_variable = { venture_stage^venture_c > 0 }
+					check_variable = { venture_pitch^venture_c = 1 }
+				}
+			}
+			set_variable = { venture_show_days^venture_c = { value = venture_due^venture_c subtract = global.num_days max = 0 } }
+			set_variable = { venture_show_worth^venture_c = { value = venture_price^venture_c multiply = venture_shares^venture_c } }
+			set_variable = { venture_show_value^venture_c = { value = venture_price^venture_c multiply = venture_show_units^venture_c } }
+			set_variable = { venture_show_pct^venture_c = { value = venture_show_units^venture_c multiply = 100 divide = { value = venture_shares^venture_c max = 0.01 } } }
+			add_to_variable = { venture_total_cost = venture_show_basis^venture_c }
+			add_to_variable = { venture_total_value = venture_show_value^venture_c }
+		}
+		if = {
+			limit = { check_variable = { venture_pitch^venture_c = 1 } }
+			venture_collect_offers = yes
+			set_variable = { venture_show_offers^venture_c = venture_offers }
+			add_to_array = { venture_deals = venture_c }
+		}
+	}
+	venture_refresh_deal = yes
+	venture_refresh_funds = yes
+}
+
+venture_refresh_deal = {
+	set_temp_variable = { venture_c = venture_company }
+	venture_collect_offers = yes
+	set_variable = { venture_desk_sa = venture_sa }
+	set_variable = { venture_desk_sb = venture_sb }
+	set_variable = { venture_desk_a = venture_a }
+	set_variable = { venture_desk_b = venture_b }
+	set_temp_variable = { venture_f = venture_lead^venture_c }
+	set_variable = { venture_desk_lead = venture_sector^venture_f }
+	set_variable = { venture_desk_gap = { value = venture_need^venture_c subtract = venture_offers max = 0 } }
+	# Verdict: 0 will close, 1 short of its target, 2 no manager can lead.
+	set_variable = { venture_desk_verdict = 0 }
+	if = {
+		limit = { check_variable = { venture_desk_gap > 0 } }
+		set_variable = { venture_desk_verdict = 1 }
+	}
+	else_if = {
+		limit = {
+			check_variable = { venture_a < venture_minimum^venture_c }
+			check_variable = { venture_b < venture_minimum^venture_c }
+		}
+		set_variable = { venture_desk_verdict = 2 }
+	}
+}
+
+venture_refresh_funds = {
+	clear_array = venture_show_capital
+	clear_array = venture_show_cash
+	clear_array = venture_show_reserve
+	clear_array = venture_show_invested
+	clear_array = venture_show_profit
+	clear_array = venture_show_rep
+	clear_array = venture_show_plan
+	set_variable = { venture_total_cash = 0 }
+	for_loop_effect = {
+		start = 0
+		end = @venture_sectors
+		value = venture_s
+		set_temp_variable = { venture_f = venture_manager^venture_s }
+		add_to_array = { venture_show_capital = venture_capital^venture_f }
+		add_to_array = { venture_show_cash = venture_cash^venture_f }
+		add_to_array = { venture_show_reserve = venture_reserve^venture_f }
+		add_to_array = { venture_show_invested = venture_invested^venture_f }
+		add_to_array = { venture_show_profit = venture_profit^venture_f }
+		add_to_array = { venture_show_rep = venture_rep^venture_f }
+		# 0 no fund, 1 diversified, 2 concentrated.
+		set_temp_variable = { venture_plan = 0 }
+		if = {
+			limit = { check_variable = { venture_f > 0 } }
+			set_temp_variable = { venture_plan = { value = venture_strategy^venture_f add = 1 } }
+		}
+		add_to_array = { venture_show_plan = venture_plan }
+		add_to_variable = { venture_total_cash = venture_cash^venture_f }
+	}
+	set_variable = { venture_desk_fund = venture_manager^venture_desk_sector }
+}
+
+venture_next_priority = {
+	set_temp_variable = { venture_f = venture_manager^venture_desk_sector }
+	set_temp_variable = { venture_next = venture_priority^venture_f }
+	set_temp_variable = { venture_found = 0 }
+	for_loop_effect = {
+		start = 0
+		end = 8
+		value = venture_step
+		break = venture_found
+		set_temp_variable = { venture_next = { value = venture_next add = 1 mod = 8 } }
+		set_temp_variable = { venture_c = { value = venture_next subtract = 1 max = 0 } }
+		venture_line_sectors = yes
+		if = {
+			limit = {
+				OR = {
+					check_variable = { venture_next = 0 }
+					check_variable = { venture_sa = venture_desk_sector }
+					check_variable = { venture_sb = venture_desk_sector }
+				}
+			}
+			set_temp_variable = { venture_found = 1 }
+		}
+	}
+	set_variable = { venture_priority^venture_f = venture_next }
+	venture_refresh_desk = yes
+}

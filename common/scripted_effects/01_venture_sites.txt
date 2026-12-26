@@ -1,12 +1,28 @@
-# venture_select_location
-# Purpose: Choose a domestic operating site using working capacity and an optional regional priority.
-# Output: venture_location is the selected state or zero if none qualifies.
+# Effect: venture_select_location
+# Purpose: Chooses a domestic site by working capacity and an optional regional priority.
 # Parameters:
-# - venture_c (set by venture_review_portfolio): company slot from 0 to 2 or the original business selected by venture_review_sites
-# - venture_exclude: existing state, or zero for the first site
+# - venture_c (set by venture_review_portfolio): company slot, or the line of the expanding site.
+# - venture_exclude: existing state, or zero for the first site.
+# Output: venture_location is the selected state, or zero if none qualifies.
 venture_select_location = {
 	set_temp_variable = { venture_location = 0 }
 	set_temp_variable = { venture_best = -1 }
+	# Software, internet and biotech teams want offices, defense firms arsenals, the rest plants.
+	set_temp_variable = { venture_works = 1 }
+	if = {
+		limit = {
+			OR = {
+				check_variable = { venture_c = 1 }
+				check_variable = { venture_c = 3 }
+				check_variable = { venture_c = 4 }
+			}
+		}
+		set_temp_variable = { venture_works = 0 }
+	}
+	else_if = {
+		limit = { check_variable = { venture_c = 6 } }
+		set_temp_variable = { venture_works = 2 }
+	}
 	every_owned_state = {
 		limit = {
 			is_controlled_by = PREV
@@ -16,10 +32,17 @@ venture_select_location = {
 			venture_rating = {
 				value = non_damaged_building_level@internet_station
 				if = {
-					limit = { value = venture_c equals = 1 }
+					limit = { value = venture_works equals = 0 }
 					add = non_damaged_building_level@offices
 				}
-				else = { add = non_damaged_building_level@industrial_complex }
+				if = {
+					limit = { value = venture_works equals = 1 }
+					add = non_damaged_building_level@industrial_complex
+				}
+				if = {
+					limit = { value = venture_works equals = 2 }
+					add = non_damaged_building_level@arms_factory
+				}
 				if = {
 					limit = { value = THIS.id equals = PREV.venture_region }
 					add = 4
@@ -37,7 +60,7 @@ venture_select_location = {
 # venture_start_site
 # Purpose: Record one operating site for the business, independent of the number of investors.
 # Parameters:
-# - venture_c (set by venture_review_portfolio): company slot from 0 to 2 or the original business selected by venture_review_sites
+# - venture_c (set by venture_review_portfolio): company slot, or the line of the expanding site.
 # - venture_location: state id
 # - venture_jobs: local employees
 # - venture_orders: annual local purchases in thousands of dollars
@@ -63,14 +86,16 @@ venture_start_site = {
 		set_temp_variable = { venture_tier = 1200 }
 	}
 	set_temp_variable = { venture_idx = venture_hosts^num }
+	set_temp_variable = { venture_found = 0 }
 	for_each_loop = {
 		array = venture_hosts
 		index = venture_row
 		value = venture_host
+		break = venture_found
 		if = {
 			limit = { check_variable = { venture_host = 0 } }
 			set_temp_variable = { venture_idx = venture_row }
-			set_temp_variable = { break = 1 }
+			set_temp_variable = { venture_found = 1 }
 		}
 	}
 	if = {
@@ -213,7 +238,6 @@ venture_review_sites = {
 	}
 	else = { clear_variable = venture_site_check }
 }
-
 
 venture_expire_sites = {
 	set_temp_variable = { venture_cutoff = { value = global.num_days subtract = 364 } }
