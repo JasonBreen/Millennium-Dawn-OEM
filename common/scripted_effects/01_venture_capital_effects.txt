@@ -29,7 +29,8 @@ venture_prepare_books = {
 	resize_array = { array = venture_profit size = 1 value = 0 }
 	resize_array = { array = venture_paid size = 1 value = 0 }
 	resize_array = { array = venture_invested size = 1 value = 0 }
-	resize_array = { array = venture_public size = 1 value = 0 }
+	# Cost of listed shares and foreign stakes, which do not count against a concentrated fund.
+	resize_array = { array = venture_outside size = 1 value = 0 }
 	resize_array = { array = venture_serial size = 1 value = 0 }
 	resize_array = { array = venture_round size = @venture_slots value = 0 }
 	resize_array = { array = venture_basis size = @venture_slots value = 0 }
@@ -53,6 +54,9 @@ venture_prepare_books = {
 	resize_array = { array = venture_lead size = @venture_slots value = 0 }
 	resize_array = { array = venture_round_cost size = @venture_slots value = 0 }
 	resize_array = { array = venture_cohort size = @venture_slots value = 0 }
+	resize_array = { array = venture_partner size = @venture_slots value = 0 }
+	resize_array = { array = venture_partner_units size = @venture_slots value = 0 }
+	resize_array = { array = venture_partner_bid size = @venture_slots value = 0 }
 	resize_array = { array = venture_deadline size = @venture_slots value = 0 }
 	for_loop_effect = {
 		start = 0
@@ -66,6 +70,7 @@ venture_prepare_books = {
 		value = venture_offset
 		add_to_array = { venture_sector_list = venture_offset }
 	}
+	add_to_array = { global.venture_countries = THIS.id }
 	if = {
 		limit = { check_variable = { global.venture_firms^num = 0 } }
 		venture_load_firms = yes
@@ -123,7 +128,7 @@ venture_open_fund = {
 			add_to_array = { venture_profit = 0 }
 			add_to_array = { venture_paid = 0 }
 			add_to_array = { venture_invested = 0 }
-			add_to_array = { venture_public = 0 }
+			add_to_array = { venture_outside = 0 }
 			add_to_array = { venture_serial = 0 }
 			for_loop_effect = {
 				start = 0
@@ -369,6 +374,7 @@ venture_open_seed = {
 # - venture_passed: 1 when the government turned the round down, 0 when it fell short.
 venture_decline_round = {
 	set_variable = { venture_pitch^venture_c = 0 }
+	venture_clear_bid = yes
 	set_variable = { venture_due^venture_c = { value = global.num_days add = @venture_retry_days } }
 	if = {
 		limit = { check_variable = { venture_stage^venture_c = 0 } }
@@ -443,6 +449,8 @@ venture_exit_project = {
 			}
 		}
 		venture_score_sectors = yes
+		set_temp_variable = { venture_listed = 0 }
+		venture_settle_partner = yes
 		set_variable = { venture_stage^venture_c = 0 }
 		set_variable = { venture_due^venture_c = { value = global.num_days add = @venture_exit_gap } }
 		if = {
@@ -497,6 +505,11 @@ venture_resolve_project = {
 	}
 	else = {
 		venture_record_progress = yes
+		# A foreign partner opens doors in its own market.
+		if = {
+			limit = { check_variable = { venture_partner_units^venture_c > 0 } }
+			add_to_temp_variable = { venture_roll = 5 }
+		}
 		set_variable = { venture_due^venture_c = { value = global.num_days add = @venture_retry_days } }
 		if = {
 			limit = { check_variable = { venture_stage^venture_c = 1 } }
@@ -563,6 +576,8 @@ venture_resolve_project = {
 venture_review_portfolio = {
 	clear_variable = venture_next_review
 	venture_listings_week = yes
+	venture_check_partners = yes
+	venture_check_abroad = yes
 	for_loop_effect = {
 		start = 0
 		end = @venture_slots
@@ -600,6 +615,10 @@ venture_review_portfolio = {
 		}
 	}
 	if = {
+		limit = { is_ai = yes }
+		venture_ai_seek_partners = yes
+	}
+	else_if = {
 		limit = { has_country_flag = venture_desk_open }
 		venture_refresh_desk = yes
 	}

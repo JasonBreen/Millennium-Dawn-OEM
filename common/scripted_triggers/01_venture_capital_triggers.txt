@@ -46,6 +46,38 @@ venture_review_needed = {
 	}
 }
 
+# Trigger: venture_can_partner
+# Purpose: True when the scoped country's funds may join a round of the country in PREV.
+# Parameters:
+# - venture_c: company slot from 0 to 6.
+venture_can_partner = {
+	exists = yes
+	has_opinion = {
+		target = PREV
+		value > -26
+	}
+	# Nobody shares weapons work with a lukewarm partner.
+	OR = {
+		NOT = { check_variable = { venture_c = 6 } }
+		is_in_faction_with = PREV
+		is_subject_of = PREV
+		PREV = { is_subject_of = PREV }
+		has_opinion = {
+			target = PREV
+			value > 50
+		}
+	}
+	NOT = {
+		OR = {
+			has_war_with = PREV
+			has_active_mission = debt_default_main_mission
+			has_country_flag = MD_skip_treasury_cost
+			has_country_flag = venture_offer_pending
+			has_country_flag = venture_refused_@PREV
+		}
+	}
+}
+
 # Trigger: venture_venue_trading
 # Purpose: True while the scoped country can trade on an exchange.
 # Parameters:

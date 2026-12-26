@@ -164,7 +164,7 @@ venture_make_offer = {
 			subtract_from_temp_variable = { venture_bid = venture_reserve^venture_f }
 			if = {
 				limit = { check_variable = { venture_strategy^venture_f = 1 } }
-				set_temp_variable = { venture_private = { value = venture_invested^venture_f subtract = venture_public^venture_f } }
+				set_temp_variable = { venture_private = { value = venture_invested^venture_f subtract = venture_outside^venture_f } }
 				if = {
 					limit = {
 						OR = {
@@ -203,12 +203,18 @@ venture_make_offer = {
 }
 
 # Effect: venture_collect_offers
-# Purpose: Asks both sectors' managers for an offer on the company's open round.
+# Purpose: Asks both sectors' managers, and any foreign partner, what they will put into a round.
 # Parameters:
 # - venture_c (set by venture_review_portfolio): company slot from 0 to 6.
 # Output: venture_a and venture_b are the bids of venture_fa and venture_fb, with venture_a_score,
-# venture_b_score and their sum venture_offers.
+# venture_b_score. venture_foreign is the partner's share and venture_offers the sum of all three.
 venture_collect_offers = {
+	set_temp_variable = { venture_foreign = 0 }
+	if = {
+		limit = { check_variable = { venture_partner_bid^venture_c > 0 } }
+		var:venture_partner^venture_c = { venture_free_cash = yes }
+		set_temp_variable = { venture_foreign = { value = venture_partner_bid^venture_c min = venture_free } }
+	}
 	venture_line_sectors = yes
 	# The first sector builds the prototype. The second, where there is one, runs production.
 	set_temp_variable = { venture_specialist = venture_fa }
@@ -227,7 +233,7 @@ venture_collect_offers = {
 	venture_make_offer = yes
 	set_temp_variable = { venture_b = venture_bid }
 	set_temp_variable = { venture_b_score = venture_score }
-	set_temp_variable = { venture_offers = { value = venture_a add = venture_b } }
+	set_temp_variable = { venture_offers = { value = venture_a add = venture_b add = venture_foreign } }
 }
 
 # Effect: venture_subscribe
@@ -296,6 +302,8 @@ venture_finance_round = {
 			set_temp_variable = { venture_other = venture_a }
 			set_temp_variable = { venture_other_score = venture_a_score }
 		}
+		# The home funds split what the foreign partner leaves.
+		set_temp_variable = { venture_home = { value = venture_target subtract = venture_foreign } }
 		# A second specialty is useful once it can cover a complete work package.
 		set_temp_variable = { venture_share = 0 }
 		set_temp_variable = { venture_package = { value = 2 add = venture_stage^venture_c } }
@@ -304,14 +312,14 @@ venture_finance_round = {
 				check_variable = { venture_other_score > 0 }
 				NOT = { check_variable = { venture_other < venture_package } }
 			}
-			set_temp_variable = { venture_share = { value = venture_target subtract = venture_min min = venture_package } }
+			set_temp_variable = { venture_share = { value = venture_home subtract = venture_min min = venture_package max = 0 } }
 		}
-		set_temp_variable = { venture_lead_amount = { value = venture_target subtract = venture_share min = venture_first } }
+		set_temp_variable = { venture_lead_amount = { value = venture_home subtract = venture_share min = venture_first } }
 		set_temp_variable = { venture_f = venture_lead^venture_c }
 		set_temp_variable = { venture_amount = venture_lead_amount }
 		venture_subscribe = yes
 		set_temp_variable = { venture_f = venture_second }
-		set_temp_variable = { venture_amount = { value = venture_target subtract = venture_lead_amount } }
+		set_temp_variable = { venture_amount = { value = venture_home subtract = venture_lead_amount } }
 		venture_subscribe = yes
 		set_variable = { venture_round_cost^venture_c = venture_target }
 		add_to_variable = { venture_funded^venture_c = venture_target }
@@ -330,6 +338,7 @@ venture_finance_round = {
 			limit = { check_variable = { venture_stage^venture_c = 3 } }
 			set_variable = { venture_news^venture_c = 15 }
 		}
+		venture_close_partner = yes
 		log = "[GetDateText]: [This.GetName] Venture company [?venture_c] stage [?venture_stage^venture_c] raised [?venture_target] lead [?venture_lead_amount] price [?venture_price^venture_c] shares [?venture_shares^venture_c]"
 	}
 }

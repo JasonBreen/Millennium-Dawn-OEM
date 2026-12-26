@@ -93,22 +93,20 @@ venture_list_company = {
 			limit = { check_variable = { venture_basis^venture_pos > 0 } }
 			set_temp_variable = { venture_cost = venture_basis^venture_pos }
 			set_temp_variable = { venture_sale = { value = venture_units^venture_pos multiply = venture_price^venture_c } }
-			set_temp_variable = { venture_unlock = { value = global.num_days add = @venture_lockup_days } }
 			venture_score_exit = yes
-			add_to_array = { venture_listed_name = venture_name^venture_c }
-			add_to_array = { venture_listed_fund = venture_f }
-			add_to_array = { venture_listed_units = venture_units^venture_pos }
-			add_to_array = { venture_listed_basis = venture_cost }
-			add_to_array = { venture_listed_price = venture_price^venture_c }
-			add_to_array = { venture_listed_venue = market_venue }
-			add_to_array = { venture_listed_until = venture_unlock }
-			add_to_variable = { venture_public^venture_f = venture_cost }
+			set_temp_variable = { venture_held = venture_units^venture_pos }
+			set_temp_variable = { venture_quote = venture_price^venture_c }
+			set_temp_variable = { venture_label = venture_name^venture_c }
+			venture_add_listing = yes
+			add_to_variable = { venture_outside^venture_f = venture_cost }
 			set_variable = { venture_round^venture_pos = 0 }
 			set_variable = { venture_basis^venture_pos = 0 }
 			set_variable = { venture_units^venture_pos = 0 }
 		}
 	}
 	venture_score_sectors = yes
+	set_temp_variable = { venture_listed = 1 }
+	venture_settle_partner = yes
 	set_variable = { venture_news^venture_c = 16 }
 	set_variable = { venture_stage^venture_c = 0 }
 	set_variable = { venture_due^venture_c = { value = global.num_days add = @venture_exit_gap } }
@@ -117,6 +115,26 @@ venture_list_company = {
 	set_temp_variable = { wire_value = venture_name^venture_c }
 	world_wire_post = yes
 	log = "[GetDateText]: [This.GetName] Venture listing company [?venture_c] exchange [?market_venue] price [?venture_price^venture_c]"
+}
+
+# Effect: venture_add_listing
+# Purpose: Adds a holding of newly listed shares to one of the scoped country's funds.
+# Parameters:
+# - venture_f: fund slot, starting at 1.
+# - venture_cost: what the fund paid, in millions of US dollars.
+# - venture_held: shares in millions.
+# - venture_quote: listing price per share.
+# - venture_label: name token of the company.
+# - market_venue (set by venture_find_venue): exchange index.
+venture_add_listing = {
+	set_temp_variable = { venture_unlock = { value = global.num_days add = @venture_lockup_days } }
+	add_to_array = { venture_listed_name = venture_label }
+	add_to_array = { venture_listed_fund = venture_f }
+	add_to_array = { venture_listed_units = venture_held }
+	add_to_array = { venture_listed_basis = venture_cost }
+	add_to_array = { venture_listed_price = venture_quote }
+	add_to_array = { venture_listed_venue = market_venue }
+	add_to_array = { venture_listed_until = venture_unlock }
 }
 
 # Moves each listed holding with its exchange. Closed exchanges keep last week's price.
@@ -171,7 +189,7 @@ venture_sell_listing = {
 		remove_from_array = { array = venture_listed_price index = venture_row }
 		remove_from_array = { array = venture_listed_venue index = venture_row }
 		remove_from_array = { array = venture_listed_until index = venture_row }
-		subtract_from_variable = { venture_public^venture_f = venture_cost }
+		subtract_from_variable = { venture_outside^venture_f = venture_cost }
 		venture_book_sale = yes
 		log = "[GetDateText]: [This.GetName] Venture sold listed shares, cost [?venture_cost] proceeds [?venture_sale]"
 	}
@@ -179,10 +197,11 @@ venture_sell_listing = {
 
 # Sells every holding that can trade, from the last row up because a sale shifts later rows.
 venture_sell_listings = {
-	set_temp_variable = { venture_last = { value = venture_listed_name^num subtract = 1 } }
+	set_temp_variable = { venture_rows = venture_listed_name^num }
+	set_temp_variable = { venture_last = { value = venture_rows subtract = 1 } }
 	for_loop_effect = {
 		start = 0
-		end = venture_listed_name^num
+		end = venture_rows
 		value = venture_step
 		set_temp_variable = { venture_row = { value = venture_last subtract = venture_step } }
 		venture_sell_listing = yes

@@ -11,7 +11,7 @@ DARK = "#404040"
 # Window widths that carry a title bar: the Exchange desk and the heatmap.
 TITLE_WIDTHS = (954, 1074)
 BUTTONS = ((78, 24), (90, 24), (100, 24), (130, 24))
-ROWS = ((576, 26), (576, 20), (280, 24), (924, 24))
+ROWS = ((576, 26), (576, 20), (280, 24), (924, 24), (340, 24))
 FONTS = {
     "md_wire_16": (
         "hoi_16mbs",

@@ -54,6 +54,12 @@ Sites can expand into a different state after 90 days. Expanding in the first ye
 
 AI governments run venture funds in 11 startup hubs: the United States, the United Kingdom, Germany, France, Israel, Japan, South Korea, China, India, Sweden and Singapore. Each hub opens one sector at a time while its treasury holds more than 2% of GDP, commits $20 to $100 million by the size of its economy, and refills a fund that runs dry. A hub facing bankruptcy winds its funds down. The same rules apply to them and to you.
 
+A round can take one foreign fund for up to half its target. The home funds still have to supply a lead. On the **Deals** page, click a country in the partner list to invite its fund. AI governments answer at once: friendly ones accept more often and risky companies put them off. AI governments also invite you into their rounds and ask to join yours, and an event lets you accept or decline. After a refusal, that country is out of reach for 45 days.
+
+The foreign fund pays when the round closes. Its money comes from its uncommitted cash, so a commitment shrinks if the fund spends the cash first. A foreign partner adds five points to the company's chance of commercial success, and both countries think better of each other. Your shares in foreign companies appear under **Stakes abroad** on the **Portfolio** page, and shares that go public move to your **Listed** page.
+
+Defense rounds only take allies, subjects, overlords or countries with an opinion of you above 50. War with the host country wipes out the stake, and so does the end of the host country.
+
 ## Real companies and campaign assumptions
 
 `startups.csv` lists 96 private companies from 22 countries with their line of business, founding year and the date they listed, were sold or stopped being independent. A company can pitch only in its own country, only between those dates and only once per campaign. Fictional businesses fill every other opportunity. Campaign sites, checks, valuations, investment terms and results are simulated.

@@ -1,0 +1,494 @@
+@venture_slots = 7
+# Smallest stake a foreign fund bothers with, in millions of US dollars.
+@venture_partner_minimum = 1
+# A round with less time left than this takes no new partner.
+@venture_partner_days = 3
+# Days before a refused country can be asked again.
+@venture_refusal_days = 45
+
+# Effect: venture_free_cash
+# Purpose: Finds the scoped country's manager with the most uncommitted cash for a line.
+# Parameters:
+# - venture_c (set by venture_review_portfolio): company slot from 0 to 6.
+# Output: venture_fund is the fund slot, or 0, and venture_free its cash above the reserve.
+venture_free_cash = {
+	venture_line_sectors = yes
+	set_temp_variable = { venture_fund = venture_fa }
+	set_temp_variable = { venture_free = { value = venture_cash^venture_fa subtract = venture_reserve^venture_fa max = 0 } }
+	set_temp_variable = { venture_other = { value = venture_cash^venture_fb subtract = venture_reserve^venture_fb max = 0 } }
+	if = {
+		limit = { check_variable = { venture_other > venture_free } }
+		set_temp_variable = { venture_fund = venture_fb }
+		set_temp_variable = { venture_free = venture_other }
+	}
+}
+
+# Effect: venture_partner_room
+# Purpose: Finds how much of a company's open round the scoped host can give a foreign fund.
+# Parameters:
+# - venture_c (set by venture_review_portfolio): company slot from 0 to 6.
+# Output: venture_room in millions of US dollars, 0 when the round takes no partner.
+venture_partner_room = {
+	set_temp_variable = { venture_room = 0 }
+	if = {
+		limit = {
+			check_variable = { venture_pitch^venture_c = 1 }
+			check_variable = { venture_partner_bid^venture_c = 0 }
+			check_expr = {
+				value = venture_due^venture_c
+				subtract = global.num_days
+				greater_than = @venture_partner_days
+			}
+		}
+		# The home funds keep at least half the round and the whole lead minimum.
+		set_temp_variable = {
+			venture_room = {
+				value = venture_need^venture_c
+				subtract = venture_minimum^venture_c
+				min = { value = venture_need^venture_c multiply = 0.5 }
+			}
+		}
+	}
+}
+
+# Effect: venture_find_partners
+# Purpose: Lists the foreign governments whose funds could join a company's open round.
+# Parameters:
+# - venture_c (set by venture_review_portfolio): company slot from 0 to 6.
+# Output: array venture_partner_list holds country ids and venture_partner_free their free cash.
+venture_find_partners = {
+	clear_array = venture_partner_list
+	clear_array = venture_partner_free
+	venture_partner_room = yes
+	if = {
+		limit = { NOT = { check_variable = { venture_room < @venture_partner_minimum } } }
+		for_each_loop = {
+			array = global.venture_countries
+			value = venture_candidate
+			if = {
+				limit = {
+					NOT = { check_variable = { venture_candidate = THIS.id } }
+					# Only the foreign fund that already holds shares can join a later round.
+					OR = {
+						check_variable = { venture_partner_units^venture_c = 0 }
+						check_variable = { venture_partner^venture_c = venture_candidate }
+					}
+					var:venture_candidate = { venture_can_partner = yes }
+				}
+				var:venture_candidate = { venture_free_cash = yes }
+				if = {
+					limit = { NOT = { check_variable = { venture_free < @venture_partner_minimum } } }
+					add_to_array = { venture_partner_list = venture_candidate }
+					add_to_array = { venture_partner_free = venture_free }
+				}
+			}
+		}
+	}
+}
+
+# Effect: venture_invite_partner
+# Purpose: Offers a foreign government a share of a round. An AI answers at once, a player gets
+# an event.
+# Parameters:
+# - venture_c (set by venture_review_portfolio): company slot from 0 to 6.
+# - venture_candidate: id of the invited country.
+venture_invite_partner = {
+	venture_partner_room = yes
+	if = {
+		limit = {
+			NOT = { check_variable = { venture_room < @venture_partner_minimum } }
+			var:venture_candidate = { venture_can_partner = yes }
+		}
+		set_temp_variable = { venture_ask_firm = venture_firm^venture_c }
+		set_temp_variable = { venture_ask_name = venture_name^venture_c }
+		set_temp_variable = { venture_ask_risk = venture_risk^venture_c }
+		set_variable = { venture_ask_result = 1 }
+		var:venture_candidate = {
+			venture_free_cash = yes
+			set_temp_variable = { venture_amount = { value = venture_room min = venture_free } }
+			if = {
+				limit = { is_ai = yes }
+				# Safe companies and friendly hosts find partners more easily.
+				set_temp_variable = { venture_odds = { value = opinion@PREV multiply = 0.5 subtract = venture_ask_risk add = 60 clamp = { min = 5 max = 95 } } }
+				set_temp_variable_to_random = { var = venture_roll min = 0 max = 100 integer = yes }
+				if = {
+					limit = { check_variable = { venture_roll < venture_odds } }
+					PREV = {
+						venture_seal_partner = yes
+						set_variable = { venture_ask_result = 2 }
+					}
+				}
+				else = {
+					set_country_flag = {
+						flag = venture_refused_@PREV
+						value = 1
+						days = @venture_refusal_days
+					}
+					PREV = { set_variable = { venture_ask_result = 3 } }
+				}
+			}
+			else = {
+				set_variable = { venture_offer_from = PREV.id }
+				venture_store_offer = yes
+				country_event = { id = md_venture.20 hours = 6 }
+			}
+		}
+	}
+	else = { set_variable = { venture_ask_result = 4 } }
+}
+
+# Effect: venture_request_round
+# Purpose: Asks a foreign government to let the scoped country's fund into its open round. An AI
+# answers at once, a player gets an event.
+# Parameters:
+# - venture_c (set by venture_review_portfolio): company slot from 0 to 6.
+# - venture_host: id of the country the company belongs to.
+venture_request_round = {
+	venture_free_cash = yes
+	set_temp_variable = { venture_candidate = THIS.id }
+	var:venture_host = {
+		venture_partner_room = yes
+		set_temp_variable = { venture_amount = { value = venture_room min = venture_free } }
+		if = {
+			limit = {
+				NOT = { check_variable = { venture_amount < @venture_partner_minimum } }
+				OR = {
+					check_variable = { venture_partner_units^venture_c = 0 }
+					check_variable = { venture_partner^venture_c = venture_candidate }
+				}
+				var:venture_candidate = { venture_can_partner = yes }
+			}
+			set_temp_variable = { venture_ask_firm = venture_firm^venture_c }
+			if = {
+				limit = { is_ai = yes }
+				venture_collect_offers = yes
+				set_temp_variable = { venture_odds = { value = opinion@PREV multiply = 0.5 add = 40 } }
+				if = {
+					limit = { check_variable = { venture_offers < venture_need^venture_c } }
+					add_to_temp_variable = { venture_odds = 30 }
+				}
+				set_temp_variable_to_random = { var = venture_roll min = 0 max = 100 integer = yes }
+				if = {
+					limit = { check_variable = { venture_roll < venture_odds } }
+					venture_seal_partner = yes
+				}
+				else = {
+					PREV = {
+						set_country_flag = {
+							flag = venture_refused_@PREV
+							value = 1
+							days = @venture_refusal_days
+						}
+					}
+				}
+			}
+			else_if = {
+				limit = { NOT = { has_country_flag = venture_offer_pending } }
+				set_temp_variable = { venture_ask_name = venture_name^venture_c }
+				set_temp_variable = { venture_ask_risk = venture_risk^venture_c }
+				set_variable = { venture_offer_from = venture_candidate }
+				venture_store_offer = yes
+				country_event = { id = md_venture.21 hours = 6 }
+			}
+		}
+	}
+}
+
+# Effect: venture_store_offer
+# Purpose: Files one offer in the scoped player's inbox for the event that asks about it.
+# Parameters:
+# - venture_c (set by venture_review_portfolio): company slot from 0 to 6.
+# - venture_ask_firm, venture_ask_name, venture_ask_risk: the company's index, name token and risk.
+# - venture_amount: the foreign fund's share in millions of US dollars.
+venture_store_offer = {
+	set_variable = { venture_offer_slot = venture_c }
+	set_variable = { venture_offer_firm = venture_ask_firm }
+	set_variable = { venture_offer_name = venture_ask_name }
+	set_variable = { venture_offer_risk = venture_ask_risk }
+	set_variable = { venture_offer_amount = venture_amount }
+	set_country_flag = {
+		flag = venture_offer_pending
+		value = 1
+		days = 30
+	}
+}
+
+# Effect: venture_seal_partner
+# Purpose: Books a foreign fund's commitment to the scoped host's round, if it is still open.
+# Parameters:
+# - venture_c (set by venture_review_portfolio): company slot from 0 to 6.
+# - venture_ask_firm: company index the partner agreed to back.
+# - venture_candidate (set by venture_find_partners): id of the partner country.
+# - venture_amount: commitment in millions of US dollars.
+# Output: venture_sealed is 1 when the commitment stands.
+venture_seal_partner = {
+	set_temp_variable = { venture_sealed = 0 }
+	if = {
+		limit = {
+			check_variable = { venture_pitch^venture_c = 1 }
+			check_variable = { venture_firm^venture_c = venture_ask_firm }
+			check_variable = { venture_partner_bid^venture_c = 0 }
+		}
+		set_variable = { venture_partner^venture_c = venture_candidate }
+		set_variable = { venture_partner_bid^venture_c = venture_amount }
+		set_temp_variable = { venture_sealed = 1 }
+		log = "[GetDateText]: [This.GetName] Venture partner [?venture_candidate] company [?venture_c] commits [?venture_amount]"
+	}
+}
+
+# Drops the foreign offer on a finished round and forgets a partner that holds no shares.
+venture_clear_bid = {
+	set_variable = { venture_partner_bid^venture_c = 0 }
+	if = {
+		limit = { check_variable = { venture_partner_units^venture_c = 0 } }
+		set_variable = { venture_partner^venture_c = 0 }
+	}
+}
+
+# Effect: venture_close_partner
+# Purpose: Issues the foreign partner's shares when a round closes and warms relations.
+# Parameters:
+# - venture_c (set by venture_review_portfolio): company slot from 0 to 6.
+# - venture_foreign (set by venture_collect_offers): the partner's share in millions of US dollars.
+venture_close_partner = {
+	if = {
+		limit = { check_variable = { venture_foreign > 0 } }
+		set_temp_variable = { venture_host = THIS.id }
+		set_temp_variable = { venture_label = venture_name^venture_c }
+		set_temp_variable = { venture_held = { value = venture_foreign divide = { value = venture_price^venture_c max = 0.01 } } }
+		add_to_variable = { venture_partner_units^venture_c = venture_held }
+		var:venture_partner^venture_c = {
+			venture_buy_abroad = yes
+			add_opinion_modifier = {
+				target = PREV
+				modifier = venture_partnership
+			}
+			PREV = {
+				add_opinion_modifier = {
+					target = PREV
+					modifier = venture_partnership
+				}
+			}
+		}
+	}
+	venture_clear_bid = yes
+}
+
+# Effect: venture_buy_abroad
+# Purpose: Pays for the scoped partner's share of a foreign round and records the stake.
+# Parameters:
+# - venture_host: id of the country the company belongs to.
+# - venture_c (set by venture_review_portfolio): company slot from 0 to 6.
+# - venture_foreign (set by venture_collect_offers): investment in millions of US dollars.
+# - venture_held: shares bought, in millions.
+# - venture_label: the company's name token.
+venture_buy_abroad = {
+	venture_free_cash = yes
+	subtract_from_variable = { venture_cash^venture_fund = venture_foreign }
+	add_to_variable = { venture_invested^venture_fund = venture_foreign }
+	add_to_variable = { venture_outside^venture_fund = venture_foreign }
+	set_temp_variable = { venture_found = 0 }
+	for_each_loop = {
+		array = venture_abroad_host
+		index = venture_row
+		value = venture_owner
+		break = venture_found
+		if = {
+			limit = {
+				check_variable = { venture_owner = venture_host }
+				check_variable = { venture_abroad_slot^venture_row = venture_c }
+				check_variable = { venture_abroad_fund^venture_row = venture_fund }
+			}
+			add_to_variable = { venture_abroad_units^venture_row = venture_held }
+			add_to_variable = { venture_abroad_basis^venture_row = venture_foreign }
+			set_temp_variable = { venture_found = 1 }
+		}
+	}
+	if = {
+		limit = { check_variable = { venture_found = 0 } }
+		add_to_array = { venture_abroad_host = venture_host }
+		add_to_array = { venture_abroad_slot = venture_c }
+		add_to_array = { venture_abroad_fund = venture_fund }
+		add_to_array = { venture_abroad_units = venture_held }
+		add_to_array = { venture_abroad_basis = venture_foreign }
+		add_to_array = { venture_abroad_name = venture_label }
+	}
+}
+
+# Effect: venture_settle_partner
+# Purpose: Hands the foreign partner its share of an exit, a listing or a failure.
+# Parameters:
+# - venture_c (set by venture_review_portfolio): company slot from 0 to 6.
+# - venture_listed: 1 when the company just went public, 0 for a cash exit or a failure.
+# - market_venue (set by venture_find_venue): exchange index, read only for a listing.
+venture_settle_partner = {
+	if = {
+		limit = { check_variable = { venture_partner_units^venture_c > 0 } }
+		set_temp_variable = { venture_host = THIS.id }
+		set_temp_variable = { venture_quote = venture_price^venture_c }
+		var:venture_partner^venture_c = { venture_settle_abroad = yes }
+	}
+	set_variable = { venture_partner^venture_c = 0 }
+	set_variable = { venture_partner_units^venture_c = 0 }
+	set_variable = { venture_partner_bid^venture_c = 0 }
+}
+
+# Effect: venture_settle_abroad
+# Purpose: Closes the scoped partner's stakes in one foreign company, from the last row up
+# because a removal shifts later rows.
+# Parameters:
+# - venture_host: id of the country the company belongs to.
+# - venture_c (set by venture_review_portfolio): company slot from 0 to 6.
+# - venture_quote: price per share, 0 for a write-off.
+# - venture_listed (set by venture_settle_partner): 1 when the company just went public.
+# - market_venue (set by venture_find_venue): exchange index, read only for a listing.
+venture_settle_abroad = {
+	set_temp_variable = { venture_rows = venture_abroad_host^num }
+	set_temp_variable = { venture_last = { value = venture_rows subtract = 1 } }
+	for_loop_effect = {
+		start = 0
+		end = venture_rows
+		value = venture_step
+		set_temp_variable = { venture_row = { value = venture_last subtract = venture_step } }
+		if = {
+			limit = {
+				check_variable = { venture_abroad_host^venture_row = venture_host }
+				check_variable = { venture_abroad_slot^venture_row = venture_c }
+			}
+			set_temp_variable = { venture_f = venture_abroad_fund^venture_row }
+			set_temp_variable = { venture_cost = venture_abroad_basis^venture_row }
+			set_temp_variable = { venture_held = venture_abroad_units^venture_row }
+			set_temp_variable = { venture_label = venture_abroad_name^venture_row }
+			set_temp_variable = { venture_sale = { value = venture_held multiply = venture_quote } }
+			set_temp_variable = { venture_points = { value = venture_sale subtract = venture_cost multiply = 4 divide = { value = venture_cost max = 0.01 } } }
+			venture_adjust_reputation = yes
+			remove_from_array = { array = venture_abroad_host index = venture_row }
+			remove_from_array = { array = venture_abroad_slot index = venture_row }
+			remove_from_array = { array = venture_abroad_fund index = venture_row }
+			remove_from_array = { array = venture_abroad_units index = venture_row }
+			remove_from_array = { array = venture_abroad_basis index = venture_row }
+			remove_from_array = { array = venture_abroad_name index = venture_row }
+			if = {
+				limit = { check_variable = { venture_listed = 1 } }
+				venture_add_listing = yes
+			}
+			else = {
+				subtract_from_variable = { venture_outside^venture_f = venture_cost }
+				venture_book_sale = yes
+				set_variable = { venture_last_name = venture_label }
+				set_variable = { venture_last_cost = venture_cost }
+				set_variable = { venture_last_sale = venture_sale }
+			}
+		}
+	}
+}
+
+# Cancels foreign stakes in the scoped host's companies once their owner is an enemy or gone.
+venture_check_partners = {
+	for_loop_effect = {
+		start = 0
+		end = @venture_slots
+		value = venture_c
+		if = {
+			limit = {
+				check_variable = { venture_partner^venture_c > 0 }
+				var:venture_partner^venture_c = {
+					OR = {
+						exists = no
+						has_war_with = PREV
+					}
+				}
+			}
+			subtract_from_variable = { venture_shares^venture_c = venture_partner_units^venture_c }
+			set_temp_variable = { venture_kept = venture_price^venture_c }
+			set_variable = { venture_price^venture_c = 0 }
+			set_temp_variable = { venture_listed = 0 }
+			venture_settle_partner = yes
+			set_variable = { venture_price^venture_c = venture_kept }
+		}
+	}
+}
+
+# Writes off the scoped investor's stakes in countries that no longer exist.
+venture_check_abroad = {
+	set_temp_variable = { venture_quote = 0 }
+	set_temp_variable = { venture_listed = 0 }
+	set_temp_variable = { venture_end = venture_abroad_host^num }
+	for_loop_effect = {
+		start = 0
+		end = venture_end
+		value = venture_check
+		set_temp_variable = { venture_index = { value = venture_end subtract = venture_check subtract = 1 } }
+		if = {
+			limit = { check_variable = { venture_index < venture_abroad_host^num } }
+			set_temp_variable = { venture_host = venture_abroad_host^venture_index }
+			set_temp_variable = { venture_c = venture_abroad_slot^venture_index }
+			if = {
+				limit = { var:venture_host = { exists = no } }
+				venture_settle_abroad = yes
+			}
+		}
+	}
+}
+
+# Effect: venture_answer_invitation
+# Purpose: Sends the scoped player's answer to a foreign government that offered a share of a round.
+# Parameters:
+# - venture_answer: 1 to accept, 0 to decline.
+venture_answer_invitation = {
+	clr_country_flag = venture_offer_pending
+	set_temp_variable = { venture_c = venture_offer_slot }
+	set_temp_variable = { venture_ask_firm = venture_offer_firm }
+	set_temp_variable = { venture_amount = venture_offer_amount }
+	set_temp_variable = { venture_candidate = THIS.id }
+	var:venture_offer_from = {
+		set_variable = { venture_ask_result = 3 }
+		if = {
+			limit = { check_variable = { venture_answer = 1 } }
+			venture_seal_partner = yes
+			set_variable = { venture_ask_result = { value = 4 subtract = { value = venture_sealed multiply = 2 } } }
+		}
+		else = {
+			PREV = {
+				set_country_flag = {
+					flag = venture_refused_@PREV
+					value = 1
+					days = @venture_refusal_days
+				}
+			}
+		}
+		if = {
+			limit = { has_country_flag = venture_desk_open }
+			venture_refresh_desk = yes
+		}
+	}
+}
+
+# Effect: venture_answer_request
+# Purpose: Lets a foreign fund into the scoped player's round, or turns it away for a while.
+# Parameters:
+# - venture_answer: 1 to accept, 0 to decline.
+venture_answer_request = {
+	clr_country_flag = venture_offer_pending
+	set_temp_variable = { venture_c = venture_offer_slot }
+	set_temp_variable = { venture_ask_firm = venture_offer_firm }
+	set_temp_variable = { venture_amount = venture_offer_amount }
+	set_temp_variable = { venture_candidate = venture_offer_from }
+	if = {
+		limit = { check_variable = { venture_answer = 1 } }
+		venture_seal_partner = yes
+	}
+	else = {
+		var:venture_offer_from = {
+			set_country_flag = {
+				flag = venture_refused_@PREV
+				value = 1
+				days = @venture_refusal_days
+			}
+		}
+	}
+	if = {
+		limit = { has_country_flag = venture_desk_open }
+		venture_refresh_desk = yes
+	}
+}

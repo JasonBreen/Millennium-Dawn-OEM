@@ -83,7 +83,30 @@ venture_refresh_desk = {
 	}
 	venture_refresh_deal = yes
 	venture_refresh_listed = yes
+	venture_refresh_abroad = yes
 	venture_refresh_funds = yes
+}
+
+venture_refresh_abroad = {
+	clear_array = venture_show_abroad_stage
+	clear_array = venture_show_abroad_value
+	clear_array = venture_show_abroad_pct
+	for_each_loop = {
+		array = venture_abroad_units
+		index = venture_row
+		value = venture_held
+		set_temp_variable = { venture_c = venture_abroad_slot^venture_row }
+		var:venture_abroad_host^venture_row = {
+			set_temp_variable = { venture_stage_now = venture_stage^venture_c }
+			set_temp_variable = { venture_quote = venture_price^venture_c }
+			set_temp_variable = { venture_issued = venture_shares^venture_c }
+		}
+		set_temp_variable = { venture_worth = { value = venture_held multiply = venture_quote } }
+		set_temp_variable = { venture_pct = { value = venture_held multiply = 100 divide = { value = venture_issued max = 0.01 } } }
+		add_to_array = { venture_show_abroad_stage = venture_stage_now }
+		add_to_array = { venture_show_abroad_value = venture_worth }
+		add_to_array = { venture_show_abroad_pct = venture_pct }
+	}
 }
 
 venture_refresh_listed = {
@@ -152,6 +175,15 @@ venture_refresh_deal = {
 		}
 		set_variable = { venture_desk_verdict = 2 }
 	}
+	venture_find_partners = yes
+	clear_array = venture_partner_view
+	for_each_loop = {
+		array = venture_partner_list
+		value = venture_candidate
+		var:venture_candidate = { set_temp_variable = { venture_mood = opinion@PREV } }
+		add_to_array = { venture_partner_view = venture_mood }
+	}
+	set_variable = { venture_desk_room = venture_room }
 }
 
 venture_refresh_funds = {
