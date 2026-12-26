@@ -30,6 +30,26 @@ venture_review_needed = {
 	}
 }
 
+# Trigger: venture_venue_trading
+# Purpose: True while the scoped country can trade on an exchange.
+# Parameters:
+# - market_venue: exchange index.
+venture_venue_trading = {
+	check_variable = { global.world_market_closed^market_venue = 0 }
+	NOT = { world_market_stake_frozen = yes }
+}
+
+# Trigger: venture_window_open
+# Purpose: True while an exchange takes new listings from the scoped country.
+# Parameters:
+# - market_venue: exchange index.
+venture_window_open = {
+	venture_venue_trading = yes
+	check_variable = { global.world_market_crash_left^market_venue = 0 }
+	check_variable = { global.world_market_slumped^market_venue = 0 }
+	check_variable = { global.world_market_halt^market_venue = 0 }
+}
+
 # Checks that the treasury covers the commitment chosen in the venture window.
 venture_desk_can_pay = {
 	venture_can_open = yes

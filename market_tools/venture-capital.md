@@ -24,13 +24,21 @@ There are four sectors and seven lines of business. A line that belongs to two s
 
 A round stays open for 13 days and closes at the next weekly review. It needs one manager who can cover the lead minimum alone and enough offers to reach the target. The company compares the amount offered, specialty, previous investment and reputation when it picks a lead. In a line with two sectors, the first one listed for its product work has the edge on prototypes and the other on production.
 
-| Milestone         | Price per share | If it succeeds                                           | If nobody funds the next round              |
-| ----------------- | --------------: | -------------------------------------------------------- | ------------------------------------------- |
-| Prototype         |              $1 | Launch round opens at $2                                 | The prototype is licensed and shares pay $1 |
-| Commercial launch |              $2 | Growth round opens at $3, or a small first order pays $1 | The company buys its investors out at $3    |
-| Growth plan       |              $3 | A sale at $5, or a takeover at $2.50                     |                                             |
+| Milestone         | Price per share | If it succeeds                                             | If nobody funds the next round              |
+| ----------------- | --------------: | ---------------------------------------------------------- | ------------------------------------------- |
+| Prototype         |              $1 | Launch round opens at $2                                   | The prototype is licensed and shares pay $1 |
+| Commercial launch |              $2 | Growth round opens at $3, or a small first order pays $1   | The company buys its investors out at $3    |
+| Growth plan       |              $3 | The company goes public, or a rival takes it over at $2.50 |                                             |
 
 Every milestone can also fail, which writes the stake off. Founders start with 40 million shares. For example, $6 million from Technology and $2 million from Industrials in a first round give the funds 12.5% and about 4.17% of the company. Selling new shares dilutes earlier investors. The treasury receives no cash from a change in estimated value.
+
+## Take a company public
+
+A company that finishes its growth plan lists on the home exchange. Countries without one list in New York. Demand sets the first price between $3.50 and $15 a share, and a frothy exchange adds up to half again.
+
+The exchange has to be open and out of trouble. While it is crashing, slumping or halted, the company asks again every week. After a year it gives up and a trade buyer pays $4 a share.
+
+The **Listed** page shows each fund's shares. Their price follows the exchange every week with wider swings. Early investors cannot sell for 180 days. After that, press **Sell** or **Sell all** while the exchange is open. A war with the exchange's home country freezes the shares until peace. Listing frees the line of business for a new startup, and it counts toward the reputations of the fund and its sector on the first day.
 
 The country receives profits on a sale. The active fund can invest recovered principal again. The treasury receives all proceeds on a winding fund’s sale. Projects can fail, license a prototype or win a commercial order. A funded site can continue operating and expand after a buyback. Local jobs and annual supplier orders each qualify a site for a tier. The higher of the two sets its contribution. Sites together can add up to 5% to a state’s positive productivity growth.
 

@@ -7,6 +7,7 @@ scripted_gui = {
 		dynamic_lists = {
 			venture_companies = { array = venture_lines entry_container = "venture_company_entry" }
 			venture_deal_list = { array = venture_deals entry_container = "venture_deal_entry" }
+			venture_listed = { array = venture_listed_name entry_container = "venture_listed_entry" }
 			venture_funds = { array = venture_sector_list entry_container = "venture_fund_entry" }
 		}
 
@@ -28,6 +29,7 @@ scripted_gui = {
 					venture_refresh_deal = yes
 				}
 			}
+			venture_tab_2_click = { set_variable = { venture_desk_tab = 2 } }
 			venture_tab_3_click = { set_variable = { venture_desk_tab = 3 } }
 			venture_row_click = {
 				set_variable = { venture_company = v }
@@ -45,6 +47,19 @@ scripted_gui = {
 				set_temp_variable = { venture_c = venture_company }
 				set_temp_variable = { venture_passed = 1 }
 				venture_decline_round = yes
+				venture_refresh_desk = yes
+			}
+			venture_listed_row_click = {
+				set_variable = { venture_listed_pick = i }
+				venture_refresh_listed = yes
+			}
+			venture_sell_click = {
+				set_temp_variable = { venture_row = venture_listed_pick }
+				venture_sell_listing = yes
+				venture_refresh_desk = yes
+			}
+			venture_sell_all_click = {
+				venture_sell_listings = yes
 				venture_refresh_desk = yes
 			}
 			venture_size_10_click = { set_variable = { venture_desk_size = 10 } }
@@ -82,10 +97,17 @@ scripted_gui = {
 		triggers = {
 			venture_page_0_visible = { NOT = { check_variable = { venture_desk_tab > 0 } } }
 			venture_page_1_visible = { check_variable = { venture_desk_tab = 1 } }
+			venture_page_2_visible = { check_variable = { venture_desk_tab = 2 } }
 			venture_page_3_visible = { check_variable = { venture_desk_tab = 3 } }
 			venture_deals_empty_visible = { check_variable = { venture_deals^num = 0 } }
+			venture_listed_empty_visible = { check_variable = { venture_listed_name^num = 0 } }
 			venture_desk_markets_click_enabled = { has_global_flag = indian_market_opened }
 			venture_pass_click_enabled = { check_variable = { venture_pitch^venture_company = 1 } }
+			venture_sell_click_enabled = {
+				check_variable = { venture_listed_name^num > 0 }
+				check_variable = { venture_listed_status = 0 }
+			}
+			venture_sell_all_click_enabled = { check_variable = { venture_listed_name^num > 0 } }
 			venture_open_diverse_click_enabled = {
 				check_variable = { venture_desk_fund = 0 }
 				venture_desk_can_pay = yes
@@ -108,9 +130,11 @@ scripted_gui = {
 		properties = {
 			venture_tab_0 = { image = "[GetVentureTab0]" }
 			venture_tab_1 = { image = "[GetVentureTab1]" }
+			venture_tab_2 = { image = "[GetVentureTab2]" }
 			venture_tab_3 = { image = "[GetVentureTab3]" }
 			venture_row = { image = "[GetVentureCompanyRow]" }
 			venture_deal_row = { image = "[GetVentureCompanyRow]" }
+			venture_listed_row = { image = "[GetVentureListedRow]" }
 			venture_fund_row = { image = "[GetVentureSectorSprite]" }
 		}
 

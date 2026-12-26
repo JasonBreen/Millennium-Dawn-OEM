@@ -9,6 +9,8 @@
 # Days before a startup returns to a line after a failed round, a sale or an exit.
 @venture_retry_days = 28
 @venture_exit_gap = 91
+# Days a mature company waits for a market that takes listings.
+@venture_listing_wait = 365
 # Price per share after each milestone. Founders hold 40 million shares at $1.
 @venture_launch_price = 2
 @venture_growth_price = 3
@@ -27,6 +29,7 @@ venture_prepare_books = {
 	resize_array = { array = venture_profit size = 1 value = 0 }
 	resize_array = { array = venture_paid size = 1 value = 0 }
 	resize_array = { array = venture_invested size = 1 value = 0 }
+	resize_array = { array = venture_public size = 1 value = 0 }
 	resize_array = { array = venture_serial size = 1 value = 0 }
 	resize_array = { array = venture_round size = @venture_slots value = 0 }
 	resize_array = { array = venture_basis size = @venture_slots value = 0 }
@@ -50,6 +53,7 @@ venture_prepare_books = {
 	resize_array = { array = venture_lead size = @venture_slots value = 0 }
 	resize_array = { array = venture_round_cost size = @venture_slots value = 0 }
 	resize_array = { array = venture_cohort size = @venture_slots value = 0 }
+	resize_array = { array = venture_deadline size = @venture_slots value = 0 }
 	for_loop_effect = {
 		start = 0
 		end = @venture_slots
@@ -119,6 +123,7 @@ venture_open_fund = {
 			add_to_array = { venture_profit = 0 }
 			add_to_array = { venture_paid = 0 }
 			add_to_array = { venture_invested = 0 }
+			add_to_array = { venture_public = 0 }
 			add_to_array = { venture_serial = 0 }
 			for_loop_effect = {
 				start = 0
@@ -543,7 +548,8 @@ venture_resolve_project = {
 			venture_start_site = yes
 			set_variable = { venture_price^venture_c = @venture_mature_price }
 			set_variable = { venture_news^venture_c = 13 }
-			set_variable = { venture_stage^venture_c = 4 }
+			set_variable = { venture_stage^venture_c = 5 }
+			set_variable = { venture_deadline^venture_c = { value = global.num_days add = @venture_listing_wait } }
 		}
 		else = {
 			set_variable = { venture_price^venture_c = @venture_takeover_price }
@@ -556,6 +562,7 @@ venture_resolve_project = {
 
 venture_review_portfolio = {
 	clear_variable = venture_next_review
+	venture_listings_week = yes
 	for_loop_effect = {
 		start = 0
 		end = @venture_slots
@@ -584,6 +591,10 @@ venture_review_portfolio = {
 			else_if = {
 				limit = { check_variable = { venture_stage^venture_c = 4 } }
 				venture_exit_project = yes
+			}
+			else_if = {
+				limit = { check_variable = { venture_stage^venture_c = 5 } }
+				venture_try_listing = yes
 			}
 			else = { venture_resolve_project = yes }
 		}
