@@ -107,6 +107,10 @@ venture_invite_partner = {
 			venture_free_cash = yes
 			set_temp_variable = { venture_amount = { value = venture_room min = venture_free } }
 			if = {
+				limit = { check_variable = { venture_amount < @venture_partner_minimum } }
+				PREV = { set_variable = { venture_ask_result = 4 } }
+			}
+			else_if = {
 				limit = { is_ai = yes }
 				# Safe companies and friendly hosts find partners more easily.
 				set_temp_variable = { venture_odds = { value = opinion@PREV multiply = 0.5 subtract = venture_ask_risk add = 60 clamp = { min = 5 max = 95 } } }
@@ -238,6 +242,10 @@ venture_seal_partner = {
 
 # Drops the foreign offer on a finished round and forgets a partner that holds no shares.
 venture_clear_bid = {
+	if = {
+		limit = { check_variable = { venture_company = venture_c } }
+		set_variable = { venture_ask_result = 0 }
+	}
 	set_variable = { venture_partner_bid^venture_c = 0 }
 	if = {
 		limit = { check_variable = { venture_partner_units^venture_c = 0 } }
@@ -442,11 +450,11 @@ venture_answer_invitation = {
 	set_temp_variable = { venture_amount = venture_offer_amount }
 	set_temp_variable = { venture_candidate = THIS.id }
 	var:venture_offer_from = {
-		set_variable = { venture_ask_result = 3 }
+		set_temp_variable = { venture_reply = 3 }
 		if = {
 			limit = { check_variable = { venture_answer = 1 } }
 			venture_seal_partner = yes
-			set_variable = { venture_ask_result = { value = 4 subtract = { value = venture_sealed multiply = 2 } } }
+			set_temp_variable = { venture_reply = { value = 4 subtract = { value = venture_sealed multiply = 2 } } }
 		}
 		else = {
 			PREV = {
@@ -456,6 +464,10 @@ venture_answer_invitation = {
 					days = @venture_refusal_days
 				}
 			}
+		}
+		if = {
+			limit = { check_variable = { venture_company = venture_c } }
+			set_variable = { venture_ask_result = venture_reply }
 		}
 		if = {
 			limit = { has_country_flag = venture_desk_open }

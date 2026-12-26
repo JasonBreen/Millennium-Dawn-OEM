@@ -114,6 +114,8 @@ venture_refresh_listed = {
 	clear_array = venture_show_listed_value
 	clear_array = venture_show_listed_gain
 	clear_array = venture_show_listed_lock
+	clear_array = venture_show_listed_status
+	set_variable = { venture_listed_open = 0 }
 	set_variable = { venture_listed_cost_total = 0 }
 	set_variable = { venture_listed_value_total = 0 }
 	for_each_loop = {
@@ -128,27 +130,30 @@ venture_refresh_listed = {
 		add_to_array = { venture_show_listed_gain = venture_gain }
 		set_temp_variable = { venture_lock = { value = venture_listed_until^venture_row subtract = global.num_days max = 0 } }
 		add_to_array = { venture_show_listed_lock = venture_lock }
+		# Status: 0 can sell, 1 locked up, 2 exchange closed, 3 at war with its host.
+		set_temp_variable = { market_venue = venture_listed_venue^venture_row }
+		set_temp_variable = { venture_status = 0 }
+		if = {
+			limit = { check_variable = { venture_lock > 0 } }
+			set_temp_variable = { venture_status = 1 }
+		}
+		else_if = {
+			limit = { check_variable = { global.world_market_closed^market_venue = 1 } }
+			set_temp_variable = { venture_status = 2 }
+		}
+		else_if = {
+			limit = { world_market_stake_frozen = yes }
+			set_temp_variable = { venture_status = 3 }
+		}
+		else = { add_to_variable = { venture_listed_open = 1 } }
+		add_to_array = { venture_show_listed_status = venture_status }
 		add_to_variable = { venture_listed_cost_total = venture_cost }
 		add_to_variable = { venture_listed_value_total = venture_sale }
 	}
 	set_variable = { venture_listed_pick = { value = venture_listed_pick min = { value = venture_listed_name^num subtract = 1 } max = 0 } }
-	# Status: 0 can sell, 1 locked up, 2 exchange closed, 3 at war with its host.
-	set_variable = { venture_listed_status = 0 }
 	if = {
 		limit = { check_variable = { venture_listed_name^num > 0 } }
-		set_temp_variable = { market_venue = venture_listed_venue^venture_listed_pick }
-		if = {
-			limit = { check_variable = { venture_show_listed_lock^venture_listed_pick > 0 } }
-			set_variable = { venture_listed_status = 1 }
-		}
-		else_if = {
-			limit = { check_variable = { global.world_market_closed^market_venue = 1 } }
-			set_variable = { venture_listed_status = 2 }
-		}
-		else_if = {
-			limit = { world_market_stake_frozen = yes }
-			set_variable = { venture_listed_status = 3 }
-		}
+		set_variable = { venture_listed_status = venture_show_listed_status^venture_listed_pick }
 	}
 }
 
@@ -159,12 +164,22 @@ venture_refresh_deal = {
 	set_variable = { venture_desk_sb = venture_sb }
 	set_variable = { venture_desk_a = venture_a }
 	set_variable = { venture_desk_b = venture_b }
+	set_variable = { venture_desk_foreign = venture_foreign }
 	set_temp_variable = { venture_f = venture_lead^venture_c }
 	set_variable = { venture_desk_lead = venture_sector^venture_f }
 	set_variable = { venture_desk_gap = { value = venture_need^venture_c subtract = venture_offers max = 0 } }
-	# Verdict: 0 will close, 1 short of its target, 2 no manager can lead.
+	# Verdict: 0 will close, 1 short of its target, 2 no manager can lead, 3 frozen by a default.
 	set_variable = { venture_desk_verdict = 0 }
 	if = {
+		limit = {
+			OR = {
+				has_active_mission = debt_default_main_mission
+				has_country_flag = MD_skip_treasury_cost
+			}
+		}
+		set_variable = { venture_desk_verdict = 3 }
+	}
+	else_if = {
 		limit = { check_variable = { venture_desk_gap > 0 } }
 		set_variable = { venture_desk_verdict = 1 }
 	}
@@ -184,6 +199,19 @@ venture_refresh_deal = {
 		add_to_array = { venture_partner_view = venture_mood }
 	}
 	set_variable = { venture_desk_room = venture_room }
+}
+
+# Moves the Deals page to an open round when the selected company has none.
+venture_pick_deal = {
+	if = {
+		limit = {
+			check_variable = { venture_deals^num > 0 }
+			check_variable = { venture_pitch^venture_company = 0 }
+		}
+		set_variable = { venture_company = venture_deals^0 }
+		set_variable = { venture_ask_result = 0 }
+		venture_refresh_deal = yes
+	}
 }
 
 venture_refresh_funds = {

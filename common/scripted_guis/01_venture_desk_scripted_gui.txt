@@ -19,20 +19,23 @@ scripted_gui = {
 				clr_country_flag = venture_desk_open
 				world_market_open_terminal = yes
 			}
-			venture_tab_0_click = { set_variable = { venture_desk_tab = 0 } }
+			venture_tab_0_click = {
+				set_variable = { venture_desk_tab = 0 }
+				venture_refresh_desk = yes
+			}
 			venture_tab_1_click = {
 				set_variable = { venture_desk_tab = 1 }
-				if = {
-					limit = {
-						check_variable = { venture_deals^num > 0 }
-						check_variable = { venture_pitch^venture_company = 0 }
-					}
-					set_variable = { venture_company = venture_deals^0 }
-					venture_refresh_deal = yes
-				}
+				venture_refresh_desk = yes
+				venture_pick_deal = yes
 			}
-			venture_tab_2_click = { set_variable = { venture_desk_tab = 2 } }
-			venture_tab_3_click = { set_variable = { venture_desk_tab = 3 } }
+			venture_tab_2_click = {
+				set_variable = { venture_desk_tab = 2 }
+				venture_refresh_desk = yes
+			}
+			venture_tab_3_click = {
+				set_variable = { venture_desk_tab = 3 }
+				venture_refresh_desk = yes
+			}
 			venture_row_click = {
 				set_variable = { venture_company = v }
 				set_variable = { venture_ask_result = 0 }
@@ -58,6 +61,7 @@ scripted_gui = {
 				set_temp_variable = { venture_passed = 1 }
 				venture_decline_round = yes
 				venture_refresh_desk = yes
+				venture_pick_deal = yes
 			}
 			venture_listed_row_click = {
 				set_variable = { venture_listed_pick = i }
@@ -109,6 +113,8 @@ scripted_gui = {
 			venture_page_1_visible = { check_variable = { venture_desk_tab = 1 } }
 			venture_page_2_visible = { check_variable = { venture_desk_tab = 2 } }
 			venture_page_3_visible = { check_variable = { venture_desk_tab = 3 } }
+			venture_deal_box_visible = { check_variable = { venture_pitch^venture_company = 1 } }
+			venture_partner_box_visible = { check_variable = { venture_pitch^venture_company = 1 } }
 			venture_deals_empty_visible = { check_variable = { venture_deals^num = 0 } }
 			venture_abroad_empty_visible = { check_variable = { venture_abroad_name^num = 0 } }
 			venture_listed_empty_visible = { check_variable = { venture_listed_name^num = 0 } }
@@ -118,7 +124,7 @@ scripted_gui = {
 				check_variable = { venture_listed_name^num > 0 }
 				check_variable = { venture_listed_status = 0 }
 			}
-			venture_sell_all_click_enabled = { check_variable = { venture_listed_name^num > 0 } }
+			venture_sell_all_click_enabled = { check_variable = { venture_listed_open > 0 } }
 			venture_open_diverse_click_enabled = {
 				check_variable = { venture_desk_fund = 0 }
 				venture_desk_can_pay = yes

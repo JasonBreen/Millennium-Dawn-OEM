@@ -383,6 +383,7 @@ venture_decline_round = {
 			limit = { check_variable = { venture_passed = 1 } }
 			set_variable = { venture_news^venture_c = 12 }
 			add_to_array = { venture_used = venture_firm^venture_c }
+			add_to_variable = { venture_cohort^venture_c = 1 }
 		}
 	}
 	else_if = {
@@ -618,9 +619,13 @@ venture_review_portfolio = {
 		limit = { is_ai = yes }
 		venture_ai_seek_partners = yes
 	}
-	else_if = {
-		limit = { has_country_flag = venture_desk_open }
-		venture_refresh_desk = yes
+	# A review can also move money and shares of foreign partners.
+	for_each_scope_loop = {
+		array = global.venture_countries
+		if = {
+			limit = { has_country_flag = venture_desk_open }
+			venture_refresh_desk = yes
+		}
 	}
 	if = {
 		limit = { venture_review_needed = yes }
