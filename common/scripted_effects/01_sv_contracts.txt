@@ -1,0 +1,192 @@
+sv_invite_bids = {
+	sv_read_history = yes
+	if = {
+		limit = { tag = USA }
+		set_variable = { sv_offer_a = 2 }
+		set_variable = { sv_offer_b = 1 }
+		if = {
+			limit = { NOT = { has_country_flag = USA_microsoft_cloud_commitment } }
+			set_variable = { sv_offer_a = 16 }
+		}
+		if = {
+			limit = {
+				NOT = { has_country_flag = USA_ibm_red_hat_acquired }
+				NOT = { has_country_flag = USA_ibm_own_cloud }
+			}
+			set_variable = { sv_offer_b = 4 }
+		}
+	}
+	else = {
+		set_variable = { sv_offer_a = 28 }
+		set_variable = { sv_offer_b = 27 }
+		if = {
+			limit = { NOT = { has_country_flag = CHI_alibaba_consumer_marketplace } }
+			set_variable = { sv_offer_a = 31 }
+		}
+		if = {
+			limit = { NOT = { has_country_flag = CHI_huawei_5g_moonshot } }
+			set_variable = { sv_offer_b = 29 }
+		}
+	}
+	if = {
+		limit = { check_variable = { sv_parent^sv_offer_a > 0 } }
+		set_variable = { sv_offer_a = sv_platform_lead }
+	}
+	if = {
+		limit = { check_variable = { sv_parent^sv_offer_b > 0 } }
+		set_variable = { sv_offer_b = sv_platform_lead }
+	}
+	set_variable = { sv_score_a = { value = sv_sales^sv_offer_a add = sv_track^sv_offer_a add = 10 } }
+	set_variable = { sv_score_b = { value = sv_sales^sv_offer_b add = sv_track^sv_offer_b add = 16 } }
+	if = {
+		limit = { check_variable = { ai_race_current_microchips_ratio < 0.8 } }
+		add_to_variable = { sv_score_a = 12 }
+	}
+	if = {
+		limit = { check_variable = { sv_incumbent = sv_offer_a } }
+		add_to_variable = { sv_score_a = 4 }
+	}
+	set_variable = { sv_price_a = 5 }
+	set_variable = { sv_price_b = 4 }
+	set_variable = { sv_tender = 2 }
+	if = {
+		limit = { check_variable = { sv_score_a > sv_score_b } }
+		set_variable = { sv_tender = 1 }
+		add_to_variable = { sv_price_b = 2 }
+	}
+	else = { add_to_variable = { sv_price_a = 2 } }
+	set_variable = { sv_lot = 6 }
+	if = {
+		limit = {
+			OR = {
+				has_country_flag = USA_nvidia_cuda_platform
+				has_country_flag = CHI_huawei_domestic_fab_push
+				check_variable = { sv_sales^sv_chip_lead > 65 }
+			}
+		}
+		set_variable = { sv_lot = 15 }
+	}
+	if = {
+		limit = { has_country_flag = sv_external_chips }
+		add_to_variable = { sv_lot = 3 }
+	}
+	set_variable = { sv_quote_until = { value = global.num_days add = 90 } }
+	set_variable = { sv_last_tender = global.year }
+	if = {
+		limit = { is_ai = no }
+		country_event = { id = sv_industry.5 days = 1 }
+	}
+}
+
+sv_choose_a = {
+	if = {
+		limit = { sv_pay_a = yes }
+		set_variable = { sv_contractor = sv_offer_a }
+		set_variable = { sv_install = 2 }
+		set_temp_variable = { sv_bid = 1 }
+		set_temp_variable = { treasury_change = { value = sv_price_a multiply = -1 } }
+		sv_award = yes
+	}
+}
+
+sv_choose_b = {
+	if = {
+		limit = { sv_pay_b = yes }
+		set_variable = { sv_contractor = sv_offer_b }
+		set_variable = { sv_install = 4 }
+		set_temp_variable = { sv_bid = 2 }
+		set_temp_variable = { treasury_change = { value = sv_price_b multiply = -1 } }
+		sv_award = yes
+	}
+}
+
+# Effect: sv_award
+# Purpose: Commit the confirmed supplier quote once.
+# Parameters:
+# - treasury_change: signed price inclusive of transition spending
+# - sv_bid: one for rapid delivery or two for the consortium
+sv_award = {
+	clear_variable = sv_overruled
+	if = {
+		limit = { NOT = { check_variable = { sv_tender = sv_bid } } }
+		set_variable = { sv_overruled = 1 }
+		add_political_power = -25
+		add_stability = -0.005
+		if = { limit = { check_variable = { sv_lobbyist > 0 } } add_to_variable = { sv_influence^sv_lobbyist = 5 } }
+	}
+	modify_treasury_effect = yes
+	clear_variable = sv_incumbent
+	if = {
+		limit = { check_variable = { sv_bid = 1 } }
+		set_variable = { sv_incumbent = sv_contractor }
+	}
+	set_variable = { sv_tender = 3 }
+	clear_variable = sv_quote_until
+	sv_refresh = yes
+}
+
+sv_procurement_tick = {
+	if = {
+		limit = {
+			ai_race_full_mode = yes
+			ai_race_active = yes
+		}
+		if = {
+			limit = { check_variable = { sv_install > 0 } }
+			subtract_from_variable = { sv_install = 1 }
+			if = {
+				limit = { check_variable = { sv_install = 0 } }
+				set_variable = { sv_tender = 4 }
+				set_variable = { sv_delivered = sv_lot }
+				set_country_flag = { flag = sv_reserved_capacity days = 365 value = 1 }
+				add_to_variable = { sv_capital^sv_contractor = 5 }
+				add_to_variable = { sv_influence^sv_contractor = 10 }
+				add_to_variable = { sv_influence^sv_chip_lead = 4 }
+				if = {
+					limit = {
+						has_country_flag = sv_external_chips
+						var:sv_source = { exists = yes }
+						NOT = { has_war_with = var:sv_source }
+					}
+					var:sv_source = {
+						set_temp_variable = { treasury_change = 1 }
+						modify_treasury_effect = yes
+						add_to_variable = { sv_exports = 1 }
+					}
+				}
+				sv_coalitions = yes
+			}
+		}
+		if = {
+			limit = {
+				has_variable = sv_quote_until
+				NOT = { check_variable = { global.num_days < sv_quote_until } }
+			}
+			clear_variable = sv_quote_until
+			clear_variable = sv_tender
+		}
+		if = {
+			limit = {
+				check_variable = { ai_race_stage > 0 }
+				NOT = { check_variable = { sv_last_tender = global.year } }
+				NOT = { check_variable = { sv_install > 0 } }
+				NOT = { has_variable = sv_quote_until }
+				check_variable = { global.month < 9 }
+			}
+			sv_invite_bids = yes
+		}
+		if = {
+			limit = {
+				is_ai = yes
+				sv_can_tender = yes
+				check_variable = { treasury > 25 }
+				NOT = { has_country_flag = AI_RACE_review_pending }
+			}
+			if = {
+				limit = { check_variable = { sv_tender = 1 } }
+				sv_choose_a = yes
+			}
+			else = { sv_choose_b = yes }
+		}
+	}
+}

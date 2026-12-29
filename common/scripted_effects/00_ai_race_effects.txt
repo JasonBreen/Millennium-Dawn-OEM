@@ -3,6 +3,11 @@
 # and never written back.
 
 ai_race_clear_country_state = {
+	clear_array = ai_race_scores
+	clear_array = ai_race_board
+	clear_array = ai_race_points
+	clear_array = ai_race_places
+	clear_variable = ai_race_column
 	clear_variable = ai_race_capability_stock
 	clear_variable = ai_race_capability_external
 	clear_variable = ai_race_capability_funded_usable
@@ -62,6 +67,15 @@ ai_race_rebuild_country_metrics = {
 				add = { value = antarctica_ai_vault_tier multiply = 2 clamp = { min = 0 max = 6 } }
 			}
 		}
+		if = {
+			limit = { sv_full = yes ai_race_full_mode = yes }
+			set_temp_variable = { sv_basis = sv_model }
+			if = {
+				limit = { sv_valid_license = yes }
+				set_temp_variable = { sv_basis = { value = sv_basis max = sv_rights } }
+			}
+			add_to_variable = { ai_race_capability_external = { value = sv_basis multiply = 0.1 add = { value = sv_research multiply = 0.25 min = 5 } } }
+		}
 		set_variable = { ai_race_capability = { value = ai_race_capability_stock add = ai_race_capability_external } }
 		ai_race_repair_country_state = yes
 	}
@@ -73,16 +87,23 @@ ai_race_refresh_participants = {
 		array = global.ai_race_all_initialized
 		value = ai_race_participant
 		var:ai_race_participant = {
-			clear_variable = ai_race_rank
 			if = {
 				limit = { ai_race_active = yes }
 				add_to_array = { global.ai_race_participants = THIS }
 			}
+			# Keep the last published rank between quarterly assessments.
+			else = { clear_variable = ai_race_rank }
 		}
 	}
 }
 
 ai_race_rebuild_frontier_and_ranking = {
+	ai_race_industry_weights = yes
+	for_each_scope_loop = {
+		array = global.ai_race_participants
+		ai_race_industry_scores = yes
+	}
+	set_temp_variable = { ai_race_previous_count = global.ai_race_ranked_participants^num }
 	clear_array = global.ai_race_ranked_participants
 	clear_variable = global.ai_race_frontier_capability
 	set_temp_variable = { ai_race_sort_for_purchase = 0 }
@@ -101,6 +122,16 @@ ai_race_rebuild_frontier_and_ranking = {
 			add_to_temp_variable = { ai_race_next_rank = 1 }
 		}
 	}
+	if = {
+		limit = {
+			check_variable = { ai_race_previous_count = 0 }
+			check_variable = { global.ai_race_ranked_participants^num > 0 }
+		}
+		every_country = {
+			limit = { is_ai = no }
+			unlock_decision_category_tooltip = ai_race_standings
+		}
+	}
 	for_each_loop = {
 		array = global.ai_race_participants
 		value = ai_race_participant
@@ -108,6 +139,7 @@ ai_race_rebuild_frontier_and_ranking = {
 			set_variable = { ai_race_frontier_gap = { value = ai_race_effective_capability subtract = global.ai_race_frontier_capability } }
 			ai_race_repair_country_state = yes
 			ai_race_refresh_gui = yes
+			if = { limit = { is_ai = no } ai_race_read_board = yes }
 		}
 	}
 	ai_race_bump_view = yes
@@ -175,6 +207,7 @@ ai_race_quarterly_reconcile = {
 }
 
 ai_race_teardown_global = {
+	clear_array = global.ai_race_weights
 	ai_race_ai_clear_all_plans = yes
 	for_each_loop = {
 		array = global.ai_race_all_initialized
@@ -395,8 +428,7 @@ ai_race_sort_participants = {
 					limit = { ai_race_candidate_is_better = yes }
 					set_temp_variable = { ai_race_candidate_found = 1 }
 					set_temp_variable = { ai_race_candidate_id = THIS.id }
-					set_temp_variable = { ai_race_candidate_stage = ai_race_stage }
-					set_temp_variable = { ai_race_candidate_months = ai_race_stage_months }
+					set_temp_variable = { ai_race_candidate_overall = ai_race_scores^0 }
 					set_temp_variable = { ai_race_candidate_capability = ai_race_effective_capability }
 				}
 			}
@@ -551,6 +583,10 @@ ai_race_refresh_capacity_sample = {
 		set_variable = { ai_race_accounted_oil = 0 }
 	}
 	set_variable = { ai_race_microchips_available = { value = resource@microchips add = ai_race_accounted_microchips max = 0 } }
+	if = {
+		limit = { sv_home = yes has_country_flag = sv_reserved_capacity }
+		add_to_variable = { ai_race_microchips_available = sv_delivered }
+	}
 	set_variable = { ai_race_composites_available = { value = resource@composites add = ai_race_accounted_composites max = 0 } }
 	set_variable = { ai_race_oil_available = { value = resource@oil add = ai_race_accounted_oil max = 0 } }
 }

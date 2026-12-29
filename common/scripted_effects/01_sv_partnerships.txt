@@ -1,0 +1,200 @@
+sv_next_partner = {
+	if = {
+		limit = { check_variable = { global.ai_race_participants^num > 1 } }
+		if = {
+			limit = { has_variable = sv_partner }
+			add_to_variable = { sv_partner_row = 1 }
+		}
+		else = { set_variable = { sv_partner_row = 0 } }
+		modulo_variable = { var = sv_partner_row value = global.ai_race_participants^num }
+		set_variable = { sv_partner = global.ai_race_participants^sv_partner_row }
+		if = {
+			limit = { var:sv_partner = { tag = PREV } }
+			add_to_variable = { sv_partner_row = 1 }
+			modulo_variable = { var = sv_partner_row value = global.ai_race_participants^num }
+			set_variable = { sv_partner = global.ai_race_participants^sv_partner_row }
+		}
+	}
+	sv_refresh = yes
+}
+
+sv_host_lab = {
+	if = {
+		limit = { sv_can_host = yes }
+		set_temp_variable = { treasury_change = -3 }
+		modify_treasury_effect = yes
+		set_country_flag = { flag = sv_has_hosted days = 365 value = 1 }
+		var:sv_partner = {
+			set_country_flag = { flag = sv_host_reserved days = 365 value = 1 }
+			set_variable = { sv_location = PREV }
+			sv_refresh = yes
+		}
+		sv_refresh = yes
+	}
+}
+
+sv_buy_license = {
+	if = {
+		limit = { sv_can_license = yes }
+		set_temp_variable = { treasury_change = -3 }
+		modify_treasury_effect = yes
+		set_country_flag = { flag = sv_license_term days = 730 value = 1 }
+		set_variable = { sv_licensor = sv_partner }
+		var:sv_partner = {
+			set_temp_variable = { sv_access = sv_model }
+			set_temp_variable = { treasury_change = 3 }
+			modify_treasury_effect = yes
+			add_to_variable = { sv_influence^sv_rightsholder = 4 }
+			sv_refresh = yes
+		}
+		set_variable = { sv_rights = sv_access }
+		add_to_variable = { sv_use = 3 }
+		sv_refresh = yes
+	}
+}
+
+sv_sign_supply = {
+	if = {
+		limit = { sv_can_supply = yes }
+		set_country_flag = { flag = sv_supply_term days = 365 value = 1 }
+		var:sv_partner = {
+			set_variable = { sv_source = PREV }
+			set_country_flag = { flag = sv_external_chips days = 365 value = 1 }
+			sv_refresh = yes
+		}
+		sv_refresh = yes
+	}
+}
+
+sv_year_research = {
+	if = {
+		limit = {
+			ai_race_active = yes
+			ai_race_full_mode = yes
+			check_variable = { ai_race_stage > 0 }
+		}
+		set_variable = { sv_lab = sv_lab_lead }
+		if = {
+			limit = { NOT = { check_variable = { sv_lab > 0 } } }
+			set_variable = { sv_lab = sv_platform_lead }
+		}
+		set_variable = { sv_model_owner = sv_lab }
+		if = {
+			limit = { check_variable = { sv_parent^sv_lab > 0 } }
+			set_variable = { sv_model_owner = sv_parent^sv_lab }
+		}
+		set_variable = { sv_team = THIS }
+		if = {
+			limit = {
+				has_country_flag = sv_host_reserved
+				var:sv_location = { ai_race_active = yes }
+				NOT = { has_war_with = var:sv_location }
+			}
+			set_variable = { sv_team = sv_location }
+		}
+		set_variable = { sv_compute_country = THIS }
+		set_temp_variable = { sv_compute = ai_race_current_readiness }
+		if = {
+			limit = {
+				has_country_flag = sv_compute_lease
+				var:sv_cloud = { ai_race_active = yes }
+				NOT = { has_war_with = var:sv_cloud }
+			}
+			set_variable = { sv_compute_country = sv_cloud }
+			var:sv_cloud = {
+				set_temp_variable = { sv_compute = ai_race_current_readiness }
+				set_temp_variable = { treasury_change = 1 }
+				modify_treasury_effect = yes
+				add_to_variable = { sv_network = 2 }
+			}
+		}
+		set_temp_variable = { sv_team_skill = 0 }
+		var:sv_team = {
+			set_temp_variable = { sv_team_skill = { value = sv_research min = 12 } }
+		}
+		set_variable = {
+			sv_trial = {
+				value = sv_sales^sv_lab
+				multiply = 0.35
+				add = { value = ai_race_stage multiply = 12 }
+				add = { value = sv_sales^sv_platform_lead multiply = 0.1 }
+				add = sv_team_skill
+				multiply = sv_compute
+				min = 100
+			}
+		}
+		if = {
+			limit = {
+				check_variable = { sv_trial > 20 }
+				check_variable = { sv_trial > sv_model }
+			}
+			set_variable = { sv_model = sv_trial }
+			set_variable = { sv_release = global.year }
+			set_variable = { sv_creator = sv_team }
+			set_variable = { sv_trained = sv_compute_country }
+			set_variable = { sv_rightsholder = sv_model_owner }
+			var:sv_team = { add_to_variable = { sv_research = 3 } }
+			add_to_variable = { sv_influence^sv_model_owner = 6 }
+			add_to_variable = { sv_use = 2 }
+			if = {
+				limit = { is_ai = no }
+				country_event = { id = sv_industry.6 days = 1 }
+			}
+		}
+	}
+}
+
+sv_rent_compute = {
+	if = {
+		limit = { sv_can_rent = yes }
+		set_variable = { sv_cloud = sv_partner }
+		set_country_flag = { flag = sv_compute_lease days = 365 value = 1 }
+		set_temp_variable = { treasury_change = -1 }
+		modify_treasury_effect = yes
+		sv_refresh = yes
+	}
+}
+
+sv_partnership_tick = {
+	if = {
+		limit = {
+			sv_full = yes
+			ai_race_full_mode = yes
+			check_variable = { global.month = 4 }
+			check_variable = { global.ai_race_participants^num > 1 }
+		}
+		for_each_loop = {
+			array = global.ai_race_participants
+			value = sv_delegate
+			var:sv_delegate = {
+				if = {
+					limit = { is_ai = yes }
+					set_variable = { sv_partner = USA }
+					if = {
+						limit = {
+							OR = {
+								tag = USA
+								is_in_array = { trade_agreement_partners = CHI }
+								has_war_with = USA
+							}
+							NOT = { tag = CHI }
+						}
+						set_variable = { sv_partner = CHI }
+					}
+					if = {
+						limit = { sv_can_supply = yes }
+						sv_sign_supply = yes
+					}
+					if = {
+						limit = { check_variable = { treasury > 50 } }
+						random_list = {
+							2 = { sv_buy_license = yes }
+							1 = { sv_host_lab = yes }
+							5 = { }
+						}
+					}
+				}
+			}
+		}
+	}
+}

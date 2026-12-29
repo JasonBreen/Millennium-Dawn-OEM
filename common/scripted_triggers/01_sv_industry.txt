@@ -1,0 +1,209 @@
+sv_full = {
+	has_game_rule = { rule = rule_corporate_history option = full }
+}
+
+sv_home = {
+	sv_full = yes
+	OR = {
+		tag = USA
+		tag = CHI
+	}
+	NOT = { has_country_flag = collapsed_nation }
+}
+
+sv_pc_live = {
+	sv_home = yes
+	check_variable = { global.sv_pc_stage > 0 }
+	check_variable = { global.sv_pc_stage < 4 }
+	check_variable = { global.num_days < global.sv_pc_deadline }
+	country_exists = USA
+	country_exists = CHI
+}
+
+sv_pc_review = {
+	sv_pc_live = yes
+	tag = USA
+	check_variable = { global.sv_pc_stage = 1 }
+}
+
+sv_pc_reply = {
+	sv_pc_live = yes
+	tag = CHI
+	check_variable = { global.sv_pc_stage = 2 }
+}
+
+sv_pc_counter = {
+	sv_pc_live = yes
+	tag = USA
+	check_variable = { global.sv_pc_stage = 3 }
+}
+
+sv_pc_funded = {
+	CHI = {
+		check_variable = { treasury > 1.999 }
+		NOT = { has_active_mission = bankruptcy_incoming_collapse }
+		NOT = { has_country_flag = MD_skip_treasury_cost }
+	}
+}
+
+sv_can_invest = {
+	sv_home = yes
+	NOT = { has_active_mission = bankruptcy_incoming_collapse }
+	NOT = { has_country_flag = MD_skip_treasury_cost }
+}
+
+sv_authority = {
+	sv_home = yes
+	OR = {
+		has_war = yes
+		AND = {
+			tag = USA
+			congress_medium_support_trigger = yes
+		}
+		AND = {
+			tag = CHI
+			has_stability > 0.45
+			OR = {
+				has_government = communism
+				has_country_flag = CHI_alibaba_state_supervision
+				has_political_power > 99
+			}
+		}
+	}
+}
+
+sv_can_back = {
+	sv_can_invest = yes
+	NOT = { check_variable = { sv_flagship > 0 } }
+	check_variable = { sv_selected > 0 }
+	check_variable = { global.month < 10 }
+	check_variable = { treasury > 0.999 }
+}
+
+sv_managing = {
+	sv_home = yes
+	check_variable = { sv_flagship > 0 }
+	check_variable = { sv_flagship = sv_selected }
+	check_variable = { global.month < 10 }
+}
+
+sv_can_expand = {
+	sv_managing = yes
+	sv_can_invest = yes
+	check_variable = { sv_budget < 3 }
+	check_variable = { treasury > 0.999 }
+}
+
+sv_can_tender = {
+	sv_can_invest = yes
+	ai_race_full_mode = yes
+	ai_race_active = yes
+	check_variable = { ai_race_stage > 0 }
+	check_variable = { sv_tender > 0 }
+	check_variable = { sv_tender < 3 }
+	check_variable = { global.num_days < sv_quote_until }
+}
+
+sv_pay_a = {
+	sv_can_tender = yes
+	check_variable = { sv_offer_a > 0 }
+	check_variable = { var = treasury value = sv_price_a compare = greater_than_or_equals }
+	OR = {
+		check_variable = { sv_tender = 1 }
+		AND = {
+			sv_authority = yes
+			has_political_power > 24
+		}
+	}
+}
+
+sv_pay_b = {
+	sv_can_tender = yes
+	check_variable = { sv_offer_b > 0 }
+	check_variable = { var = treasury value = sv_price_b compare = greater_than_or_equals }
+	OR = {
+		check_variable = { sv_tender = 2 }
+		AND = {
+			sv_authority = yes
+			has_political_power > 24
+		}
+	}
+}
+
+sv_lobby_active = {
+	sv_home = yes
+	check_variable = { global.num_days < sv_lobby_until }
+}
+
+sv_has_partner = {
+	has_variable = sv_partner
+	var:sv_partner = {
+		exists = yes
+		NOT = { has_country_flag = collapsed_nation }
+	}
+	NOT = { has_war_with = var:sv_partner }
+}
+
+sv_foreign_deal = {
+	sv_full = yes
+	ai_race_active = yes
+	ai_race_full_mode = yes
+	sv_has_partner = yes
+	var:sv_partner = { sv_home = yes }
+	check_variable = { treasury > 2.999 }
+	NOT = { has_country_flag = MD_skip_treasury_cost }
+	NOT = { has_active_mission = bankruptcy_incoming_collapse }
+}
+
+sv_can_host = {
+	sv_foreign_deal = yes
+	NOT = { has_country_flag = sv_has_hosted }
+	var:sv_partner = { NOT = { has_country_flag = sv_host_reserved } }
+}
+
+sv_can_license = {
+	sv_foreign_deal = yes
+	NOT = { has_country_flag = sv_license_term }
+	var:sv_partner = {
+		check_variable = { sv_model > 0 }
+		NOT = { has_country_flag = sv_restrict_exports }
+	}
+}
+
+sv_can_supply = {
+	sv_full = yes
+	ai_race_active = yes
+	ai_race_full_mode = yes
+	sv_has_partner = yes
+	NOT = { has_country_flag = sv_supply_term }
+	check_variable = { resource_produced@microchips > 4 }
+	var:sv_partner = {
+		sv_home = yes
+		ai_race_active = yes
+		NOT = { has_country_flag = sv_external_chips }
+	}
+}
+
+sv_can_rent = {
+	sv_home = yes
+	sv_can_invest = yes
+	sv_has_partner = yes
+	ai_race_active = yes
+	ai_race_full_mode = yes
+	check_variable = { treasury > 0.999 }
+	NOT = { has_country_flag = sv_compute_lease }
+	var:sv_partner = {
+		ai_race_active = yes
+		check_variable = { ai_race_stage > 0 }
+		check_variable = { ai_race_current_readiness > 0 }
+	}
+}
+
+sv_valid_license = {
+	has_country_flag = sv_license_term
+	var:sv_licensor = {
+		exists = yes
+		NOT = { has_country_flag = sv_restrict_exports }
+	}
+	NOT = { has_war_with = var:sv_licensor }
+}
