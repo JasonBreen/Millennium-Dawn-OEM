@@ -1,0 +1,456 @@
+sv_refresh = {
+	if = {
+		limit = { is_ai = no }
+		add_to_variable = { sv_dirty = 1 }
+	}
+}
+
+sv_startup = {
+	if = {
+		limit = {
+			sv_full = yes
+			NOT = { check_variable = { global.sv_key^num > 0 } }
+		}
+		sv_register_firms = yes
+		USA = { sv_setup_industry = yes }
+		CHI = { sv_setup_industry = yes }
+	}
+}
+
+sv_monthly = {
+	if = {
+		limit = { sv_full = yes }
+		sv_pc_expire = yes
+		if = {
+			limit = { has_variable = global.sv_pc_deadline }
+			sv_pc_refresh = yes
+		}
+		USA = { sv_run_country = yes }
+		CHI = { sv_run_country = yes }
+	}
+}
+
+sv_run_country = {
+	if = {
+		limit = {
+			exists = yes
+			sv_home = yes
+		}
+		if = {
+			limit = { NOT = { check_variable = { sv_year = global.year } } }
+			sv_new_year = yes
+		}
+		for_each_loop = {
+			array = sv_firms
+			value = sv_id
+			set_temp_variable = { sv_pace = { value = sv_capital^sv_id multiply = 0.04 add = 3 add = { value = sv_track^sv_id multiply = 0.1 } } }
+			if = {
+				limit = { check_variable = { sv_flagship = sv_id } }
+				add_to_temp_variable = { sv_pace = sv_budget }
+			}
+			else_if = {
+				limit = { check_variable = { sv_capital^sv_id > 30 } }
+				add_to_temp_variable = { sv_pace = 1.5 }
+			}
+			add_to_variable = { sv_work^sv_id = sv_pace }
+		}
+		if = {
+			limit = { check_variable = { global.month = 6 } }
+			sv_lobby = yes
+		}
+		if = {
+			limit = { check_variable = { global.month = 12 } }
+			sv_close_year = yes
+		}
+		if = {
+			limit = {
+				has_variable = sv_lobby_until
+				sv_lobby_active = no
+			}
+			clear_variable = sv_lobby_until
+			add_to_variable = { sv_influence^sv_sponsor = 2 }
+			sv_coalitions = yes
+		}
+		sv_procurement_tick = yes
+		sv_refresh = yes
+	}
+}
+
+sv_new_year = {
+	set_variable = { sv_year = global.year }
+	clear_variable = sv_flagship
+	clear_variable = sv_budget
+	clear_variable = sv_endorsed
+	clear_variable = sv_issue
+	sv_read_history = yes
+	if = {
+		limit = { tag = USA }
+		if = {
+			limit = {
+				OR = {
+					has_country_flag = USA_sun_oracle_acquisition
+					has_country_flag = USA_oracle_sun_acquired
+				}
+			}
+			set_variable = { sv_parent^44 = 11 }
+		}
+		else_if = {
+			limit = {
+				OR = {
+					has_country_flag = USA_microsoft_sun_absorbed_into_azure
+					has_country_flag = USA_microsoft_sun_full_integration
+				}
+			}
+			set_variable = { sv_parent^44 = 2 }
+		}
+	}
+	clear_array = sv_firms
+	for_each_loop = {
+		array = sv_register
+		value = sv_id
+		if = {
+			limit = {
+				check_variable = { var = sv_year value = global.sv_entry^sv_id compare = greater_than_or_equals }
+				NOT = { check_variable = { sv_parent^sv_id > 0 } }
+			}
+			add_to_array = { sv_firms = sv_id }
+			if = {
+				limit = { check_variable = { sv_strategy^sv_id = 0 } }
+				set_variable = { sv_capital^sv_id = 25 }
+				set_variable = { sv_influence^sv_id = 12 }
+			}
+			if = {
+				limit = { check_variable = { sv_year = global.sv_change^sv_id } }
+				set_variable = { sv_successor^sv_id = 1 }
+			}
+			if = {
+				limit = { check_variable = { sv_successor^sv_id = 2 } check_variable = { sv_strikes^sv_id = 0 } }
+				set_variable = { sv_successor^sv_id = 1 }
+			}
+			set_variable = { sv_work^sv_id = 0 }
+			set_variable = { sv_strategy^sv_id = 1 }
+			if = {
+				limit = {
+					OR = {
+						check_variable = { sv_capital^sv_id < 20 }
+						AND = {
+							check_variable = { sv_successor^sv_id = 1 }
+							check_variable = { sv_capital^sv_id < 35 }
+						}
+					}
+				}
+				set_variable = { sv_strategy^sv_id = 2 }
+			}
+			set_variable = { sv_market^sv_id = 1 }
+			if = {
+				limit = {
+					check_variable = { sv_capital^sv_id > 14 }
+					NOT = { has_war = yes }
+				}
+				random = {
+					chance = 50
+					set_variable = { sv_market^sv_id = 2 }
+				}
+			}
+		}
+	}
+	set_variable = { sv_cursor = 0 }
+	set_variable = { sv_selected = sv_firms^0 }
+	sv_coalitions = yes
+	if = {
+		limit = { is_ai = yes check_variable = { sv_firms^num > 0 } }
+		set_temp_variable = { sv_seed = { value = sv_year add = THIS.id } }
+		modulo_temp_variable = { var = sv_seed value = sv_firms^num }
+		set_variable = { sv_selected = sv_firms^sv_seed }
+		if = {
+			limit = { check_variable = { treasury > 20 } }
+			sv_back = yes
+		}
+	}
+	sv_refresh = yes
+}
+
+sv_coalitions = {
+	clear_variable = sv_chair
+	clear_variable = sv_lead
+	clear_variable = sv_opposition
+	clear_variable = sv_lobbyist
+	for_loop_effect = {
+		start = 1
+		end = 5
+		value = sv_side
+		set_variable = { sv_votes^sv_side = 0 }
+	}
+	for_each_loop = {
+		array = sv_firms
+		value = sv_id
+		set_variable = { sv_bloc^sv_id = sv_market^sv_id }
+		if = {
+			limit = { check_variable = { sv_issue = 1 } }
+			set_variable = { sv_bloc^sv_id = { value = sv_strategy^sv_id add = 2 } }
+		}
+		set_temp_variable = { sv_side = sv_bloc^sv_id }
+		add_to_variable = { sv_votes^sv_side = sv_influence^sv_id }
+		if = {
+			limit = { check_variable = { sv_influence^sv_id > sv_lead } }
+			set_variable = { sv_lead = sv_influence^sv_id }
+			set_variable = { sv_chair = sv_id }
+		}
+	}
+	for_each_loop = {
+		array = sv_firms
+		value = sv_id
+		if = {
+			limit = {
+				NOT = { check_variable = { sv_bloc^sv_id = sv_bloc^sv_chair } }
+				check_variable = { sv_influence^sv_id > sv_opposition }
+			}
+			set_variable = { sv_opposition = sv_influence^sv_id }
+			set_variable = { sv_lobbyist = sv_id }
+		}
+	}
+}
+
+sv_lobby = {
+	set_variable = { sv_issue = 1 }
+	sv_coalitions = yes
+	if = {
+		limit = {
+			check_variable = { sv_lobbyist > 0 }
+			check_variable = { sv_opposition > 15 }
+		}
+		set_variable = { sv_sponsor = sv_chair }
+		set_variable = { sv_challenger = sv_lobbyist }
+		set_variable = { sv_lobby_until = { value = global.num_days add = 60 } }
+		country_event = { id = sv_industry.3 days = 1 }
+	}
+}
+
+sv_back = {
+	if = {
+		limit = { sv_can_back = yes }
+		set_variable = { sv_flagship = sv_selected }
+		set_variable = { sv_budget = 1 }
+		set_temp_variable = { treasury_change = -1 }
+		modify_treasury_effect = yes
+		add_to_variable = { sv_influence^sv_flagship = 3 }
+		sv_coalitions = yes
+		sv_refresh = yes
+	}
+}
+
+sv_expand = {
+	if = {
+		limit = { sv_can_expand = yes }
+		add_to_variable = { sv_budget = 1 }
+		set_temp_variable = { treasury_change = -1 }
+		modify_treasury_effect = yes
+		sv_refresh = yes
+	}
+}
+
+sv_close_year = {
+	sv_read_history = yes
+	clear_variable = sv_winner
+	clear_variable = sv_best
+	clear_variable = sv_return
+	clear_variable = sv_chip_lead
+	clear_variable = sv_platform_lead
+	clear_variable = sv_lab_lead
+	set_variable = { sv_last_flagship = sv_flagship }
+	for_each_loop = {
+		array = sv_firms
+		value = sv_id
+		sv_launch = yes
+	}
+	sv_coalitions = yes
+	sv_year_research = yes
+	sv_find_buyout = yes
+	if = {
+		limit = { is_ai = no }
+		country_event = { id = sv_industry.4 days = 1 }
+	}
+}
+
+# Effect: sv_launch
+# Purpose: Settle one firm's launch and record the strongest suppliers.
+# Parameters:
+# - sv_id: registry index in the current country's active roster
+sv_launch = {
+	set_temp_variable = { sv_margin = 12 }
+	set_temp_variable = { sv_demand = 6 }
+	if = {
+		limit = { check_variable = { sv_strategy^sv_id = 2 } }
+		set_temp_variable = { sv_margin = 10 }
+		add_to_temp_variable = { sv_demand = 12 }
+	}
+	if = {
+		limit = { check_variable = { sv_market^sv_id = 2 } }
+		add_to_temp_variable = { sv_margin = 3 }
+		if = {
+			limit = {
+				OR = {
+					has_war = yes
+					has_country_flag = CHI_huawei_entity_list_defiance
+				}
+				check_variable = { sv_id = 27 }
+			}
+			subtract_from_temp_variable = { sv_demand = 18 }
+		}
+		else_if = {
+			limit = { has_war = yes }
+			subtract_from_temp_variable = { sv_demand = 14 }
+		}
+		else = { add_to_temp_variable = { sv_demand = { value = trade_agreement_partners^num min = 10 } } }
+	}
+	if = {
+		limit = { check_variable = { sv_bloc^sv_id = sv_endorsed } }
+		add_to_temp_variable = { sv_demand = 6 }
+	}
+	random_list = {
+		20 = { subtract_from_temp_variable = { sv_demand = 26 } }
+		55 = { }
+		25 = { add_to_temp_variable = { sv_demand = 14 } }
+	}
+	set_variable = { sv_sales^sv_id = { value = sv_work^sv_id add = sv_demand add = sv_track^sv_id clamp = { min = 1 max = 100 } } }
+	set_variable = { sv_profit^sv_id = { value = sv_sales^sv_id multiply = sv_margin multiply = 0.01 subtract = 7 } }
+	set_variable = { sv_capital^sv_id = { value = sv_capital^sv_id add = sv_profit^sv_id clamp = { min = 1 max = 80 } } }
+	set_variable = { sv_influence^sv_id = { value = sv_influence^sv_id multiply = 0.75 add = { value = sv_sales^sv_id multiply = 0.25 } clamp = { min = 1 max = 100 } } }
+	if = {
+		limit = { check_variable = { sv_profit^sv_id < 0 } }
+		add_to_variable = { sv_strikes^sv_id = 1 }
+		if = {
+			limit = { check_variable = { sv_strikes^sv_id = 2 } }
+			set_variable = { sv_successor^sv_id = 2 }
+		}
+	}
+	else = { set_variable = { sv_strikes^sv_id = 0 } }
+	if = {
+		limit = { check_variable = { sv_sales^sv_id > sv_best } }
+		set_variable = { sv_best = sv_sales^sv_id }
+		set_variable = { sv_winner = sv_id }
+	}
+	if = {
+		limit = { check_variable = { sv_flagship = sv_id } }
+		set_variable = { sv_return = { value = sv_profit^sv_id multiply = 0.2 max = 0 } }
+		set_temp_variable = { treasury_change = sv_return }
+		modify_treasury_effect = yes
+	}
+	if = {
+		limit = {
+			check_variable = { global.sv_role^sv_id = 1 }
+			check_variable = { sv_sales^sv_id > sv_sales^sv_chip_lead }
+		}
+		set_variable = { sv_chip_lead = sv_id }
+	}
+	if = {
+		limit = {
+			check_variable = { global.sv_role^sv_id = 2 }
+			check_variable = { sv_sales^sv_id > sv_sales^sv_platform_lead }
+		}
+		set_variable = { sv_platform_lead = sv_id }
+	}
+	if = {
+		limit = {
+			check_variable = { global.sv_role^sv_id = 4 }
+			check_variable = { sv_sales^sv_id > sv_sales^sv_lab_lead }
+		}
+		set_variable = { sv_lab_lead = sv_id }
+	}
+	if = {
+		limit = { check_variable = { sv_sales^sv_id > 64 } }
+		if = {
+			limit = { check_variable = { global.sv_role^sv_id = 3 } }
+			add_to_variable = { sv_defense = 1 }
+		}
+		else_if = {
+			limit = { check_variable = { global.sv_role^sv_id = 6 } }
+			add_to_variable = { sv_network = 1 }
+		}
+		else = { add_to_variable = { sv_use = 1 } }
+	}
+}
+
+sv_side_with_chair = {
+	if = {
+		limit = { sv_lobby_active = yes }
+		set_variable = { sv_endorsed = sv_bloc^sv_sponsor }
+		add_to_variable = { sv_influence^sv_sponsor = 5 }
+		add_political_power = 5
+		clear_variable = sv_lobby_until
+		sv_coalitions = yes
+		sv_refresh = yes
+	}
+}
+
+sv_side_with_rival = {
+	if = {
+		limit = { sv_lobby_active = yes }
+		set_variable = { sv_endorsed = sv_bloc^sv_challenger }
+		add_to_variable = { sv_influence^sv_challenger = 12 }
+		add_political_power = -10
+		clear_variable = sv_lobby_until
+		sv_coalitions = yes
+		sv_refresh = yes
+	}
+}
+
+sv_choose_firm = {
+	if = {
+		limit = { check_variable = { sv_cursor < 0 } }
+		set_variable = { sv_cursor = { value = sv_firms^num subtract = 1 } }
+	}
+	else_if = {
+		limit = { NOT = { check_variable = { sv_cursor < sv_firms^num } } }
+		set_variable = { sv_cursor = 0 }
+	}
+	set_variable = { sv_selected = sv_firms^sv_cursor }
+	sv_refresh = yes
+}
+
+# Authored company histories handle their own mergers. Independent entrants can sell after three losing launches.
+sv_find_buyout = {
+	clear_variable = sv_target
+	if = {
+		limit = { check_variable = { sv_capital^sv_winner > 25 } }
+		set_temp_variable = { sv_found = 0 }
+		for_each_loop = {
+			array = sv_firms
+			value = sv_id
+			break = sv_found
+			if = {
+				limit = {
+					OR = {
+						AND = { check_variable = { sv_id > 16 } check_variable = { sv_id < 24 } }
+						AND = { check_variable = { sv_id > 32 } check_variable = { sv_id < 40 } }
+						check_variable = { sv_id > 44 }
+					}
+					NOT = { check_variable = { sv_id = sv_winner } }
+					NOT = { check_variable = { sv_id = sv_contractor } }
+					NOT = { is_in_array = { sv_parent = sv_id } }
+					check_variable = { sv_strikes^sv_id > 2 }
+				}
+				set_variable = { sv_target = sv_id }
+				set_temp_variable = { sv_found = 1 }
+			}
+		}
+	}
+	if = {
+		limit = { check_variable = { sv_target > 0 } }
+		set_variable = { sv_buyer = sv_winner }
+		country_event = { id = sv_industry.7 days = 1 }
+		country_event = { id = sv_industry.8 days = 25 }
+	}
+}
+
+sv_buyout = {
+	if = {
+		limit = { check_variable = { sv_target > 0 } }
+		set_variable = { sv_parent^sv_target = sv_buyer }
+		set_variable = { sv_last_purchase = sv_target }
+		subtract_from_variable = { sv_capital^sv_buyer = 5 }
+		add_to_variable = { sv_influence^sv_buyer = 8 }
+		clear_variable = sv_target
+		sv_refresh = yes
+	}
+}

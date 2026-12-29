@@ -1,0 +1,124 @@
+# The PC business is an asset. Both parent companies stay independent.
+sv_pc_start = {
+	if = {
+		limit = { NOT = { has_variable = global.sv_pc_stage } }
+		set_variable = { global.sv_pc_stage = 1 }
+		set_variable = { global.sv_pc_deadline = { value = global.num_days add = 210 } }
+		country_event = { id = sv_industry.1 days = 210 }
+		sv_pc_refresh = yes
+	}
+}
+
+sv_pc_refresh = {
+	set_variable = { global.sv_pc_days = { value = global.sv_pc_deadline subtract = global.num_days max = 0 } }
+	if = {
+		limit = { check_variable = { global.sv_pc_stage > 3 } }
+		clear_variable = global.sv_pc_days
+		clear_variable = global.sv_pc_deadline
+	}
+	USA = { sv_refresh = yes }
+	CHI = { sv_refresh = yes }
+}
+
+sv_pc_terms = {
+	if = {
+		limit = { sv_pc_review = yes }
+		set_variable = { global.sv_pc_stage = 2 }
+		CHI = { country_event = { id = CHI_semiconductor_events.311 days = 1 } }
+		sv_pc_refresh = yes
+	}
+}
+
+sv_pc_revise = {
+	if = {
+		limit = { sv_pc_reply = yes }
+		set_variable = { global.sv_pc_stage = 3 }
+		USA = { country_event = { id = sv_industry.2 days = 1 } }
+		sv_pc_refresh = yes
+	}
+}
+
+sv_pc_sign = {
+	if = {
+		limit = {
+			OR = {
+				sv_pc_reply = yes
+				sv_pc_counter = yes
+			}
+			sv_pc_funded = yes
+		}
+		if = {
+			limit = { sv_pc_counter = yes }
+			set_global_flag = GLOBAL_sv_pc_short_terms
+			USA = { add_political_power = -15 }
+		}
+		set_variable = { global.sv_pc_stage = 4 }
+		CHI = {
+			set_country_flag = CHI_lenovo_ibm_pc_acquired
+			set_country_flag = CHI_lenovo_security_undertakings
+			set_temp_variable = { treasury_change = -2 }
+			modify_treasury_effect = yes
+			add_political_power = -20
+			add_tech_bonus = {
+				name = CHI_semiconductor_events.310.t
+				bonus = 0.15
+				uses = 1
+				category = CAT_information_technology
+			}
+			add_to_variable = { sv_capital^26 = 8 }
+		}
+		USA = {
+			set_country_flag = USA_ibm_pc_divested
+			add_timed_idea = { idea = USA_corporate_research_program days = 180 }
+			USA_apply_competition_policy = yes
+			add_to_variable = { sv_capital^1 = 4 }
+		}
+		sv_pc_refresh = yes
+	}
+}
+
+sv_pc_retain = {
+	USA = {
+		set_country_flag = USA_ibm_pc_retained
+		add_to_variable = { sv_capital^1 = 2 }
+	}
+	CHI = { set_country_flag = CHI_lenovo_organic_growth }
+	sv_pc_refresh = yes
+}
+
+sv_pc_veto = {
+	if = {
+		limit = {
+			OR = {
+				sv_pc_review = yes
+				sv_pc_counter = yes
+			}
+		}
+		set_variable = { global.sv_pc_stage = 5 }
+		add_political_power = -25
+		add_timed_idea = { idea = USA_corporate_industrial_program days = 180 }
+		USA_apply_private_adjustment = yes
+		sv_pc_retain = yes
+	}
+}
+
+sv_pc_withdraw = {
+	if = {
+		limit = { sv_pc_reply = yes }
+		set_country_flag = CHI_lenovo_terms_refused
+		set_variable = { global.sv_pc_stage = 6 }
+		sv_pc_retain = yes
+	}
+}
+
+sv_pc_expire = {
+	if = {
+		limit = {
+			check_variable = { global.sv_pc_stage > 0 }
+			check_variable = { global.sv_pc_stage < 4 }
+			NOT = { check_variable = { global.num_days < global.sv_pc_deadline } }
+		}
+		set_variable = { global.sv_pc_stage = 7 }
+		sv_pc_retain = yes
+	}
+}

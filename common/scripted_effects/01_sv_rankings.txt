@@ -1,0 +1,79 @@
+ai_race_industry_weights = {
+	set_temp_variable = { ai_elapsed = { value = global.year subtract = 2016 clamp = { min = 0 max = 10 } } }
+	resize_array = { array = global.ai_race_weights size = 7 value = 0 }
+	set_variable = { global.ai_race_weights^1 = { value = ai_elapsed multiply = 1.5 add = 10 } }
+	set_variable = { global.ai_race_weights^2 = { value = ai_elapsed multiply = -1.5 add = 30 } }
+	set_variable = { global.ai_race_weights^3 = 15 }
+	set_variable = { global.ai_race_weights^4 = { value = ai_elapsed add = 10 } }
+	set_variable = { global.ai_race_weights^5 = { value = ai_elapsed add = 5 } }
+	set_variable = { global.ai_race_weights^6 = { value = ai_elapsed multiply = -2 add = 30 } }
+}
+
+ai_race_industry_scores = {
+	resize_array = { array = ai_race_scores size = 7 value = 0 }
+	set_temp_variable = { ai_domestic = { value = resource_produced@microchips max = 0 } }
+	set_temp_variable = { ai_need = { value = resource_consumed@microchips max = ai_race_demand_microchips max = 1 } }
+	set_temp_variable = { ai_usable = ai_race_capability_funded_usable }
+	set_temp_variable = { ai_access = sv_model }
+	if = {
+		limit = { sv_valid_license = yes }
+		set_temp_variable = { ai_access = { value = ai_access max = sv_rights } }
+	}
+	set_variable = { ai_race_scores^1 = { value = ai_race_effective_capability max = ai_access min = 100 } }
+	set_variable = { ai_race_scores^2 = { value = ai_usable add = { value = ai_race_network_available multiply = 0.25 min = 25 } add = { value = sv_network min = 10 } min = 100 } }
+	if = {
+		limit = { ai_race_outcomes_only_mode = yes }
+		set_variable = { ai_race_scores^2 = { value = resource@microchips clamp = { min = 0 max = 60 } add = { value = ai_race_effective_capability multiply = 0.4 } } }
+	}
+	set_variable = { ai_race_scores^3 = { value = ai_domestic multiply = 100 divide = ai_need min = 100 } }
+	set_variable = { ai_race_scores^4 = { value = sv_use min = 45 add = { value = ai_usable multiply = 0.5 } add = { value = ai_race_effective_capability multiply = 0.15 } min = 100 } }
+	set_variable = { ai_race_scores^5 = { value = sv_defense multiply = 3 min = 40 add = { value = ai_usable multiply = 0.45 } } }
+	if = {
+		limit = { has_doctrine = high_technology_army }
+		add_to_variable = { ai_race_scores^5 = { value = ai_race_effective_capability multiply = 0.35 } }
+	}
+	set_variable = { ai_race_scores^6 = { value = ai_race_capability_external add = { value = sv_research multiply = 2 } add = { value = ai_race_stage_months multiply = 0.2 min = 12 } min = 100 } }
+	set_variable = { ai_race_scores^0 = 0 }
+	for_loop_effect = {
+		start = 1
+		end = 7
+		value = ai_column
+		clamp_variable = { var = ai_race_scores^ai_column min = 0 max = 100 }
+		add_to_variable = { ai_race_scores^0 = { value = ai_race_scores^ai_column multiply = global.ai_race_weights^ai_column multiply = 0.01 } }
+	}
+}
+
+# Sorting a column is local to the observer. It cannot rearrange the purchase queue.
+ai_race_read_board = {
+	clear_array = ai_race_board
+	clear_array = ai_race_points
+	clear_array = ai_race_places
+	clear_temp_array = ai_values
+	clear_temp_array = ai_countries
+	set_temp_variable = { ai_column = ai_race_column }
+	for_each_loop = {
+		array = global.ai_race_ranked_participants
+		value = ai_entry
+		var:ai_entry = {
+			add_to_temp_array = { ai_values = ai_race_scores^ai_column }
+			add_to_temp_array = { ai_countries = THIS }
+		}
+	}
+	set_temp_variable = { ai_size = ai_countries^num }
+	for_loop_effect = {
+		end = ai_size
+		value = ai_position
+		if = {
+			limit = { check_variable = { ai_column = 0 } }
+			set_temp_variable = { ai_idx = 0 }
+		}
+		else = { find_highest_in_array = { array = ai_values index = ai_idx } }
+		add_to_array = { ai_race_board = ai_countries^ai_idx }
+		add_to_array = { ai_race_points = ai_values^ai_idx }
+		set_temp_variable = { ai_place = { value = ai_position add = 1 } }
+		add_to_array = { ai_race_places = ai_place }
+		remove_from_temp_array = { array = ai_countries index = ai_idx }
+		remove_from_temp_array = { array = ai_values index = ai_idx }
+	}
+	sv_refresh = yes
+}
