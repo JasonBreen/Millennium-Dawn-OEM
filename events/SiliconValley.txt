@@ -23,7 +23,10 @@ country_event = {
 		}
 		log = "[GetDateText]: [Root.GetTag]: sv_industry.2.a executed"
 		sv_pc_sign = yes
-		ai_chance = { base = 65 }
+		ai_chance = {
+			base = 65
+			modifier = { factor = 0.25 has_political_power < 40 }
+		}
 	}
 
 	option = {
@@ -31,7 +34,11 @@ country_event = {
 		trigger = { sv_pc_counter = yes }
 		log = "[GetDateText]: [Root.GetTag]: sv_industry.2.b executed"
 		sv_pc_veto = yes
-		ai_chance = { base = 35 }
+		ai_chance = {
+			base = 35
+			# A veto costs 15 less political power and may be the only live option.
+			modifier = { factor = 2 has_active_mission = bankruptcy_incoming_collapse }
+		}
 	}
 
 	option = {
@@ -62,7 +69,11 @@ country_event = {
 		trigger = { sv_lobby_active = yes }
 		log = "[GetDateText]: [Root.GetTag]: sv_industry.3.b executed"
 		sv_side_with_rival = yes
-		ai_chance = { base = 35 }
+		ai_chance = {
+			base = 35
+			modifier = { factor = 0 has_political_power < 10 }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
 	}
 
 	option = {
@@ -167,7 +178,10 @@ country_event = {
 		set_variable = { sv_strikes^sv_target = 0 }
 		clear_variable = sv_target
 		sv_refresh = yes
-		ai_chance = { base = 40 }
+		ai_chance = {
+			base = 40
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
 	}
 }
 

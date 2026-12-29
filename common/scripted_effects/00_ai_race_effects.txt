@@ -103,6 +103,7 @@ ai_race_rebuild_frontier_and_ranking = {
 		array = global.ai_race_participants
 		ai_race_industry_scores = yes
 	}
+	set_temp_variable = { ai_race_previous_count = global.ai_race_ranked_participants^num }
 	clear_array = global.ai_race_ranked_participants
 	clear_variable = global.ai_race_frontier_capability
 	set_temp_variable = { ai_race_sort_for_purchase = 0 }
@@ -119,6 +120,16 @@ ai_race_rebuild_frontier_and_ranking = {
 				set_variable = { global.ai_race_frontier_capability = ai_race_effective_capability }
 			}
 			add_to_temp_variable = { ai_race_next_rank = 1 }
+		}
+	}
+	if = {
+		limit = {
+			check_variable = { ai_race_previous_count = 0 }
+			check_variable = { global.ai_race_ranked_participants^num > 0 }
+		}
+		every_country = {
+			limit = { is_ai = no }
+			unlock_decision_category_tooltip = ai_race_standings
 		}
 	}
 	for_each_loop = {
