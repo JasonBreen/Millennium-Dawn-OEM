@@ -1,0 +1,1031 @@
+POL_elect_chambers = {
+	resize_temp_array = { array = leg_weights size = 27 value = 0 }
+	for_loop_effect = {
+		end = 24
+		value = pol_party
+		set_temp_variable = { leg_weights^pol_party = { value = party_pop_elect_array^pol_party max = 0 } }
+	}
+	set_temp_variable = { leg_size = 460 }
+	legislature_allocate_seats = yes
+	if = {
+		limit = { check_variable = { leg_weight_sum > 0 } }
+		for_loop_effect = {
+			end = 27
+			value = pol_party
+			set_variable = { POL_sejm^pol_party = leg_seats^pol_party }
+			set_temp_variable = { leg_weights^pol_party = { value = leg_weights^pol_party multiply = { value = leg_weights^pol_party add = 0.15 } } }
+		}
+		set_temp_variable = { leg_size = 100 }
+		legislature_allocate_seats = yes
+		for_loop_effect = {
+			end = 27
+			value = pol_party
+			set_variable = { POL_senate^pol_party = leg_seats^pol_party }
+		}
+		add_to_variable = { POL_term = 1 }
+		clear_variable = POL_crossed
+		clear_variable = POL_motion
+		clear_variable = POL_whip
+		clear_variable = POL_fracture
+		clear_variable = POL_setbacks
+		clear_variable = POL_seated_nominee
+		POL_update_coalition = yes
+		log = "[GetDateText]: [ROOT.GetTag]: Sejm term [?POL_term|0], government [?POL_majority|0] seats"
+	}
+	else = {
+		log = "[GetDateText]: [ROOT.GetTag]: Sejm retained previous allocation because no eligible votes were recorded"
+	}
+}
+
+POL_update_coalition = {
+	set_variable = { POL_majority = 0 }
+	set_variable = { POL_upper_majority = 0 }
+	for_loop_effect = {
+		end = 24
+		value = pol_party
+		if = {
+			limit = {
+				OR = {
+					check_variable = { pol_party = ruling_party }
+					is_in_array = { gov_coalition_array = pol_party }
+				}
+			}
+			add_to_variable = { POL_majority = POL_sejm^pol_party }
+			add_to_variable = { POL_upper_majority = POL_senate^pol_party }
+		}
+	}
+}
+
+POL_open_register = {
+	if = {
+		limit = {
+			original_tag = POL
+			NOT = { has_variable = POL_term }
+		}
+		resize_array = { array = POL_law size = 26 value = 0 }
+		resize_array = { array = POL_text size = 26 value = 0 }
+		resize_array = { array = POL_last size = 26 value = 0 }
+		resize_array = { array = POL_year size = 26 value = 0 }
+		resize_array = { array = POL_funded size = 26 value = 0 }
+		resize_array = { array = POL_authority size = 26 value = 0 }
+		resize_array = { array = POL_grant size = 26 value = 0 }
+		resize_array = { array = POL_started size = 26 value = 0 }
+		resize_array = { array = POL_effective size = 26 value = 0 }
+		resize_array = { array = POL_historic size = 26 value = 0 }
+		resize_array = { array = POL_once size = 26 value = 0 }
+		resize_array = { array = POL_votes size = 26 value = 0 }
+		resize_array = { array = POL_against size = 26 value = 0 }
+		resize_array = { array = POL_abstained size = 26 value = 0 }
+		resize_array = { array = POL_sejm size = 27 value = 0 }
+		resize_array = { array = POL_senate size = 27 value = 0 }
+		set_variable = { POL_sejm^1 = 201 }
+		set_variable = { POL_senate^1 = 51 }
+		set_variable = { POL_sejm^2 = 60 }
+		set_variable = { POL_senate^2 = 8 }
+		set_variable = { POL_sejm^3 = 164 }
+		set_variable = { POL_senate^3 = 28 }
+		set_variable = { POL_sejm^15 = 27 }
+		set_variable = { POL_senate^15 = 3 }
+		set_variable = { POL_sejm^24 = 6 }
+		set_variable = { POL_senate^24 = 5 }
+		set_variable = { POL_sejm^25 = 2 }
+		set_variable = { POL_senate^26 = 5 }
+		resize_array = { array = POL_price size = 26 value = 0 }
+		set_variable = { POL_price^1 = 104 }
+		set_variable = { POL_price^3 = 104 }
+		set_variable = { POL_price^4 = 104 }
+		set_variable = { POL_price^5 = 260 }
+		set_variable = { POL_price^6 = 156 }
+		set_variable = { POL_price^8 = 104 }
+		set_variable = { POL_price^12 = 208 }
+		set_variable = { POL_price^13 = 104 }
+		set_variable = { POL_price^14 = 156 }
+		set_variable = { POL_price^15 = 104 }
+		set_variable = { POL_price^16 = 104 }
+		set_variable = { POL_price^17 = 156 }
+		set_variable = { POL_price^18 = 104 }
+		set_variable = { POL_price^19 = 104 }
+		set_variable = { POL_price^20 = 104 }
+		set_variable = { POL_price^21 = 156 }
+		set_variable = { POL_price^22 = 104 }
+		set_variable = { POL_price^23 = 104 }
+		set_variable = { POL_price^24 = 104 }
+		resize_array = { array = POL_ally size = 26 value = 0 }
+		set_variable = { POL_ally^1 = 1 }
+		set_variable = { POL_ally^2 = 2 }
+		set_variable = { POL_ally^3 = 2 }
+		set_variable = { POL_ally^4 = 2 }
+		set_variable = { POL_ally^5 = 1 }
+		set_variable = { POL_ally^6 = 1 }
+		set_variable = { POL_ally^7 = 2 }
+		set_variable = { POL_ally^8 = 1 }
+		set_variable = { POL_ally^9 = 3 }
+		set_variable = { POL_ally^10 = 2 }
+		set_variable = { POL_ally^11 = 3 }
+		set_variable = { POL_ally^12 = 2 }
+		set_variable = { POL_ally^13 = 3 }
+		set_variable = { POL_ally^14 = 1 }
+		set_variable = { POL_ally^15 = 15 }
+		set_variable = { POL_ally^16 = 2 }
+		set_variable = { POL_ally^17 = 2 }
+		set_variable = { POL_ally^18 = 2 }
+		set_variable = { POL_ally^19 = 2 }
+		set_variable = { POL_ally^20 = 15 }
+		set_variable = { POL_ally^21 = 15 }
+		set_variable = { POL_ally^22 = 1 }
+		set_variable = { POL_ally^23 = 3 }
+		set_variable = { POL_ally^24 = 2 }
+		set_variable = { POL_term = 1 }
+		set_variable = { POL_sponsor = 1 }
+		set_variable = { POL_president = 3 }
+		set_variable = { POL_pres_terms = 1 }
+		set_variable = { POL_pres_year = 2000 }
+		set_variable = { POL_calendar = global.year }
+		set_variable = { POL_ceiling = 520 }
+		set_variable = { POL_first_grant = 1 }
+		set_variable = { POL_selected = 5 }
+		set_variable = { POL_incumbent_name = 1 }
+		if = {
+			limit = { has_idea = POL_homeland_defense_act_idea }
+			set_variable = { POL_law^5 = 1 }
+			set_variable = { POL_once^5 = 1 }
+			set_variable = { POL_authority^5 = 1 }
+			set_variable = { POL_started^5 = 1 }
+			set_variable = { POL_last^5 = 7 }
+			set_variable = { POL_grant^5 = POL_price^5 }
+		}
+		if = {
+			limit = { has_completed_focus = POL_guarantee_family_support }
+			set_variable = { POL_law^9 = 1 }
+			set_variable = { POL_once^9 = 1 }
+			set_variable = { POL_authority^9 = 1 }
+			set_variable = { POL_started^9 = 1 }
+			set_variable = { POL_last^9 = 7 }
+			set_variable = { POL_grant^9 = POL_price^9 }
+		}
+		if = {
+			limit = { has_completed_focus = POL_establish_cba }
+			set_variable = { POL_law^18 = 1 }
+			set_variable = { POL_once^18 = 1 }
+			set_variable = { POL_authority^18 = 1 }
+			set_variable = { POL_started^18 = 1 }
+			set_variable = { POL_last^18 = 7 }
+			set_variable = { POL_grant^18 = POL_price^18 }
+		}
+		if = {
+			limit = { date > 2001.9.1 }
+			POL_elect_chambers = yes
+			set_variable = { POL_estimated = 1 }
+		}
+		if = {
+			limit = { date > 2000.10.8 }
+			set_variable = { POL_pres_year = { value = global.year add = 1 } }
+			set_variable = { POL_president = ruling_party }
+			clear_variable = POL_incumbent_name
+			set_variable = { POL_estimated = 1 }
+		}
+		POL_update_coalition = yes
+		POL_reconcile_laws = yes
+		set_variable = { POL_remaining = { value = POL_ceiling subtract = POL_annual_cost } }
+		log = "[GetDateText]: [ROOT.GetTag]: Polish register opened with [?POL_majority|0] government deputies and [?POL_upper_majority|0] senators"
+	}
+}
+
+POL_count_blocs = {
+	set_temp_variable = { leg_yes = 0 }
+	set_temp_variable = { leg_no = 0 }
+	set_temp_variable = { leg_abstain = 0 }
+	set_temp_variable = { leg_quorum = 230 }
+	set_temp_variable = { pol_id = POL_bill }
+	set_temp_variable = { pol_text = POL_offer }
+	POL_cost_of_text = yes
+	set_variable = { POL_quote = pol_cost }
+	if = {
+		limit = { check_variable = { POL_repeal = 1 } }
+		set_variable = { POL_quote = 0 }
+	}
+	set_temp_variable = { pol_chamber = 0 }
+	if = {
+		limit = {
+			OR = {
+				check_variable = { POL_stage = 4 }
+				check_variable = { POL_stage = 9 }
+			}
+		}
+		set_temp_variable = { leg_quorum = 50 }
+		set_temp_variable = { pol_chamber = 1 }
+	}
+	for_loop_effect = {
+		end = 27
+		value = pol_party
+		set_temp_variable = { pol_bloc = POL_sejm^pol_party }
+		if = {
+			limit = { check_variable = { pol_chamber = 1 } }
+			set_temp_variable = { pol_bloc = POL_senate^pol_party }
+		}
+		if = {
+			limit = { check_variable = { pol_bloc > 0 } }
+			set_temp_variable = { pol_rate = 0.11 }
+			set_temp_variable = { pol_neutral = 0.09 }
+			if = {
+				limit = {
+					OR = {
+						check_variable = { pol_party = ruling_party }
+						is_in_array = { gov_coalition_array = pol_party }
+					}
+				}
+				set_temp_variable = { pol_rate = 0.82 }
+				set_temp_variable = { pol_neutral = 0.035 }
+				if = {
+					limit = { check_variable = { pol_party = ruling_party } }
+					add_to_temp_variable = { pol_rate = 0.06 }
+				}
+			}
+			if = {
+				limit = { check_variable = { pol_party = POL_ally^POL_bill } }
+				if = {
+					limit = { check_variable = { POL_repeal = 1 } }
+					add_to_temp_variable = { pol_rate = -0.18 }
+				}
+				else = {
+					add_to_temp_variable = { pol_rate = 0.36 }
+				}
+			}
+			if = {
+				limit = {
+					check_variable = { POL_source = 3 }
+					check_variable = { pol_party = POL_president }
+				}
+				add_to_temp_variable = { pol_rate = 0.32 }
+			}
+			if = {
+				limit = { check_variable = { POL_source = 4 } }
+				add_to_temp_variable = { pol_rate = 0.05 }
+			}
+			if = {
+				limit = { check_variable = { POL_source = 2 } }
+				add_to_temp_variable = { pol_rate = 0.025 }
+			}
+			if = {
+				limit = { check_variable = { POL_senate_source = 1 } }
+				add_to_temp_variable = { pol_rate = 0.04 }
+			}
+			if = {
+				limit = { check_variable = { POL_urgent = 1 } }
+				add_to_temp_variable = { pol_rate = -0.07 }
+			}
+			if = {
+				limit = { check_variable = { POL_quote > 125 } }
+				add_to_temp_variable = { pol_rate = -0.06 }
+			}
+			if = {
+				limit = { check_variable = { POL_offer = 1 } }
+				add_to_temp_variable = { pol_rate = 0.13 }
+			}
+			if = {
+				limit = { check_variable = { POL_bill = 25 } }
+				add_to_temp_variable = { pol_rate = -0.055 }
+			}
+			if = {
+				limit = { check_variable = { POL_stage = 7 } }
+				add_to_temp_variable = { pol_rate = -0.035 }
+			}
+			if = {
+				limit = {
+					check_variable = { POL_quote > 0 }
+					check_variable = { budget_balance_ratio < -0.03 }
+				}
+				add_to_temp_variable = { pol_rate = -0.055 }
+			}
+			set_temp_variable = { pol_turnout = { value = pol_bloc multiply = POL_attendance round = yes } }
+			set_temp_variable = { pol_abstain = { value = pol_turnout multiply = pol_neutral round = yes } }
+			set_temp_variable = { pol_votes = { value = pol_turnout subtract = pol_abstain } }
+			set_temp_variable = { pol_for = { value = pol_rate add = POL_lobby clamp = { min = 0 max = 1 } multiply = pol_votes round = yes } }
+			add_to_temp_variable = { leg_yes = pol_for }
+			add_to_temp_variable = { leg_abstain = pol_abstain }
+			add_to_temp_variable = { leg_no = { value = pol_votes subtract = pol_for } }
+		}
+	}
+	set_temp_variable = { leg_rule = 1 }
+	if = {
+		limit = {
+			OR = {
+				check_variable = { POL_stage = 5 }
+				check_variable = { POL_stage = 9 }
+			}
+		}
+		set_temp_variable = { leg_rule = 2 }
+	}
+	else_if = {
+		limit = { check_variable = { POL_stage = 7 } }
+		set_temp_variable = { leg_rule = 3 }
+	}
+	else_if = {
+		limit = { check_variable = { POL_bill = 25 } }
+		set_temp_variable = { leg_rule = 4 }
+	}
+	legislature_count_vote = yes
+	set_variable = { POL_yes = leg_yes }
+	set_variable = { POL_no = leg_no }
+	set_variable = { POL_abstain = leg_abstain }
+	set_variable = { POL_present = leg_present }
+	set_variable = { POL_pass = leg_pass }
+	set_variable = { POL_quorum = leg_quorum }
+	set_variable = { POL_needed = { value = leg_no add = 1 } }
+	if = {
+		limit = { check_variable = { leg_rule = 2 } }
+		add_to_variable = { POL_needed = leg_abstain }
+	}
+	else_if = {
+		limit = { check_variable = { leg_rule = 3 } }
+		set_variable = { POL_needed = { value = leg_present multiply = 3 add = 2 divide = 5 } }
+		set_variable = { POL_needed = { value = POL_needed subtract = { value = POL_needed mod = 1 } round = yes } }
+	}
+	else_if = {
+		limit = { check_variable = { leg_rule = 4 } }
+		set_variable = { POL_needed = { value = leg_present multiply = 2 add = 2 divide = 3 } }
+		set_variable = { POL_needed = { value = POL_needed subtract = { value = POL_needed mod = 1 } round = yes } }
+	}
+	set_variable = { POL_gap = { value = POL_needed subtract = POL_yes max = 0 } }
+	if = {
+		limit = { check_variable = { leg_rule = 1 } }
+		set_variable = { POL_gap = { value = POL_gap divide = 2 add = 0.01 round = yes } }
+	}
+	set_variable = { POL_days = { value = POL_due subtract = global.num_days max = 0 } }
+}
+
+POL_forecast = {
+	if = {
+		limit = {
+			check_variable = { POL_stage = 2 }
+			check_variable = { POL_repeal = 0 }
+			check_variable = { POL_law^POL_bill = 0 }
+		}
+		set_variable = { POL_offer = { value = 1 subtract = POL_offer } }
+		POL_count_blocs = yes
+		set_variable = { POL_alt_yes = POL_yes }
+		set_variable = { POL_alt_no = POL_no }
+		set_variable = { POL_alt_cost = POL_quote }
+		set_variable = { POL_offer = { value = 1 subtract = POL_offer } }
+	}
+	POL_count_blocs = yes
+}
+
+POL_record_division = {
+	POL_forecast = yes
+	set_variable = { POL_votes^POL_bill = POL_yes }
+	set_variable = { POL_against^POL_bill = POL_no }
+	set_variable = { POL_abstained^POL_bill = POL_abstain }
+	log = "[GetDateText]: [ROOT.GetTag]: Division [?POL_serial|0], stage [?POL_stage|0], bill [?POL_bill|0], yes [?POL_yes|0] no [?POL_no|0] abstain [?POL_abstain|0], passed [?POL_pass|0]"
+}
+
+# POL_finish_bill
+# Purpose: Archive the current proposal without replacing the active statute.
+# Parameters:
+# - pol_result: 1 enacted, 2 amended, 3 repealed, 4 defeated, 5 expired, 6 suspended
+POL_finish_bill = {
+	if = {
+		limit = { check_variable = { pol_result = 4 } }
+		add_to_variable = { POL_setbacks = 1 }
+	}
+	else_if = {
+		limit = { check_variable = { pol_result < 4 } }
+		clear_variable = POL_setbacks
+	}
+	set_variable = { POL_last^POL_bill = pol_result }
+	set_variable = { POL_year^POL_bill = global.year }
+	set_variable = { POL_previous = POL_recent }
+	set_variable = { POL_previous_outcome = POL_outcome }
+	set_variable = { POL_recent = POL_bill }
+	set_variable = { POL_outcome = pol_result }
+	if = {
+		limit = {
+			NOT = { POL_cabinet_control = yes }
+			OR = {
+				POL_manual_control = yes
+				check_variable = { pol_result = 4 }
+				check_variable = { POL_bill = 25 }
+			}
+			NOT = { check_variable = { pol_result = 6 } }
+		}
+		country_event = pol_sejm.10
+	}
+	log = "[GetDateText]: [ROOT.GetTag]: Closing bill [?POL_bill|0], proceeding [?POL_serial|0], outcome [?POL_outcome|0]"
+	clear_variable = POL_bill
+	clear_variable = POL_stage
+	clear_variable = POL_urgent
+	clear_variable = POL_repeal
+	clear_variable = POL_lobby
+	clear_variable = POL_offer
+	clear_variable = POL_due
+	clear_variable = POL_days
+	clear_variable = POL_due_stage
+	clear_variable = POL_due_serial
+	clear_variable = POL_owner
+	clear_variable = POL_disputed
+	clear_variable = POL_referendum
+	clear_variable = POL_protected
+	clear_variable = POL_filing
+	clear_variable = POL_senate_source
+	clear_variable = POL_source
+	clear_variable = POL_returned
+}
+
+POL_publish = {
+	if = {
+		limit = { check_variable = { POL_bill > 0 } }
+		if = {
+			limit = { check_variable = { POL_repeal = 1 } }
+			set_variable = { POL_law^POL_bill = 0 }
+			set_variable = { POL_authority^POL_bill = 0 }
+			set_variable = { POL_grant^POL_bill = 0 }
+			set_variable = { POL_text^POL_bill = 0 }
+			set_temp_variable = { pol_result = 3 }
+			POL_finish_bill = yes
+		}
+		else = {
+			set_temp_variable = { pol_result = 1 }
+			if = {
+				limit = { check_variable = { POL_law^POL_bill > 0 } }
+				set_temp_variable = { pol_result = 2 }
+			}
+			set_variable = { POL_law^POL_bill = pol_result }
+			set_variable = { POL_text^POL_bill = POL_offer }
+			set_variable = { POL_started^POL_bill = global.num_days }
+			set_variable = { POL_effective^POL_bill = 0 }
+			if = {
+				limit = {
+					check_variable = { POL_offer = 1 }
+					OR = {
+						check_variable = { POL_bill = 5 }
+						check_variable = { POL_bill = 7 }
+						check_variable = { POL_bill = 10 }
+						check_variable = { POL_bill = 12 }
+						check_variable = { POL_bill = 16 }
+						check_variable = { POL_bill = 18 }
+						check_variable = { POL_bill = 19 }
+						check_variable = { POL_bill = 24 }
+					}
+				}
+				add_to_variable = { POL_started^POL_bill = 90 }
+			}
+			if = {
+				limit = {
+					OR = {
+						check_variable = { POL_bill = 25 }
+						AND = {
+							check_variable = { POL_price^POL_bill = 0 }
+							NOT = { OR = {
+									check_variable = { POL_bill = 9 }
+									check_variable = { POL_bill = 11 }
+								} }
+						}
+					}
+				}
+				set_variable = { POL_authority^POL_bill = 1 }
+			}
+			if = {
+				limit = { check_variable = { POL_historic^POL_bill = 1 } }
+				set_variable = { POL_historic^POL_bill = 2 }
+			}
+			POL_finish_bill = yes
+		}
+		POL_reconcile_laws = yes
+	}
+}
+
+# POL_introduce
+# Purpose: Open a new version without touching any enacted text.
+# Parameters:
+# - pol_id: selected policy number
+POL_introduce = {
+	set_variable = { POL_bill = pol_id }
+	add_to_variable = { POL_serial = 1 }
+	set_variable = { POL_source = POL_sponsor }
+	set_variable = { POL_offer = 0 }
+	set_variable = { POL_lobby = 0 }
+	set_variable = { POL_repeal = POL_intent }
+	clear_variable = POL_intent
+	set_variable = { POL_attendance = 0.96 }
+	if = {
+		limit = { check_variable = { POL_fracture > 0 } }
+		set_variable = { POL_attendance = 0.72 }
+	}
+	else_if = {
+		limit = { check_variable = { POL_motion > 0 } }
+		set_variable = { POL_attendance = 0.85 }
+	}
+	if = {
+		limit = { check_variable = { POL_source = 5 } }
+		set_variable = { POL_senate_source = 1 }
+	}
+	if = {
+		limit = { check_variable = { POL_source = 4 } }
+		set_variable = { POL_petition = 0 }
+	}
+	if = {
+		limit = {
+			check_variable = { POL_repeal = 0 }
+			check_variable = { POL_law^POL_bill > 0 }
+		}
+		set_variable = { POL_offer = { value = 1 subtract = POL_text^POL_bill } }
+	}
+	if = {
+		limit = { NOT = { POL_open_parliament = yes } }
+		set_variable = { POL_stage = 13 }
+		set_variable = { POL_due = { value = global.num_days add = 14 } }
+		set_variable = { POL_due_serial = POL_serial }
+		set_variable = { POL_due_stage = POL_stage }
+		set_variable = { POL_days = 14 }
+	}
+	else_if = {
+		limit = { check_variable = { POL_bill = 25 } }
+		set_variable = { POL_protected = POL_chapter }
+		set_variable = { POL_stage = 1 }
+		set_variable = { POL_due = { value = global.num_days add = 30 } }
+		set_variable = { POL_due_serial = POL_serial }
+		set_variable = { POL_due_stage = POL_stage }
+		set_variable = { POL_days = 30 }
+	}
+	else = {
+		set_variable = { POL_stage = 1 }
+		set_variable = { POL_due = { value = global.num_days add = 7 } }
+		set_variable = { POL_due_serial = POL_serial }
+		set_variable = { POL_due_stage = POL_stage }
+		set_variable = { POL_days = 7 }
+	}
+	set_variable = { POL_filing = global.num_days }
+	set_variable = { POL_sponsor = 1 }
+	POL_forecast = yes
+	log = "[GetDateText]: [ROOT.GetTag]: Filed bill [?POL_bill|0], proceeding [?POL_serial|0]"
+}
+
+# POL_queue_bill
+# Purpose: File a focus proposal or append it once when the floor is occupied.
+# Parameters:
+# - pol_id: policy number
+POL_queue_bill = {
+	set_temp_variable = { pol_focused = pol_id }
+	POL_open_register = yes
+	set_temp_variable = { pol_id = pol_focused }
+	if = {
+		limit = {
+			NOT = { check_variable = { POL_bill = pol_id } }
+			NOT = { is_in_array = { POL_agenda = pol_id } }
+		}
+		if = {
+			limit = {
+				check_variable = { POL_stage = 0 }
+				has_civil_war = no
+			}
+			set_variable = { POL_sponsor = 1 }
+			POL_introduce = yes
+		}
+		else = {
+			add_to_array = { POL_agenda = pol_id }
+		}
+	}
+}
+
+POL_accept_offer = {
+	if = {
+		limit = {
+			check_variable = { POL_stage = 2 }
+			check_variable = { POL_repeal = 0 }
+		}
+		set_variable = { POL_offer = { value = 1 subtract = POL_offer } }
+		POL_forecast = yes
+	}
+}
+
+POL_committee = {
+	set_variable = { POL_stage = 2 }
+	set_variable = { POL_due = { value = global.num_days add = 21 } }
+	set_variable = { POL_due_serial = POL_serial }
+	set_variable = { POL_due_stage = POL_stage }
+	set_variable = { POL_days = 21 }
+	if = {
+		limit = { check_variable = { POL_urgent = 1 } }
+		set_variable = { POL_due = { value = global.num_days add = 7 } }
+		set_variable = { POL_due_serial = POL_serial }
+		set_variable = { POL_due_stage = POL_stage }
+		set_variable = { POL_days = 7 }
+	}
+	POL_forecast = yes
+	if = {
+		limit = {
+			POL_cabinet_control = yes
+			check_variable = { POL_pass = 0 }
+			check_variable = { POL_offer = 0 }
+			check_variable = { POL_law^POL_bill = 0 }
+		}
+		POL_accept_offer = yes
+	}
+	else_if = {
+		limit = {
+			NOT = { POL_cabinet_control = yes }
+			OR = {
+				POL_manual_control = yes
+				check_variable = { POL_gap > 0 }
+				check_variable = { POL_quote > 100 }
+				check_variable = { POL_bill = 25 }
+			}
+		}
+		set_variable = { POL_owner = POL_serial }
+		country_event = pol_sejm.1
+	}
+}
+
+POL_second_reading = {
+	clear_variable = POL_owner
+	set_variable = { POL_stage = 3 }
+	set_variable = { POL_due = { value = global.num_days add = 14 } }
+	set_variable = { POL_due_serial = POL_serial }
+	set_variable = { POL_due_stage = POL_stage }
+	set_variable = { POL_days = 14 }
+	if = {
+		limit = { check_variable = { POL_urgent = 1 } }
+		set_variable = { POL_due = { value = global.num_days add = 5 } }
+		set_variable = { POL_due_serial = POL_serial }
+		set_variable = { POL_due_stage = POL_stage }
+		set_variable = { POL_days = 5 }
+	}
+	if = {
+		limit = {
+			check_variable = { POL_bill = 25 }
+			check_variable = { POL_protected = 1 }
+		}
+		set_variable = { POL_due = { value = POL_filing add = 90 max = POL_due } }
+	}
+}
+
+POL_send_for_signature = {
+	set_variable = { POL_stage = 6 }
+	set_variable = { POL_due = { value = global.num_days add = 21 } }
+	set_variable = { POL_due_serial = POL_serial }
+	set_variable = { POL_due_stage = POL_stage }
+	set_variable = { POL_days = 21 }
+	if = {
+		limit = { check_variable = { POL_urgent = 1 } }
+		set_variable = { POL_due = { value = global.num_days add = 7 } }
+		set_variable = { POL_due_serial = POL_serial }
+		set_variable = { POL_due_stage = POL_stage }
+		set_variable = { POL_days = 7 }
+	}
+}
+
+POL_sejm_vote = {
+	POL_record_division = yes
+	if = {
+		limit = { check_variable = { POL_pass = 0 } }
+		set_temp_variable = { pol_result = 4 }
+		POL_finish_bill = yes
+	}
+	else_if = {
+		limit = { check_variable = { POL_bill = 25 } }
+		set_variable = { POL_stage = 9 }
+		set_variable = { POL_due = { value = global.num_days add = 60 } }
+		set_variable = { POL_due_serial = POL_serial }
+		set_variable = { POL_due_stage = POL_stage }
+		set_variable = { POL_days = 60 }
+	}
+	else = {
+		set_variable = { POL_stage = 4 }
+		set_variable = { POL_due = { value = global.num_days add = 30 } }
+		set_variable = { POL_due_serial = POL_serial }
+		set_variable = { POL_due_stage = POL_stage }
+		set_variable = { POL_days = 30 }
+		if = {
+			limit = { check_variable = { POL_urgent = 1 } }
+			set_variable = { POL_due = { value = global.num_days add = 14 } }
+			set_variable = { POL_due_serial = POL_serial }
+			set_variable = { POL_due_stage = POL_stage }
+			set_variable = { POL_days = 14 }
+		}
+	}
+}
+
+POL_upper_vote = {
+	POL_record_division = yes
+	if = {
+		limit = {
+			OR = {
+				check_variable = { POL_present < POL_quorum }
+				check_variable = { POL_yes = POL_no }
+			}
+		}
+		POL_send_for_signature = yes
+	}
+	else_if = {
+		limit = { check_variable = { POL_pass = 0 } }
+		set_variable = { POL_disputed = 2 }
+		if = {
+			limit = {
+				check_variable = { POL_repeal = 0 }
+				check_variable = { POL_offer = 0 }
+				check_variable = { POL_law^POL_bill = 0 }
+				check_variable = { POL_yes > 30 }
+			}
+			set_variable = { POL_disputed = 1 }
+		}
+		set_variable = { POL_stage = 5 }
+		set_variable = { POL_due = { value = global.num_days add = 14 } }
+		set_variable = { POL_due_serial = POL_serial }
+		set_variable = { POL_due_stage = POL_stage }
+		set_variable = { POL_days = 14 }
+		if = {
+			limit = { NOT = { POL_cabinet_control = yes } }
+			country_event = pol_sejm.2
+		}
+	}
+	else = {
+		POL_send_for_signature = yes
+	}
+}
+
+POL_accept_senate = {
+	if = {
+		limit = { check_variable = { POL_disputed = 1 } }
+		set_variable = { POL_offer = 1 }
+		POL_send_for_signature = yes
+	}
+	else = {
+		set_temp_variable = { pol_result = 4 }
+		POL_finish_bill = yes
+	}
+}
+
+POL_reconsider_senate = {
+	POL_record_division = yes
+	if = {
+		limit = { check_variable = { POL_pass = 1 } }
+		POL_send_for_signature = yes
+	}
+	else = {
+		POL_accept_senate = yes
+	}
+}
+
+POL_presidential_action = {
+	if = {
+		limit = { check_variable = { POL_returned = 1 } }
+		POL_publish = yes
+	}
+	else_if = {
+		limit = {
+			OR = {
+				check_variable = { POL_bill = 1 }
+				check_variable = { POL_bill = 7 }
+				check_variable = { POL_bill = 16 }
+				check_variable = { POL_bill = 18 }
+				check_variable = { POL_bill = 19 }
+			}
+			check_variable = { POL_repeal = 0 }
+			check_variable = { POL_offer = 0 }
+			NOT = { check_variable = { POL_president = ruling_party } }
+		}
+		set_variable = { POL_stage = 8 }
+		set_variable = { POL_due = { value = global.num_days add = 21 } }
+		set_variable = { POL_due_serial = POL_serial }
+		set_variable = { POL_due_stage = POL_stage }
+		set_variable = { POL_days = 21 }
+	}
+	else_if = {
+		limit = {
+			NOT = { check_variable = { POL_president = ruling_party } }
+			NOT = { check_variable = { POL_ally^POL_bill = POL_president } }
+			check_variable = { POL_offer = 0 }
+			OR = {
+				check_variable = { var = POL_quote value = 104 compare = greater_than_or_equals }
+				check_variable = { POL_repeal = 1 }
+				check_variable = { POL_urgent = 1 }
+			}
+		}
+		set_variable = { POL_stage = 7 }
+		set_variable = { POL_due = { value = global.num_days add = 21 } }
+		set_variable = { POL_due_serial = POL_serial }
+		set_variable = { POL_due_stage = POL_stage }
+		set_variable = { POL_days = 21 }
+		if = {
+			limit = { NOT = { POL_cabinet_control = yes } }
+			country_event = pol_sejm.3
+		}
+	}
+	else = {
+		POL_publish = yes
+	}
+}
+
+POL_review_ruling = {
+	if = {
+		limit = {
+			check_variable = { POL_bill = 19 }
+			check_variable = { POL_lobby < 0.08 }
+		}
+		set_temp_variable = { pol_result = 4 }
+		POL_finish_bill = yes
+	}
+	else_if = {
+		limit = {
+			OR = {
+				check_variable = { POL_bill = 1 }
+				check_variable = { POL_bill = 16 }
+				check_variable = { POL_bill = 18 }
+			}
+			check_variable = { POL_law^POL_bill > 0 }
+		}
+		set_temp_variable = { pol_result = 4 }
+		POL_finish_bill = yes
+	}
+	else_if = {
+		limit = {
+			OR = {
+				check_variable = { POL_bill = 1 }
+				check_variable = { POL_bill = 16 }
+				check_variable = { POL_bill = 18 }
+			}
+		}
+		set_variable = { POL_offer = 1 }
+		set_variable = { POL_returned = 1 }
+		set_variable = { POL_stage = 6 }
+		set_variable = { POL_due = { value = global.num_days add = 7 } }
+		set_variable = { POL_due_serial = POL_serial }
+		set_variable = { POL_due_stage = POL_stage }
+		set_variable = { POL_days = 7 }
+	}
+	else = {
+		POL_publish = yes
+	}
+}
+
+POL_override = {
+	POL_record_division = yes
+	if = {
+		limit = { check_variable = { POL_pass = 1 } }
+		set_variable = { POL_returned = 1 }
+		set_variable = { POL_stage = 6 }
+		set_variable = { POL_due = { value = global.num_days add = 7 } }
+		set_variable = { POL_due_serial = POL_serial }
+		set_variable = { POL_due_stage = POL_stage }
+		set_variable = { POL_days = 7 }
+	}
+	else = {
+		set_temp_variable = { pol_result = 4 }
+		POL_finish_bill = yes
+	}
+}
+
+POL_constitution_vote = {
+	POL_record_division = yes
+	if = {
+		limit = { check_variable = { POL_pass = 0 } }
+		set_temp_variable = { pol_result = 4 }
+		POL_finish_bill = yes
+	}
+	else_if = {
+		limit = { check_variable = { POL_protected = 1 } }
+		set_variable = { POL_stage = 10 }
+		set_variable = { POL_due = { value = global.num_days add = 45 } }
+		set_variable = { POL_due_serial = POL_serial }
+		set_variable = { POL_due_stage = POL_stage }
+		set_variable = { POL_days = 45 }
+		if = {
+			limit = { NOT = { check_variable = { POL_president = ruling_party } } }
+			set_variable = { POL_referendum = 1 }
+		}
+	}
+	else = {
+		set_variable = { POL_stage = 12 }
+		set_variable = { POL_due = { value = global.num_days add = 21 } }
+		set_variable = { POL_due_serial = POL_serial }
+		set_variable = { POL_due_stage = POL_stage }
+		set_variable = { POL_days = 21 }
+	}
+}
+
+POL_next_stage = {
+	if = {
+		limit = { check_variable = { POL_stage = 1 } }
+		POL_committee = yes
+	}
+	else_if = {
+		limit = { check_variable = { POL_stage = 2 } }
+		POL_second_reading = yes
+	}
+	else_if = {
+		limit = { check_variable = { POL_stage = 3 } }
+		POL_sejm_vote = yes
+	}
+	else_if = {
+		limit = { check_variable = { POL_stage = 4 } }
+		POL_upper_vote = yes
+	}
+	else_if = {
+		limit = { check_variable = { POL_stage = 5 } }
+		POL_reconsider_senate = yes
+	}
+	else_if = {
+		limit = { check_variable = { POL_stage = 6 } }
+		POL_presidential_action = yes
+	}
+	else_if = {
+		limit = { check_variable = { POL_stage = 7 } }
+		POL_override = yes
+	}
+	else_if = {
+		limit = { check_variable = { POL_stage = 8 } }
+		POL_review_ruling = yes
+	}
+	else_if = {
+		limit = { check_variable = { POL_stage = 9 } }
+		POL_constitution_vote = yes
+	}
+	else_if = {
+		limit = { check_variable = { POL_stage = 10 } }
+		if = {
+			limit = { check_variable = { POL_referendum = 1 } }
+			set_variable = { POL_stage = 11 }
+			set_variable = { POL_due = { value = global.num_days add = 60 } }
+			set_variable = { POL_due_serial = POL_serial }
+			set_variable = { POL_due_stage = POL_stage }
+			set_variable = { POL_days = 60 }
+		}
+		else = {
+			set_variable = { POL_stage = 12 }
+			set_variable = { POL_due = { value = global.num_days add = 21 } }
+			set_variable = { POL_due_serial = POL_serial }
+			set_variable = { POL_due_stage = POL_stage }
+			set_variable = { POL_days = 21 }
+		}
+	}
+	else_if = {
+		limit = { check_variable = { POL_stage = 11 } }
+		set_variable = { POL_public_vote = { value = party_pop_array^ruling_party multiply = 40 add = 32 add = { value = POL_lobby multiply = 100 } add = { value = POL_offer multiply = 8 } min = 100 } }
+		if = {
+			limit = { check_variable = { POL_public_vote > 50 } }
+			set_variable = { POL_stage = 12 }
+			set_variable = { POL_due = { value = global.num_days add = 21 } }
+			set_variable = { POL_due_serial = POL_serial }
+			set_variable = { POL_due_stage = POL_stage }
+			set_variable = { POL_days = 21 }
+		}
+		else = {
+			set_temp_variable = { pol_result = 4 }
+			POL_finish_bill = yes
+		}
+	}
+	else_if = {
+		limit = {
+			OR = {
+				check_variable = { POL_stage = 12 }
+				check_variable = { POL_stage = 13 }
+			}
+		}
+		POL_publish = yes
+	}
+	if = {
+		limit = { check_variable = { POL_bill > 0 } }
+		POL_forecast = yes
+	}
+}
+
+POL_manage_floor = {
+	if = {
+		limit = { check_variable = { POL_bill > 0 } }
+		set_temp_variable = { leg_expected = POL_due_serial }
+		set_temp_variable = { leg_expected_stage = POL_due_stage }
+		set_variable = { POL_days = { value = POL_due subtract = global.num_days max = 0 } }
+		if = {
+			limit = {
+				POL_cabinet_control = yes
+				NOT = { check_variable = { POL_owner > 0 } }
+				OR = {
+					check_variable = { POL_stage = 3 }
+					check_variable = { POL_stage = 7 }
+					check_variable = { POL_stage = 9 }
+				}
+				check_variable = { POL_days = 4 }
+				check_variable = { POL_pass = 0 }
+				has_political_power > 24
+			}
+			add_political_power = -20
+			add_to_variable = { POL_lobby = 0.08 }
+			POL_forecast = yes
+		}
+		set_temp_variable = { leg_active = POL_serial }
+		set_temp_variable = { leg_stage = POL_stage }
+		set_temp_variable = { leg_deadline = POL_due }
+		legislature_check_step = yes
+		if = {
+			limit = { check_variable = { leg_ready = 1 } }
+			POL_next_stage = yes
+		}
+	}
+	else_if = {
+		limit = { check_variable = { POL_agenda^num > 0 } }
+		set_temp_variable = { pol_id = POL_agenda^0 }
+		remove_from_array = { array = POL_agenda index = 0 }
+		set_variable = { POL_sponsor = 1 }
+		POL_introduce = yes
+	}
+}

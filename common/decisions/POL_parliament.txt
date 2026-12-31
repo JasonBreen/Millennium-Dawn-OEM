@@ -1,0 +1,1070 @@
+POL_sejm_floor = {
+	POL_parl_control_0 = {
+		icon = generic_political_discourse
+		visible = {
+			NOT = { check_variable = { POL_mode = 0 } }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_control_0"
+			hidden_effect = {
+				set_variable = { POL_mode = 0 }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_control_1 = {
+		icon = generic_political_discourse
+		visible = {
+			NOT = { check_variable = { POL_mode = 1 } }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_control_1"
+			hidden_effect = {
+				set_variable = { POL_mode = 1 }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_control_2 = {
+		icon = generic_political_discourse
+		visible = {
+			NOT = { check_variable = { POL_mode = 2 } }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_control_2"
+			hidden_effect = {
+				set_variable = { POL_mode = 2 }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_platform = {
+		icon = generic_political_discourse
+		visible = {
+			POL_cabinet_control = yes
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_platform"
+			hidden_effect = {
+				if = {
+					limit = { check_variable = { POL_platform = 3 } }
+					set_variable = { POL_platform = 15 }
+				}
+				else_if = {
+					limit = { check_variable = { POL_platform = 15 } }
+					set_variable = { POL_platform = 0 }
+				}
+				else = {
+					add_to_variable = { POL_platform = 1 }
+				}
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_sponsors = {
+		icon = generic_political_discourse
+		visible = {
+			POL_open_parliament = yes
+			check_variable = { POL_stage = 0 }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_sponsors"
+			hidden_effect = {
+				add_to_variable = { POL_sponsor = 1 }
+				if = {
+					limit = { check_variable = { POL_sponsor > 5 } }
+					set_variable = { POL_sponsor = 1 }
+				}
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_petition = {
+		icon = generic_political_discourse
+		visible = {
+			POL_open_parliament = yes
+			check_variable = { POL_petition < 100 }
+		}
+		cost = 10
+		days_re_enable = 14
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_petition"
+			hidden_effect = {
+				set_variable = { POL_petition = { value = POL_petition add = 25 min = 100 } }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_urgency = {
+		icon = generic_political_discourse
+		visible = {
+			check_variable = { POL_stage = 1 }
+			check_variable = { POL_source = 1 }
+			check_variable = { POL_urgent = 0 }
+			NOT = { OR = {
+					check_variable = { POL_bill = 2 }
+					check_variable = { POL_bill = 3 }
+					check_variable = { POL_bill = 16 }
+					check_variable = { POL_bill = 18 }
+					check_variable = { POL_bill = 19 }
+					check_variable = { POL_bill = 25 }
+				} }
+		}
+		cost = 10
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_urgency"
+			hidden_effect = {
+				set_variable = { POL_urgent = 1 }
+				set_variable = { POL_due = { value = global.num_days add = 1 } }
+				set_variable = { POL_due_serial = POL_serial }
+				set_variable = { POL_due_stage = POL_stage }
+				set_variable = { POL_days = 1 }
+				POL_forecast = yes
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_reading = {
+		icon = generic_political_discourse
+		visible = {
+			check_variable = { POL_stage = 1 }
+			POL_manual_control = yes
+			NOT = { check_variable = { POL_bill = 25 } }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_reading"
+			hidden_effect = {
+				POL_next_stage = yes
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_offer = {
+		icon = generic_political_discourse
+		visible = {
+			check_variable = { POL_stage = 2 }
+			check_variable = { POL_repeal = 0 }
+			check_variable = { POL_law^POL_bill = 0 }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_offer"
+			hidden_effect = {
+				POL_accept_offer = yes
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_close_debate = {
+		icon = generic_political_discourse
+		visible = {
+			check_variable = { POL_stage = 2 }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_close_debate"
+			hidden_effect = {
+				POL_second_reading = yes
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_lobby = {
+		icon = generic_political_discourse
+		visible = {
+			OR = {
+				check_variable = { POL_stage = 2 }
+				check_variable = { POL_stage = 3 }
+				check_variable = { POL_stage = 5 }
+				check_variable = { POL_stage = 7 }
+				check_variable = { POL_stage = 9 }
+			}
+			check_variable = { POL_lobby < 0.24 }
+		}
+		cost = 20
+		days_re_enable = 2
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_lobby"
+			hidden_effect = {
+				add_to_variable = { POL_lobby = 0.08 }
+				POL_forecast = yes
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_attendance = {
+		icon = generic_political_discourse
+		visible = {
+			OR = {
+				check_variable = { POL_stage = 2 }
+				check_variable = { POL_stage = 3 }
+				check_variable = { POL_stage = 5 }
+				check_variable = { POL_stage = 7 }
+				check_variable = { POL_stage = 9 }
+			}
+			check_variable = { POL_attendance < 1 }
+		}
+		cost = 10
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_attendance"
+			hidden_effect = {
+				set_variable = { POL_attendance = 1 }
+				POL_forecast = yes
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_hold_vote = {
+		icon = generic_political_discourse
+		visible = {
+			OR = {
+				check_variable = { POL_stage = 3 }
+				check_variable = { POL_stage = 5 }
+				check_variable = { POL_stage = 7 }
+				check_variable = { POL_stage = 9 }
+			}
+			NOT = { AND = {
+					check_variable = { POL_stage = 3 }
+					check_variable = { POL_bill = 25 }
+					check_variable = { POL_protected = 1 }
+					check_variable = { POL_days > 0 }
+				} }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_hold_vote"
+			hidden_effect = {
+				POL_next_stage = yes
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_accept_upper = {
+		icon = generic_political_discourse
+		visible = {
+			check_variable = { POL_stage = 5 }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_accept_upper"
+			hidden_effect = {
+				POL_accept_senate = yes
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_withdraw_bill = {
+		icon = generic_political_discourse
+		visible = {
+			OR = {
+				check_variable = { POL_stage = 1 }
+				check_variable = { POL_stage = 2 }
+				check_variable = { POL_stage = 13 }
+			}
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_withdraw_bill"
+			hidden_effect = {
+				set_temp_variable = { pol_result = 5 }
+				POL_finish_bill = yes
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_request_referendum = {
+		icon = generic_political_discourse
+		visible = {
+			check_variable = { POL_stage = 10 }
+			check_variable = { POL_referendum = 0 }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_request_referendum"
+			hidden_effect = {
+				set_variable = { POL_referendum = 1 }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_mobilize = {
+		icon = generic_political_discourse
+		visible = {
+			check_variable = { POL_stage = 11 }
+			check_variable = { POL_lobby < 0.4 }
+		}
+		cost = 15
+		days_re_enable = 7
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_mobilize"
+			hidden_effect = {
+				add_to_variable = { POL_lobby = 0.08 }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+}
+
+POL_sejm_book = {
+	POL_parl_file = {
+		icon = generic_political_discourse
+		visible = {
+			check_variable = { POL_selected > 0 }
+			check_variable = { POL_stage = 0 }
+			check_variable = { POL_law^POL_selected = 0 }
+		}
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = POL_eligibility_tt
+				POL_may_introduce = yes
+			}
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_file"
+			hidden_effect = {
+				set_variable = { POL_intent = 0 }
+				set_temp_variable = { pol_id = POL_selected }
+				POL_introduce = yes
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_revise = {
+		icon = generic_political_discourse
+		visible = {
+			check_variable = { POL_selected > 0 }
+			check_variable = { POL_stage = 0 }
+			check_variable = { POL_law^POL_selected > 0 }
+		}
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = POL_eligibility_tt
+				POL_may_introduce = yes
+			}
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_revise"
+			hidden_effect = {
+				set_variable = { POL_intent = 0 }
+				set_temp_variable = { pol_id = POL_selected }
+				POL_introduce = yes
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_revoke = {
+		icon = generic_political_discourse
+		visible = {
+			check_variable = { POL_selected > 0 }
+			check_variable = { POL_stage = 0 }
+			check_variable = { POL_law^POL_selected > 0 }
+		}
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = POL_eligibility_tt
+				POL_may_introduce = yes
+			}
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_revoke"
+			hidden_effect = {
+				set_variable = { POL_intent = 1 }
+				set_temp_variable = { pol_id = POL_selected }
+				POL_introduce = yes
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_chapter = {
+		icon = generic_political_discourse
+		visible = {
+			check_variable = { POL_selected > 0 }
+			check_variable = { POL_stage = 0 }
+			check_variable = { POL_selected = 25 }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_chapter"
+			hidden_effect = {
+				set_variable = { POL_chapter = { value = 1 subtract = POL_chapter } }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_review_1 = {
+		icon = generic_political_discourse
+		visible = {
+			NOT = { check_variable = { POL_selected = 1 } }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_review_1"
+			hidden_effect = {
+				set_variable = { POL_selected = 1 }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_review_2 = {
+		icon = generic_political_discourse
+		visible = {
+			NOT = { check_variable = { POL_selected = 2 } }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_review_2"
+			hidden_effect = {
+				set_variable = { POL_selected = 2 }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_review_3 = {
+		icon = generic_political_discourse
+		visible = {
+			NOT = { check_variable = { POL_selected = 3 } }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_review_3"
+			hidden_effect = {
+				set_variable = { POL_selected = 3 }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_review_4 = {
+		icon = generic_political_discourse
+		visible = {
+			NOT = { check_variable = { POL_selected = 4 } }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_review_4"
+			hidden_effect = {
+				set_variable = { POL_selected = 4 }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_review_5 = {
+		icon = generic_political_discourse
+		visible = {
+			NOT = { check_variable = { POL_selected = 5 } }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_review_5"
+			hidden_effect = {
+				set_variable = { POL_selected = 5 }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_review_6 = {
+		icon = generic_political_discourse
+		visible = {
+			NOT = { check_variable = { POL_selected = 6 } }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_review_6"
+			hidden_effect = {
+				set_variable = { POL_selected = 6 }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_review_7 = {
+		icon = generic_political_discourse
+		visible = {
+			NOT = { check_variable = { POL_selected = 7 } }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_review_7"
+			hidden_effect = {
+				set_variable = { POL_selected = 7 }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_review_8 = {
+		icon = generic_political_discourse
+		visible = {
+			NOT = { check_variable = { POL_selected = 8 } }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_review_8"
+			hidden_effect = {
+				set_variable = { POL_selected = 8 }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_review_9 = {
+		icon = generic_political_discourse
+		visible = {
+			NOT = { check_variable = { POL_selected = 9 } }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_review_9"
+			hidden_effect = {
+				set_variable = { POL_selected = 9 }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_review_10 = {
+		icon = generic_political_discourse
+		visible = {
+			NOT = { check_variable = { POL_selected = 10 } }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_review_10"
+			hidden_effect = {
+				set_variable = { POL_selected = 10 }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_review_11 = {
+		icon = generic_political_discourse
+		visible = {
+			NOT = { check_variable = { POL_selected = 11 } }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_review_11"
+			hidden_effect = {
+				set_variable = { POL_selected = 11 }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_review_12 = {
+		icon = generic_political_discourse
+		visible = {
+			NOT = { check_variable = { POL_selected = 12 } }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_review_12"
+			hidden_effect = {
+				set_variable = { POL_selected = 12 }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_review_13 = {
+		icon = generic_political_discourse
+		visible = {
+			NOT = { check_variable = { POL_selected = 13 } }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_review_13"
+			hidden_effect = {
+				set_variable = { POL_selected = 13 }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_review_14 = {
+		icon = generic_political_discourse
+		visible = {
+			NOT = { check_variable = { POL_selected = 14 } }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_review_14"
+			hidden_effect = {
+				set_variable = { POL_selected = 14 }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_review_15 = {
+		icon = generic_political_discourse
+		visible = {
+			NOT = { check_variable = { POL_selected = 15 } }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_review_15"
+			hidden_effect = {
+				set_variable = { POL_selected = 15 }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_review_16 = {
+		icon = generic_political_discourse
+		visible = {
+			NOT = { check_variable = { POL_selected = 16 } }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_review_16"
+			hidden_effect = {
+				set_variable = { POL_selected = 16 }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_review_17 = {
+		icon = generic_political_discourse
+		visible = {
+			NOT = { check_variable = { POL_selected = 17 } }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_review_17"
+			hidden_effect = {
+				set_variable = { POL_selected = 17 }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_review_18 = {
+		icon = generic_political_discourse
+		visible = {
+			NOT = { check_variable = { POL_selected = 18 } }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_review_18"
+			hidden_effect = {
+				set_variable = { POL_selected = 18 }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_review_19 = {
+		icon = generic_political_discourse
+		visible = {
+			NOT = { check_variable = { POL_selected = 19 } }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_review_19"
+			hidden_effect = {
+				set_variable = { POL_selected = 19 }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_review_20 = {
+		icon = generic_political_discourse
+		visible = {
+			NOT = { check_variable = { POL_selected = 20 } }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_review_20"
+			hidden_effect = {
+				set_variable = { POL_selected = 20 }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_review_21 = {
+		icon = generic_political_discourse
+		visible = {
+			NOT = { check_variable = { POL_selected = 21 } }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_review_21"
+			hidden_effect = {
+				set_variable = { POL_selected = 21 }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_review_22 = {
+		icon = generic_political_discourse
+		visible = {
+			NOT = { check_variable = { POL_selected = 22 } }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_review_22"
+			hidden_effect = {
+				set_variable = { POL_selected = 22 }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_review_23 = {
+		icon = generic_political_discourse
+		visible = {
+			NOT = { check_variable = { POL_selected = 23 } }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_review_23"
+			hidden_effect = {
+				set_variable = { POL_selected = 23 }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_review_24 = {
+		icon = generic_political_discourse
+		visible = {
+			NOT = { check_variable = { POL_selected = 24 } }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_review_24"
+			hidden_effect = {
+				set_variable = { POL_selected = 24 }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_review_25 = {
+		icon = generic_political_discourse
+		visible = {
+			NOT = { check_variable = { POL_selected = 25 } }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_review_25"
+			hidden_effect = {
+				set_variable = { POL_selected = 25 }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+}
+
+POL_sejm_finance = {
+	POL_parl_priority = {
+		icon = generic_political_discourse
+		visible = {
+			check_variable = { POL_budget_stage = 1 }
+			check_variable = { POL_selected > 0 }
+			check_variable = { POL_law^POL_selected > 0 }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_priority"
+			hidden_effect = {
+				set_variable = { POL_priority = POL_selected }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_increase = {
+		icon = generic_political_discourse
+		visible = {
+			check_variable = { POL_budget_stage = 1 }
+			check_variable = { POL_draft < POL_max_draft }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_increase"
+			hidden_effect = {
+				set_variable = { POL_draft = { value = POL_draft add = 104 min = POL_max_draft } }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_cuts = {
+		icon = generic_political_discourse
+		visible = {
+			check_variable = { POL_budget_stage = 1 }
+			check_variable = { POL_draft > 52 }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_cuts"
+			hidden_effect = {
+				set_variable = { POL_draft = { value = POL_draft subtract = 52 max = 52 } }
+				set_variable = { POL_budget_deal = { value = POL_budget_deal add = 15 min = 245 } }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_budget = {
+		icon = generic_political_discourse
+		visible = {
+			check_variable = { POL_budget_stage = 1 }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_budget"
+			hidden_effect = {
+				POL_budget_ballot = yes
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+}
+
+POL_sejm_cabinet = {
+	POL_parl_leave = {
+		icon = generic_political_discourse
+		visible = {
+			POL_open_parliament = yes
+			check_variable = { gov_coalition_array^num > 0 }
+		}
+		cost = 15
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_leave"
+			hidden_effect = {
+				set_temp_variable = { remove_col_one = gov_coalition_array^0 }
+				remove_coalition_members_effect = yes
+				POL_update_coalition = yes
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_keep = {
+		icon = generic_political_discourse
+		visible = {
+			check_variable = { POL_fracture > 0 }
+		}
+		cost = 30
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_keep"
+			hidden_effect = {
+				clear_variable = POL_fracture
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_defect = {
+		icon = generic_political_discourse
+		visible = {
+			POL_open_parliament = yes
+			NOT = { has_variable = POL_crossed }
+			check_variable = { POL_backers > 0 }
+			check_variable = { POL_sejm^POL_successor > 0 }
+		}
+		cost = 50
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_defect"
+			hidden_effect = {
+				POL_confidence_forecast = yes
+				set_temp_variable = { pol_cross = { value = POL_sejm^POL_successor min = 5 } }
+				subtract_from_variable = { POL_sejm^POL_successor = pol_cross }
+				add_to_variable = { POL_sejm^ruling_party = pol_cross }
+				set_variable = { POL_crossed = 1 }
+				POL_update_coalition = yes
+				POL_confidence_forecast = yes
+				if = {
+					limit = { check_variable = { POL_bill > 0 } }
+					POL_forecast = yes
+				}
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_challenge = {
+		icon = generic_political_discourse
+		visible = {
+			POL_open_parliament = yes
+			check_variable = { POL_motion = 0 }
+			check_variable = { var = POL_backers value = 46 compare = greater_than_or_equals }
+		}
+		available = {
+			OR = {
+				check_variable = { var = global.num_days value = POL_next_motion compare = greater_than_or_equals }
+				check_variable = { var = POL_backers value = 115 compare = greater_than_or_equals }
+			}
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_challenge"
+			hidden_effect = {
+				POL_table_motion = yes
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_whip = {
+		icon = generic_political_discourse
+		visible = {
+			check_variable = { POL_motion > 0 }
+			check_variable = { POL_whip = 0 }
+		}
+		cost = 25
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_whip"
+			hidden_effect = {
+				set_variable = { POL_whip = 24 }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_endorse_1 = {
+		icon = generic_political_discourse
+		visible = {
+			POL_open_parliament = yes
+			has_variable = POL_campaign
+			NOT = { has_variable = POL_backing }
+			check_variable = { POL_runoff = 0 }
+		}
+		cost = 20
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_endorse_1"
+			hidden_effect = {
+				set_variable = { POL_backing = 1 }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_endorse_2 = {
+		icon = generic_political_discourse
+		visible = {
+			POL_open_parliament = yes
+			has_variable = POL_campaign
+			NOT = { has_variable = POL_backing }
+			check_variable = { POL_runoff = 0 }
+		}
+		cost = 20
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_endorse_2"
+			hidden_effect = {
+				set_variable = { POL_backing = 2 }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_endorse_3 = {
+		icon = generic_political_discourse
+		visible = {
+			POL_open_parliament = yes
+			has_variable = POL_campaign
+			NOT = { has_variable = POL_backing }
+			check_variable = { POL_runoff = 0 }
+		}
+		cost = 20
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_endorse_3"
+			hidden_effect = {
+				set_variable = { POL_backing = 3 }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_endorse_15 = {
+		icon = generic_political_discourse
+		visible = {
+			POL_open_parliament = yes
+			has_variable = POL_campaign
+			NOT = { has_variable = POL_backing }
+			check_variable = { POL_runoff = 0 }
+		}
+		cost = 20
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_endorse_15"
+			hidden_effect = {
+				set_variable = { POL_backing = 15 }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_runoff_1 = {
+		icon = generic_political_discourse
+		visible = {
+			check_variable = { POL_runoff > 0 }
+			check_variable = { POL_endorse = 0 }
+		}
+		cost = 10
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_runoff_1"
+			hidden_effect = {
+				set_variable = { POL_endorse = 1 }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_runoff_2 = {
+		icon = generic_political_discourse
+		visible = {
+			check_variable = { POL_runoff > 0 }
+			check_variable = { POL_endorse = 0 }
+		}
+		cost = 10
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_runoff_2"
+			hidden_effect = {
+				set_variable = { POL_endorse = 2 }
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_seats_0 = {
+		icon = generic_political_discourse
+		visible = {
+			POL_open_parliament = yes
+			check_variable = { POL_roll_page = 0 }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_seats_0"
+			hidden_effect = {
+				add_to_variable = { POL_roll_page = 1 }
+				if = {
+					limit = { check_variable = { POL_roll_page > 2 } }
+					set_variable = { POL_roll_page = 0 }
+				}
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_seats_1 = {
+		icon = generic_political_discourse
+		visible = {
+			POL_open_parliament = yes
+			check_variable = { POL_roll_page = 1 }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_seats_1"
+			hidden_effect = {
+				add_to_variable = { POL_roll_page = 1 }
+				if = {
+					limit = { check_variable = { POL_roll_page > 2 } }
+					set_variable = { POL_roll_page = 0 }
+				}
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+	POL_parl_seats_2 = {
+		icon = generic_political_discourse
+		visible = {
+			POL_open_parliament = yes
+			check_variable = { POL_roll_page = 2 }
+		}
+		cost = 0
+		complete_effect = {
+			log = "[GetDateText]: [ROOT.GetTag]: Decision POL_parl_seats_2"
+			hidden_effect = {
+				add_to_variable = { POL_roll_page = 1 }
+				if = {
+					limit = { check_variable = { POL_roll_page > 2 } }
+					set_variable = { POL_roll_page = 0 }
+				}
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+}

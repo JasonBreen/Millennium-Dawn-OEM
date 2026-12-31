@@ -1,0 +1,103 @@
+# legislature_count_vote
+# Purpose: Return leg_present and leg_pass in caller temps. Absentees are excluded.
+# Parameters:
+# - leg_yes, leg_no, leg_abstain, leg_quorum: integer counts
+# - leg_rule: 1 simple, 2 absolute, 3 three-fifths, 4 two-thirds, 5 fixed
+# - leg_required: minimum yes votes for rule 5
+legislature_count_vote = {
+	set_temp_variable = { leg_present = { value = leg_yes add = leg_no add = leg_abstain } }
+	set_temp_variable = { leg_pass = 0 }
+	if = {
+		limit = { check_variable = { var = leg_present value = leg_quorum compare = greater_than_or_equals } }
+		if = {
+			limit = { check_variable = { leg_rule = 1 } }
+			set_temp_variable = { leg_pass = { value = leg_yes greater_than = leg_no } }
+		}
+		else_if = {
+			limit = { check_variable = { leg_rule = 2 } }
+			set_temp_variable = { leg_pass = { value = leg_yes greater_than = { value = leg_no add = leg_abstain } } }
+		}
+		else_if = {
+			limit = { check_variable = { leg_rule = 3 } }
+			set_temp_variable = { leg_pass = { value = leg_yes multiply = 5 greater_than_or_equals = { value = leg_present multiply = 3 } } }
+		}
+		else_if = {
+			limit = { check_variable = { leg_rule = 4 } }
+			set_temp_variable = { leg_pass = { value = leg_yes multiply = 3 greater_than_or_equals = { value = leg_present multiply = 2 } } }
+		}
+		else_if = {
+			limit = { check_variable = { leg_rule = 5 } }
+			set_temp_variable = { leg_pass = { value = leg_yes greater_than_or_equals = leg_required } }
+		}
+	}
+}
+
+# legislature_allocate_seats
+# Purpose: Return leg_seats by largest remainder. Equal fractions use engine index order.
+# Parameters:
+# - leg_weights: nonnegative weights in a temporary array
+# - leg_size: number of seats. Ignore the result if leg_weight_sum is zero.
+legislature_allocate_seats = {
+	set_temp_variable = { leg_weight_sum = 0 }
+	resize_temp_array = { array = leg_fractions size = leg_weights^num value = 0 }
+	resize_temp_array = { array = leg_seats size = leg_weights^num value = 0 }
+	for_loop_effect = {
+		end = leg_weights^num
+		value = leg_i
+		add_to_temp_variable = { leg_weight_sum = leg_weights^leg_i }
+	}
+	if = {
+		limit = { check_variable = { leg_weight_sum > 0 } }
+		set_temp_variable = { leg_left = leg_size }
+		for_loop_effect = {
+			end = leg_weights^num
+			value = leg_i
+			set_temp_variable = { leg_raw = { value = leg_weights^leg_i multiply = leg_size divide = leg_weight_sum } }
+			set_temp_variable = { leg_fractions^leg_i = { value = leg_raw mod = 1 } }
+			set_temp_variable = { leg_seats^leg_i = { value = leg_raw subtract = leg_fractions^leg_i round = yes } }
+			add_to_temp_variable = { leg_left = { value = leg_seats^leg_i multiply = -1 } }
+		}
+		for_loop_effect = {
+			end = leg_left
+			value = leg_extra
+			find_highest_in_array = { array = leg_fractions index = leg_best value = leg_fraction }
+			add_to_temp_variable = { leg_seats^leg_best = 1 }
+			set_temp_variable = { leg_fractions^leg_best = -1 }
+		}
+	}
+}
+
+# legislature_reserve_grant
+# Purpose: Deduct an affordable annual grant from the caller budget and return leg_authorized.
+# Parameters:
+# - leg_available: remaining budget, updated in place
+# - leg_request: grant in the same units, zero is a valid request
+legislature_reserve_grant = {
+	set_temp_variable = { leg_authorized = 0 }
+	if = {
+		limit = {
+			check_variable = { var = leg_request value = 0 compare = greater_than_or_equals }
+			check_variable = { var = leg_available value = leg_request compare = greater_than_or_equals }
+		}
+		set_temp_variable = { leg_authorized = 1 }
+		set_temp_variable = { leg_available = { value = leg_available subtract = leg_request } }
+	}
+}
+
+# legislature_check_step
+# Purpose: Only advance the specified live bill, once its current deadline is reached.
+# Parameters:
+# - leg_active, leg_stage: current serial and stage
+# - leg_expected, leg_expected_stage, leg_deadline: scheduled serial, stage and absolute day
+legislature_check_step = {
+	set_temp_variable = { leg_ready = 0 }
+	if = {
+		limit = {
+			check_variable = { leg_active > 0 }
+			check_variable = { leg_expected = leg_active }
+			check_variable = { leg_stage = leg_expected_stage }
+			check_variable = { var = global.num_days value = leg_deadline compare = greater_than_or_equals }
+		}
+		set_temp_variable = { leg_ready = 1 }
+	}
+}

@@ -1,0 +1,506 @@
+POL_election_result = {
+	POL_open_register = yes
+	if = {
+		limit = {
+			OR = {
+				NOT = { has_variable = POL_election_day }
+				NOT = { check_variable = { POL_election_day = global.num_days } }
+			}
+		}
+		set_variable = { POL_election_day = global.num_days }
+		set_temp_variable = { pol_old_term = POL_term }
+		POL_elect_chambers = yes
+		if = {
+			limit = { check_variable = { POL_term > pol_old_term } }
+			clear_variable = POL_estimated
+			if = {
+				limit = {
+					check_variable = { POL_bill > 0 }
+					NOT = { check_variable = { POL_source = 4 } }
+					OR = {
+						check_variable = { POL_stage = 1 }
+						check_variable = { POL_stage = 2 }
+						check_variable = { POL_stage = 3 }
+						check_variable = { POL_stage = 4 }
+						check_variable = { POL_stage = 5 }
+						check_variable = { POL_stage = 7 }
+						check_variable = { POL_stage = 9 }
+					}
+				}
+				set_temp_variable = { pol_result = 5 }
+				POL_finish_bill = yes
+			}
+		}
+	}
+}
+
+POL_confirm_president = {
+	if = {
+		limit = {
+			check_variable = { POL_president = POL_winner }
+			check_variable = { POL_pres_terms = 1 }
+		}
+		set_variable = { POL_pres_terms = 2 }
+	}
+	else = {
+		set_variable = { POL_pres_terms = 1 }
+		clear_variable = POL_incumbent_name
+	}
+	set_variable = { POL_president = POL_winner }
+	set_variable = { POL_pres_year = { value = global.year add = 5 } }
+	clear_variable = POL_runoff
+	clear_variable = POL_backing
+	clear_variable = POL_campaign
+	clear_variable = POL_endorse
+	clear_variable = POL_runoff_days
+	log = "[GetDateText]: [ROOT.GetTag]: Presidential election, winning bloc [?POL_president|0], term [?POL_pres_terms|0]"
+	if = {
+		limit = { is_ai = no }
+		country_event = pol_sejm.4
+	}
+}
+
+POL_presidential_ballot = {
+	resize_temp_array = { array = pol_poll size = 24 value = 0 }
+	set_temp_variable = { pol_total = 0 }
+	for_loop_effect = {
+		end = 24
+		value = pol_party
+		set_temp_variable = { pol_poll^pol_party = { value = party_pop_array^pol_party multiply = 100 max = 0 } }
+		if = {
+			limit = {
+				check_variable = { pol_party = POL_president }
+				check_variable = { POL_pres_terms = 1 }
+			}
+			add_to_temp_variable = { pol_poll^pol_party = 9 }
+		}
+		if = {
+			limit = {
+				has_variable = POL_backing
+				check_variable = { pol_party = POL_backing }
+			}
+			add_to_temp_variable = { pol_poll^pol_party = 8 }
+		}
+		if = {
+			limit = {
+				check_variable = { pol_party = ruling_party }
+				check_variable = { POL_majority > 230 }
+			}
+			add_to_temp_variable = { pol_poll^pol_party = 4 }
+		}
+		add_to_temp_variable = { pol_total = pol_poll^pol_party }
+	}
+	find_highest_in_array = { array = pol_poll index = pol_first value = pol_high }
+	set_temp_variable = { pol_poll^pol_first = -1 }
+	find_highest_in_array = { array = pol_poll index = pol_second value = pol_low }
+	set_variable = { POL_winner = pol_first }
+	set_variable = { POL_challenger = pol_second }
+	set_variable = { POL_first_votes = { value = pol_high divide = { value = pol_total max = 1 } multiply = 100 } }
+	set_variable = { POL_second_votes = { value = pol_low divide = { value = pol_total max = 1 } multiply = 100 } }
+	if = {
+		limit = { check_variable = { POL_first_votes > 50 } }
+		POL_confirm_president = yes
+	}
+	else = {
+		set_variable = { POL_runoff = { value = global.num_days add = 14 } }
+		set_variable = { POL_runoff_days = 14 }
+		if = {
+			limit = { NOT = { POL_cabinet_control = yes } }
+			country_event = pol_sejm.5
+		}
+		else_if = {
+			limit = { check_variable = { POL_challenger = ruling_party } }
+			set_variable = { POL_endorse = 2 }
+		}
+	}
+}
+
+POL_presidential_tick = {
+	if = {
+		limit = { check_variable = { POL_runoff > 0 } }
+		set_variable = { POL_runoff_days = { value = POL_runoff subtract = global.num_days max = 0 } }
+		if = {
+			limit = { check_variable = { var = global.num_days value = POL_runoff compare = greater_than_or_equals } }
+			set_temp_variable = { pol_transfer = 0.5 }
+			if = {
+				limit = { check_variable = { POL_endorse = 2 } }
+				set_temp_variable = { pol_transfer = 0.25 }
+			}
+			else_if = {
+				limit = { check_variable = { POL_endorse = 1 } }
+				set_temp_variable = { pol_transfer = 0.75 }
+			}
+			set_variable = { POL_first_votes = { value = 100 subtract = POL_first_votes subtract = POL_second_votes multiply = pol_transfer add = POL_first_votes } }
+			if = {
+				limit = { check_variable = { POL_first_votes < 50 } }
+				set_variable = { POL_winner = POL_challenger }
+				set_variable = { POL_first_votes = { value = 100 subtract = POL_first_votes } }
+			}
+			POL_confirm_president = yes
+		}
+	}
+	else_if = {
+		limit = {
+			check_variable = { var = global.year value = POL_pres_year compare = greater_than_or_equals }
+			check_variable = { var = global.month value = 9 compare = greater_than_or_equals }
+		}
+		if = {
+			limit = { NOT = { has_variable = POL_campaign } }
+			set_variable = { POL_campaign = { value = global.num_days add = 37 } }
+			if = {
+				limit = { NOT = { POL_cabinet_control = yes } }
+				country_event = pol_sejm.6
+			}
+			else = {
+				set_variable = { POL_backing = ruling_party }
+			}
+		}
+		else_if = {
+			limit = { check_variable = { var = global.num_days value = POL_campaign compare = greater_than_or_equals } }
+			POL_presidential_ballot = yes
+		}
+	}
+}
+
+POL_confidence_forecast = {
+	set_temp_variable = { pol_best = -1 }
+	set_variable = { POL_backers = 0 }
+	for_loop_effect = {
+		end = 24
+		value = pol_party
+		if = {
+			limit = {
+				NOT = { OR = {
+						check_variable = { pol_party = ruling_party }
+						is_in_array = { gov_coalition_array = pol_party }
+					} }
+			}
+			add_to_variable = { POL_backers = POL_sejm^pol_party }
+			if = {
+				limit = { check_variable = { POL_sejm^pol_party > pol_best } }
+				set_temp_variable = { pol_best = POL_sejm^pol_party }
+				set_variable = { POL_successor = pol_party }
+			}
+		}
+	}
+	if = {
+		limit = { check_variable = { POL_motion > 0 } }
+		set_variable = { POL_motion_days = { value = POL_motion subtract = global.num_days max = 0 } }
+	}
+}
+
+POL_table_motion = {
+	POL_confidence_forecast = yes
+	if = {
+		limit = { check_variable = { var = POL_backers value = 46 compare = greater_than_or_equals } }
+		set_variable = { POL_nominee = POL_successor }
+		set_variable = { POL_motion = { value = global.num_days add = 7 } }
+		set_variable = { POL_next_motion = { value = global.num_days add = 90 } }
+		set_variable = { POL_motion_days = 7 }
+	}
+}
+
+POL_confidence_vote = {
+	POL_confidence_forecast = yes
+	set_temp_variable = { leg_yes = { value = POL_backers subtract = POL_whip max = 0 } }
+	set_temp_variable = { leg_no = { value = 460 subtract = leg_yes } }
+	set_temp_variable = { leg_abstain = 0 }
+	set_temp_variable = { leg_quorum = 230 }
+	set_temp_variable = { leg_rule = 5 }
+	set_temp_variable = { leg_required = 231 }
+	legislature_count_vote = yes
+	clear_variable = POL_motion
+	clear_variable = POL_motion_days
+	clear_variable = POL_whip
+	if = {
+		limit = {
+			check_variable = { leg_pass = 1 }
+			NOT = { check_variable = { ruling_party = POL_nominee } }
+			NOT = { is_in_array = { gov_coalition_array = POL_nominee } }
+			check_variable = { POL_sejm^POL_nominee > 0 }
+		}
+		set_temp_variable = { rul_party_temp = POL_nominee }
+		set_temp_variable = { disable_elections = 0 }
+		change_ruling_party_effect = yes
+		POL_update_coalition = yes
+		add_stability = -0.02
+		set_variable = { POL_seated_nominee = POL_nominee }
+		set_variable = { POL_confidence = 2 }
+	}
+	else = {
+		set_variable = { POL_confidence = 1 }
+	}
+	set_variable = { POL_cooling = { value = global.num_days add = 180 } }
+	if = {
+		limit = { is_ai = no }
+		country_event = pol_sejm.7
+	}
+}
+
+POL_crisis_week = {
+	POL_confidence_forecast = yes
+	if = {
+		limit = {
+			check_variable = { POL_motion = 0 }
+			check_variable = { POL_backers > 230 }
+			NOT = { AND = {
+					has_variable = POL_seated_nominee
+					check_variable = { POL_seated_nominee = ruling_party }
+				} }
+			check_variable = { var = global.num_days value = POL_cooling compare = greater_than_or_equals }
+			check_variable = { var = global.num_days value = POL_next_motion compare = greater_than_or_equals }
+		}
+		POL_table_motion = yes
+		if = {
+			limit = { NOT = { POL_cabinet_control = yes } }
+			country_event = pol_sejm.8
+		}
+	}
+	if = {
+		limit = {
+			check_variable = { POL_setbacks > 1 }
+			check_variable = { gov_coalition_array^num > 0 }
+			check_variable = { POL_fracture = 0 }
+		}
+		set_variable = { POL_fracture = { value = global.num_days add = 14 } }
+		set_variable = { POL_setbacks = 0 }
+		if = {
+			limit = { NOT = { POL_cabinet_control = yes } }
+			country_event = pol_sejm.9
+		}
+	}
+}
+
+POL_crisis_tick = {
+	if = {
+		limit = { check_variable = { POL_motion > 0 } }
+		set_variable = { POL_motion_days = { value = POL_motion subtract = global.num_days max = 0 } }
+		if = {
+			limit = { check_variable = { var = global.num_days value = POL_motion compare = greater_than_or_equals } }
+			POL_confidence_vote = yes
+		}
+	}
+	if = {
+		limit = {
+			check_variable = { POL_fracture > 0 }
+			check_variable = { var = global.num_days value = POL_fracture compare = greater_than_or_equals }
+		}
+		clear_variable = POL_fracture
+		if = {
+			limit = { check_variable = { gov_coalition_array^num > 0 } }
+			set_temp_variable = { remove_col_one = gov_coalition_array^0 }
+			remove_coalition_members_effect = yes
+			POL_update_coalition = yes
+		}
+	}
+}
+
+POL_institution_check = {
+	if = {
+		limit = { has_civil_war = yes }
+		if = {
+			limit = { NOT = { has_variable = POL_divided } }
+			if = {
+				limit = { check_variable = { POL_bill > 0 } }
+				set_temp_variable = { pol_result = 6 }
+				POL_finish_bill = yes
+			}
+			clear_variable = POL_motion
+			clear_variable = POL_fracture
+			clear_variable = POL_runoff
+			clear_variable = POL_campaign
+			clear_variable = POL_backing
+			clear_variable = POL_endorse
+			clear_variable = POL_whip
+			set_variable = { POL_statute_expense = 0 }
+			set_variable = { POL_divided = 1 }
+		}
+	}
+	else_if = {
+		limit = { NOT = { POL_open_parliament = yes } }
+		if = {
+			limit = {
+				check_variable = { POL_bill > 0 }
+				NOT = { check_variable = { POL_stage = 13 } }
+			}
+			set_temp_variable = { pol_result = 6 }
+			POL_finish_bill = yes
+		}
+		clear_variable = POL_motion
+		clear_variable = POL_fracture
+		clear_variable = POL_runoff
+		clear_variable = POL_campaign
+		clear_variable = POL_backing
+		clear_variable = POL_endorse
+		clear_variable = POL_whip
+		set_variable = { POL_suspended = 1 }
+	}
+	else_if = {
+		limit = { check_variable = { POL_suspended = 1 } }
+		clear_variable = POL_suspended
+		if = {
+			limit = { check_variable = { POL_stage = 13 } }
+			set_temp_variable = { pol_result = 6 }
+			POL_finish_bill = yes
+		}
+		set_variable = { POL_pres_year = global.year }
+		POL_update_coalition = yes
+	}
+	if = {
+		limit = {
+			has_civil_war = no
+			check_variable = { POL_divided = 1 }
+		}
+		clear_variable = POL_divided
+		POL_reconcile_laws = yes
+	}
+}
+
+POL_historical_opportunities = {
+	if = {
+		limit = {
+			date > 2006.6.8
+			check_variable = { POL_historic^18 = 0 }
+		}
+		set_variable = { POL_historic^18 = 1 }
+		if = {
+			limit = { NOT = { POL_cabinet_control = yes } }
+			country_event = pol_sejm.28
+		}
+	}
+	if = {
+		limit = {
+			date > 2016.2.10
+			check_variable = { POL_historic^9 = 0 }
+		}
+		set_variable = { POL_historic^9 = 1 }
+		if = {
+			limit = { NOT = { POL_cabinet_control = yes } }
+			country_event = pol_sejm.19
+		}
+	}
+	if = {
+		limit = {
+			date > 2022.3.10
+			check_variable = { POL_historic^5 = 0 }
+		}
+		set_variable = { POL_historic^5 = 1 }
+		if = {
+			limit = { NOT = { POL_cabinet_control = yes } }
+			country_event = pol_sejm.15
+		}
+	}
+}
+
+POL_cabinet_agenda = {
+	set_temp_variable = { pol_rank = -1000 }
+	set_temp_variable = { pol_pick = 0 }
+	for_loop_effect = {
+		start = 1
+		end = 25
+		value = pol_id
+		if = {
+			limit = {
+				OR = {
+					check_variable = { POL_law^pol_id = 0 }
+					check_variable = { POL_historic^pol_id = 1 }
+				}
+				OR = {
+					NOT = { check_variable = { pol_id = 17 } }
+					date > 2014.12.31
+				}
+				NOT = { AND = {
+						check_variable = { POL_last^pol_id = 4 }
+						check_variable = { POL_year^pol_id = global.year }
+					} }
+				NOT = { AND = {
+						check_variable = { POL_last^pol_id = 3 }
+						check_variable = { POL_year^pol_id = global.year }
+					} }
+				OR = {
+					check_variable = { POL_price^pol_id = 0 }
+					check_variable = { budget_balance_ratio > -0.04 }
+				}
+			}
+			set_temp_variable = { pol_ally_slot = POL_ally^pol_id }
+			set_temp_variable = { pol_score = { value = POL_majority add = { value = POL_sejm^pol_ally_slot multiply = 0.1 } subtract = { value = POL_price^pol_id multiply = 0.1 } } }
+			if = {
+				limit = { check_variable = { POL_ally^pol_id = ruling_party } }
+				add_to_temp_variable = { pol_score = 40 }
+			}
+			if = {
+				limit = { check_variable = { POL_ally^pol_id = POL_platform } }
+				add_to_temp_variable = { pol_score = 80 }
+			}
+			if = {
+				limit = { check_variable = { POL_historic^pol_id = 1 } }
+				add_to_temp_variable = { pol_score = 150 }
+			}
+			if = {
+				limit = { check_variable = { pol_score > pol_rank } }
+				set_temp_variable = { pol_rank = pol_score }
+				set_temp_variable = { pol_pick = pol_id }
+			}
+		}
+	}
+	if = {
+		limit = { check_variable = { pol_pick > 0 } }
+		set_temp_variable = { pol_id = pol_pick }
+		set_variable = { POL_sponsor = 1 }
+		POL_introduce = yes
+	}
+}
+
+POL_parliament_day = {
+	POL_open_register = yes
+	POL_institution_check = yes
+	if = {
+		limit = { has_civil_war = no }
+		POL_budget_tick = yes
+		if = {
+			limit = { POL_open_parliament = yes }
+			POL_presidential_tick = yes
+			POL_crisis_tick = yes
+		}
+		POL_manage_floor = yes
+	}
+}
+
+POL_parliament_week = {
+	POL_update_coalition = yes
+	POL_historical_opportunities = yes
+	if = {
+		limit = { POL_open_parliament = yes }
+		POL_crisis_week = yes
+	}
+	if = {
+		limit = { check_variable = { POL_bill > 0 } }
+		POL_forecast = yes
+	}
+	if = {
+		limit = {
+			OR = {
+				check_variable = { POL_waiting > 0 }
+				check_variable = { POL_operating > 0 }
+				check_variable = { POL_law^4 > 0 }
+				check_variable = { POL_law^9 > 0 }
+				check_variable = { POL_law^11 > 0 }
+			}
+		}
+		POL_reconcile_laws = yes
+	}
+}
+
+POL_parliament_month = {
+	set_variable = { POL_petition = { value = POL_petition add = 10 min = 100 } }
+	if = {
+		limit = {
+			POL_cabinet_control = yes
+			check_variable = { POL_stage = 0 }
+			check_variable = { POL_agenda^num = 0 }
+			check_variable = { var = global.num_days value = POL_next_agenda compare = greater_than_or_equals }
+		}
+		set_variable = { POL_next_agenda = { value = global.num_days add = 60 } }
+		POL_cabinet_agenda = yes
+	}
+}
