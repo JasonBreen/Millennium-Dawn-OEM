@@ -1,9 +1,13 @@
-# legislature_count_vote
-# Purpose: Return leg_present and leg_pass in caller temps. Absentees are excluded.
+# Effect: legislature_count_vote
+# Purpose: Count a division and apply its quorum and majority rule.
+# Output: leg_present and leg_pass
 # Parameters:
-# - leg_yes, leg_no, leg_abstain, leg_quorum: integer counts
+# - leg_yes: votes in favor
+# - leg_no: votes against
+# - leg_abstain: abstentions, counted toward attendance
+# - leg_quorum: minimum attendance
 # - leg_rule: 1 simple, 2 absolute, 3 three-fifths, 4 two-thirds, 5 fixed
-# - leg_required: minimum yes votes for rule 5
+# - leg_required (optional): minimum yes votes, required only for rule 5
 legislature_count_vote = {
 	set_temp_variable = { leg_present = { value = leg_yes add = leg_no add = leg_abstain } }
 	set_temp_variable = { leg_pass = 0 }
@@ -32,10 +36,11 @@ legislature_count_vote = {
 	}
 }
 
-# legislature_allocate_seats
-# Purpose: Return leg_seats by largest remainder. Equal fractions use engine index order.
+# Effect: legislature_allocate_seats
+# Purpose: Allocate seats by largest remainder. Ties use engine index order.
+# Output: leg_seats and leg_weight_sum
 # Parameters:
-# - leg_weights: nonnegative weights in a temporary array
+# - leg_weights^i: nonnegative weight for each party in the caller's temporary array
 # - leg_size: number of seats. Ignore the result if leg_weight_sum is zero.
 legislature_allocate_seats = {
 	set_temp_variable = { leg_weight_sum = 0 }
@@ -52,7 +57,7 @@ legislature_allocate_seats = {
 		for_loop_effect = {
 			end = leg_weights^num
 			value = leg_i
-			set_temp_variable = { leg_raw = { value = leg_weights^leg_i multiply = leg_size divide = leg_weight_sum } }
+			set_temp_variable = { leg_raw = { value = leg_weights^leg_i multiply = leg_size divide = { value = leg_weight_sum max = 0.001 } } }
 			set_temp_variable = { leg_fractions^leg_i = { value = leg_raw mod = 1 } }
 			set_temp_variable = { leg_seats^leg_i = { value = leg_raw subtract = leg_fractions^leg_i round = yes } }
 			add_to_temp_variable = { leg_left = { value = leg_seats^leg_i multiply = -1 } }
