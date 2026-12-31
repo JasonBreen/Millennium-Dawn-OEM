@@ -1,0 +1,232 @@
+# Each country belongs to at most one venture. No deposits are debited before settlement.
+sv_invite = {
+	if = {
+		limit = { sv_can_invite = yes }
+		set_variable = { sv_project_lead = THIS }
+		set_variable = { sv_project_role = 1 }
+		set_variable = { sv_committed = 1 }
+		set_variable = { sv_partner_b = sv_partner }
+		set_variable = { sv_pool_days = 180 }
+		set_variable = { sv_pool_until = { value = global.num_days add = 180 } }
+		set_variable = { sv_pledge = 500 }
+		set_temp_variable = { sv_second_payment = 500 }
+		if = {
+			limit = { check_variable = { sv_terms = 1 } }
+			set_variable = { sv_pledge = 600 }
+			set_temp_variable = { sv_second_payment = 400 }
+		}
+		else_if = {
+			limit = { check_variable = { sv_terms = 2 } }
+			set_variable = { sv_pledge = 450 }
+			set_temp_variable = { sv_second_payment = 350 }
+		}
+		var:sv_partner_b = {
+			set_variable = { sv_project_lead = PREV }
+			set_variable = { sv_project_role = 2 }
+			set_variable = { sv_pledge = sv_second_payment }
+			sv_consider_pool = yes
+		}
+		sv_refresh = yes
+	}
+	else_if = {
+		limit = { sv_can_add_third = yes }
+		set_variable = { sv_third = sv_partner }
+		var:sv_third = {
+			set_variable = { sv_project_lead = PREV }
+			set_variable = { sv_project_role = 3 }
+			set_variable = { sv_pledge = 200 }
+			sv_consider_pool = yes
+		}
+		sv_refresh = yes
+	}
+}
+
+sv_consider_pool = {
+	set_variable = { sv_terms = PREV.sv_terms }
+	set_variable = { sv_equal_rights = PREV.sv_equal_rights }
+	if = {
+		limit = { is_ai = yes }
+		set_temp_variable = { sv_reserve = { value = display_expense multiply = 52 add = sv_pledge } }
+		if = {
+			limit = { sv_can_join = yes check_variable = { treasury > sv_reserve } }
+			set_variable = { sv_committed = 1 }
+		}
+		else = { set_variable = { sv_declined = 1 } }
+	}
+	else = { country_event = { id = sv_industry.9 days = 1 } }
+	sv_refresh = yes
+}
+
+sv_project_clear = {
+	clear_variable = sv_project_lead
+	clear_variable = sv_project_role
+	clear_variable = sv_pledge
+	clear_variable = sv_committed
+	clear_variable = sv_declined
+	clear_variable = sv_pool_until
+	clear_variable = sv_partner_b
+	clear_variable = sv_third
+	clear_variable = sv_pool_total
+	clear_variable = sv_pool_days
+	clear_variable = sv_project_work
+	sv_refresh = yes
+}
+
+sv_project_cancel = {
+	if = {
+		limit = { has_variable = sv_partner_b }
+		var:sv_partner_b = { sv_project_clear = yes }
+	}
+	if = {
+		limit = { has_variable = sv_third }
+		var:sv_third = { sv_project_clear = yes }
+	}
+	sv_project_clear = yes
+}
+
+sv_withdraw_project = {
+	if = {
+		limit = { has_variable = sv_project_lead }
+		var:sv_project_lead = { sv_project_cancel = yes }
+	}
+}
+
+sv_projects_review = {
+	for_each_scope_loop = {
+		array = global.sv_industries
+		if = {
+			limit = { check_variable = { sv_project_role = 1 } }
+			sv_check_project = yes
+		}
+		else_if = {
+			limit = {
+				has_variable = sv_project_lead
+				NOT = { var:sv_project_lead = { exists = yes check_variable = { sv_project_role = 1 } } }
+			}
+			sv_project_clear = yes
+		}
+	}
+}
+
+sv_check_project = {
+	clear_variable = sv_pool_total
+	set_variable = { sv_pool_days = { value = sv_pool_until subtract = global.num_days max = 0 } }
+	set_temp_variable = { sv_failed = 0 }
+	set_temp_variable = { sv_total_work = 0 }
+	set_temp_variable = { sv_best_release = 0 }
+	set_temp_variable = { sv_joint_power = 0 }
+	sv_check_sponsor = yes
+	var:sv_partner_b = { sv_check_sponsor = yes }
+	if = {
+		limit = { has_variable = sv_third }
+		set_temp_variable = { sv_other = sv_partner_b }
+		var:sv_third = {
+			if = { limit = { has_war_with = var:sv_other } set_temp_variable = { sv_failed = 1 } }
+			sv_check_sponsor = yes
+		}
+	}
+	if = {
+		limit = {
+			OR = {
+				check_variable = { sv_failed > 0 }
+				check_variable = { sv_pool_days < 1 }
+			}
+		}
+		sv_project_cancel = yes
+	}
+	else_if = {
+		limit = {
+			check_variable = { sv_pool_total = 1000 }
+			check_variable = { var = sv_joint_power value = 1 compare = greater_than_or_equals }
+		}
+		sv_settle_project = yes
+	}
+	else = { sv_refresh = yes }
+}
+
+sv_check_sponsor = {
+	if = {
+		limit = {
+			OR = {
+				sv_pool_eligible = no
+				has_variable = sv_declined
+				AND = { check_variable = { sv_project_role > 1 } has_war_with = var:sv_project_lead }
+			}
+		}
+		set_temp_variable = { sv_failed = 1 }
+	}
+	else_if = {
+		limit = { sv_sponsor_ready = yes }
+		if = {
+			limit = { is_ai = yes }
+			set_temp_variable = { sv_reserve = { value = display_expense multiply = 52 add = sv_pledge } }
+			if = { limit = { check_variable = { treasury < sv_reserve } } set_temp_variable = { sv_failed = 1 } }
+		}
+		set_temp_variable = { sv_contribution = sv_pledge }
+		var:sv_project_lead = { add_to_variable = { sv_pool_total = sv_contribution } }
+		set_variable = { sv_project_work = { value = sv_pledge multiply = 0.1 add = { value = sv_research min = 30 } add = { value = ai_race_offer_readiness multiply = 30 } } }
+		set_temp_variable = { sv_best_release = { value = sv_best_release max = sv_model } }
+		add_to_temp_variable = { sv_total_work = sv_project_work }
+		add_to_temp_variable = { sv_joint_power = ai_race_offer_readiness }
+	}
+}
+
+sv_settle_project = {
+	set_temp_variable = { sv_first = 0 }
+	if = {
+		limit = { NOT = { has_variable = global.ai_race_first_finisher_id } }
+		set_variable = { global.ai_race_first_finisher_id = THIS.id }
+		set_variable = { global.sv_co_first = sv_partner_b }
+		if = { limit = { has_variable = sv_third } set_variable = { global.sv_third_first = sv_third } }
+		set_temp_variable = { sv_first = 1 }
+	}
+	var:sv_partner_b = { sv_deliver_project = yes }
+	if = {
+		limit = { has_variable = sv_third }
+		var:sv_third = { sv_deliver_project = yes }
+	}
+	sv_deliver_project = yes
+	if = {
+		limit = { check_variable = { sv_first = 1 } }
+		ai_race_bump_view = yes
+		news_event = ai_race_news.1
+	}
+	sv_project_cancel = yes
+}
+
+sv_deliver_project = {
+	set_variable = { sv_project_share = { value = sv_project_work divide = { value = sv_total_work max = 1 } } }
+	set_variable = { sv_equity = { value = sv_pledge multiply = 0.1 } }
+	if = {
+		limit = { check_variable = { sv_equal_rights = 1 } }
+		set_variable = { sv_equity = 50 }
+		if = { limit = { check_variable = { sv_terms = 2 } } set_variable = { sv_equity = 33.333 } }
+	}
+	set_variable = { sv_credit = { value = sv_project_share multiply = 100 } }
+	set_variable = { sv_funding_record = sv_pledge }
+	set_variable = { sv_readiness_record = ai_race_offer_readiness }
+	set_variable = { sv_research_record = sv_research }
+	set_variable = { sv_venture = sv_project_lead }
+	# Co-owners can train a successor. Only an actual domestic trial earns development credit.
+	set_variable = { sv_joint_model = sv_best_release }
+	if = {
+		limit = { check_variable = { sv_first = 1 } }
+		set_variable = { sv_first_share = sv_project_share }
+	}
+	set_temp_variable = { treasury_change = { value = sv_pledge multiply = -1 } }
+	modify_treasury_effect = yes
+	set_variable = { ai_race_stage = 4 }
+	ai_race_refresh_capability_stock = yes
+	clear_variable = ai_race_stage_months
+	ai_race_get_month_token = yes
+	set_variable = { ai_race_stage_entry_month = ai_race_current_month }
+	set_variable = { ai_race_last_progress_month = ai_race_current_month }
+	add_to_variable = { sv_research = { value = sv_project_share multiply = 6 } }
+	ai_race_defer_review = yes
+	ai_race_refresh_operating_state = yes
+	ai_race_rebuild_country_metrics = yes
+	ai_race_refresh_offer = yes
+	ai_race_refresh_effective_capability = yes
+	ai_race_refresh_gui = yes
+	if = { limit = { is_ai = no } country_event = { id = ai_race.10 days = 1 } }
+}

@@ -1209,7 +1209,21 @@ semiconductor_market_update_access_tension = {
 }
 
 semiconductor_market_deliver_tools = {
+	# An ASML tool can go to only one customer in this delivery round.
 	if = {
+		limit = { sv_taiwan_tool_due = yes }
+		TAI = {
+			add_to_variable = { sv_tool_build = 1 }
+			clear_variable = sv_tool_until
+			sv_update_foundry = yes
+		}
+		HOL = {
+			add_to_variable = { sv_exports = 1 }
+			add_to_variable = { sv_reputation^92 = 1 }
+			sv_refresh = yes
+		}
+	}
+	else_if = {
 		limit = {
 			check_variable = { global.semiconductor_market_tool_backlog > 0 }
 			country_exists = HOL

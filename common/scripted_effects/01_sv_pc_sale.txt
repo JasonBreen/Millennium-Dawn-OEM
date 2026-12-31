@@ -53,7 +53,15 @@ sv_pc_sign = {
 			USA = { add_political_power = -15 }
 		}
 		set_variable = { global.sv_pc_stage = 4 }
+		set_variable = { global.sv_review_days = 1825 }
+		if = {
+			limit = { has_global_flag = GLOBAL_sv_pc_short_terms }
+			set_variable = { global.sv_review_days = 730 }
+		}
+		set_variable = { global.sv_review_until = { value = global.num_days add = global.sv_review_days } }
+		USA = { country_event = { id = sv_industry.10 days = 800 } }
 		CHI = {
+			set_variable = { sv_pc_record = 2 }
 			set_country_flag = CHI_lenovo_ibm_pc_acquired
 			set_temp_variable = { treasury_change = -2 }
 			modify_treasury_effect = yes
@@ -81,7 +89,11 @@ sv_pc_retain = {
 		set_country_flag = USA_ibm_pc_retained
 		add_to_variable = { sv_capital^1 = 2 }
 	}
-	CHI = { set_country_flag = CHI_lenovo_organic_growth }
+	CHI = {
+		set_country_flag = CHI_lenovo_organic_growth
+		set_variable = { sv_pc_record = -2 }
+		add_to_variable = { sv_capital^26 = 2 }
+	}
 	sv_pc_refresh = yes
 }
 
@@ -111,6 +123,19 @@ sv_pc_withdraw = {
 
 sv_pc_expire = {
 	if = {
+		limit = { has_variable = global.sv_arm_until sv_arm_live = no }
+		sv_arm_withdraw = yes
+	}
+	if = {
+		limit = { has_variable = global.sv_review_until }
+		set_variable = { global.sv_review_days = { value = global.sv_review_until subtract = global.num_days max = 0 } }
+		if = {
+			limit = { check_variable = { global.sv_review_days < 1 } }
+			clear_variable = global.sv_review_until
+			clear_variable = global.sv_review_days
+		}
+	}
+	if = {
 		limit = {
 			check_variable = { global.sv_pc_stage > 0 }
 			check_variable = { global.sv_pc_stage < 4 }
@@ -119,4 +144,85 @@ sv_pc_expire = {
 		set_variable = { global.sv_pc_stage = 7 }
 		sv_pc_retain = yes
 	}
+}
+
+# Britain grants permission to negotiate. The seller and customer can still object.
+sv_arm_review = {
+	if = {
+		limit = { sv_arm_parties = yes }
+		set_variable = { global.sv_arm_until = { value = global.num_days add = 180 } }
+		if = {
+			limit = { has_country_flag = ENG_arm_softbank_undertakings }
+			JAP = { country_event = { id = sv_industry.12 days = 2 } }
+		}
+		else = { set_variable = { global.sv_seller_ready = 1 } }
+		if = {
+			limit = { country_exists = CHI CHI = { sv_home = yes } }
+			CHI = { country_event = { id = sv_industry.13 days = 4 } }
+		}
+		USA = { country_event = { id = sv_industry.14 days = 55 } }
+	}
+	else = { set_country_flag = ENG_arm_nvidia_referred }
+	sv_refresh = yes
+}
+
+sv_arm_finish = {
+	if = {
+		limit = {
+			sv_arm_live = yes
+			has_variable = global.sv_seller_ready
+			OR = {
+				has_variable = global.sv_guarantee
+				has_variable = global.sv_limit_sales
+				NOT = { has_variable = global.sv_equal_demand }
+				sv_arm_leverage = no
+			}
+		}
+		ENG = {
+			set_country_flag = ENG_arm_nvidia_cleared
+			set_variable = { sv_arm_parent = USA }
+			add_to_variable = { sv_capital^80 = 6 }
+			if = {
+				limit = { has_variable = global.sv_guarantee }
+				set_country_flag = ENG_arm_neutral_licensing
+				add_to_variable = { sv_reputation^80 = 2 }
+			}
+			if = {
+				limit = { has_variable = global.sv_limit_sales }
+				set_country_flag = ENG_sv_arm_limited
+				subtract_from_variable = { sv_reputation^80 = 4 }
+			}
+			if = {
+				limit = { has_country_flag = ENG_arm_softbank_undertakings }
+				JAP = { add_to_variable = { sv_capital^74 = 8 } }
+			}
+			sv_refresh = yes
+		}
+		USA = {
+			subtract_from_variable = { sv_capital^3 = 6 }
+			add_to_variable = { sv_influence^3 = 6 }
+			sv_refresh = yes
+		}
+		sv_arm_clear = yes
+	}
+	else = { sv_arm_withdraw = yes }
+}
+
+sv_arm_withdraw = {
+	if = {
+		limit = { has_variable = global.sv_arm_until }
+		if = {
+			limit = { country_exists = ENG }
+			ENG = { set_country_flag = ENG_sv_arm_withdrawn sv_refresh = yes }
+		}
+		sv_arm_clear = yes
+	}
+}
+
+sv_arm_clear = {
+	clear_variable = global.sv_arm_until
+	clear_variable = global.sv_seller_ready
+	clear_variable = global.sv_equal_demand
+	clear_variable = global.sv_guarantee
+	clear_variable = global.sv_limit_sales
 }
