@@ -1,0 +1,25 @@
+on_actions = {
+	on_monthly_CHI = {
+		effect = {
+			if = {
+				limit = { tag = CHI has_country_flag = CHI_tianming_in_power }
+				if = {
+					limit = { NOT = { has_country_leader = { character = CHI_tianming ruling_only = yes } } }
+					CHI_tianming_leave_office = yes
+				}
+				else_if = {
+					limit = { has_civil_war = no NOT = { has_country_flag = CHI_tianming_hearing } NOT = { has_country_flag = CHI_tianming_quiet } }
+					if = {
+						limit = { NOT = { has_idea = CHI_tianming_compact } }
+						add_to_variable = { CHI_tianming_opposition = 5 }
+						clamp_variable = { var = CHI_tianming_opposition min = 0 max = 100 }
+					}
+					if = {
+						limit = { OR = { NOT = { has_country_flag = CHI_tianming_grace } check_variable = { CHI_tianming_opposition > 59 } } }
+						CHI_tianming_convene = yes
+					}
+				}
+			}
+		}
+	}
+}

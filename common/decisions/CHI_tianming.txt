@@ -1,0 +1,409 @@
+CHI_tianming_council = {
+	CHI_tianming_delegate = {
+		icon = generic_decision
+		cost = 25
+		days_re_enable = 60
+		visible = {
+			CHI_tianming_can_ascend = yes
+			check_variable = { CHI_tianming_ministries < 2 }
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision CHI_tianming_delegate"
+			add_to_variable = { CHI_tianming_ministries = 1 }
+			custom_effect_tooltip = CHI_tianming_devolve_tt
+		}
+		ai_will_do = {
+			base = 5
+		}
+	}
+
+	CHI_tianming_consent = {
+		icon = generic_decision
+		cost = 100
+		fire_only_once = yes
+		visible = {
+			CHI_tianming_can_ascend = yes
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision CHI_tianming_consent"
+			if = {
+				limit = { CHI_tianming_can_ascend = yes }
+				set_variable = { CHI_tianming_route = 1 }
+				set_variable = { CHI_tianming_opposition = 10 }
+				CHI_tianming_accession = yes
+			}
+		}
+		ai_will_do = {
+			base = 8
+			modifier = { factor = 3 check_variable = { CHI_tianming_response = 2 } }
+		}
+	}
+
+	CHI_tianming_emergency = {
+		icon = generic_decision
+		cost = 30
+		fire_only_once = yes
+		visible = {
+			CHI_tianming_can_ascend = yes
+		}
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = CHI_tianming_emergency_tt
+				OR = { has_war = yes has_stability < 0.5 check_variable = { sap_crisis > 0 } }
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision CHI_tianming_emergency"
+			if = {
+				limit = { CHI_tianming_can_ascend = yes }
+				set_variable = { CHI_tianming_route = 2 }
+				set_variable = { CHI_tianming_opposition = 25 }
+				CHI_tianming_accession = yes
+			}
+		}
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 3 check_variable = { CHI_tianming_response = 1 } }
+		}
+	}
+
+	CHI_tianming_capture = {
+		icon = generic_decision
+		cost = 50
+		fire_only_once = yes
+		visible = {
+			CHI_tianming_can_ascend = yes
+		}
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = CHI_tianming_council_tt
+				check_variable = { CHI_tianming_ministries > 1 }
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision CHI_tianming_capture"
+			if = {
+				limit = { CHI_tianming_can_ascend = yes }
+				set_variable = { CHI_tianming_route = 3 }
+				set_variable = { CHI_tianming_opposition = 30 }
+				CHI_tianming_accession = yes
+			}
+		}
+		ai_will_do = {
+			base = 12
+			modifier = { factor = 3 check_variable = { CHI_tianming_response = 3 } }
+		}
+	}
+
+	CHI_tianming_takeover = {
+		icon = generic_decision
+		cost = 0
+		fire_only_once = yes
+		visible = {
+			CHI_tianming_can_ascend = yes
+		}
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = CHI_tianming_seize_tt
+				OR = { check_variable = { CHI_tianming_response = 4 } check_variable = { CHI_tianming_response = 5 } check_variable = { CHI_tianming_ministries > 1 } }
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision CHI_tianming_takeover"
+			if = {
+				limit = { CHI_tianming_can_ascend = yes }
+				set_variable = { CHI_tianming_route = 4 }
+				set_variable = { CHI_tianming_opposition = 50 }
+				CHI_tianming_accession = yes
+			}
+		}
+		ai_will_do = {
+			base = 3
+			modifier = { factor = 3 check_variable = { CHI_tianming_response = 5 } }
+		}
+	}
+
+	CHI_tianming_consult = {
+		icon = generic_decision
+		cost = 20
+		days_re_enable = 30
+		visible = {
+			CHI_tianming_policy_open = yes
+			check_variable = { CHI_tianming_mandate < 3 }
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision CHI_tianming_consult"
+			add_to_variable = { CHI_tianming_mandate = 1 }
+			custom_effect_tooltip = CHI_tianming_mandate_tt
+		}
+		ai_will_do = {
+			base = 9
+		}
+	}
+
+	CHI_tianming_choose_guardian = {
+		icon = generic_decision
+		cost = 30
+		fire_only_once = yes
+		visible = {
+			CHI_tianming_policy_open = yes
+		}
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = CHI_tianming_guardian_ready_tt
+				CHI_tianming_guardian_ready = yes
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision CHI_tianming_choose_guardian"
+			if = {
+				limit = { CHI_tianming_policy_open = yes CHI_tianming_guardian_ready = yes }
+				set_variable = { CHI_tianming_policy = 1 }
+				add_ideas = CHI_tianming_guardian
+				country_event = { id = chi_tianming.11 }
+			}
+		}
+		ai_will_do = {
+			base = 12
+			modifier = { factor = 3 check_variable = { CHI_tianming_bias = 1 } }
+			modifier = { factor = 2 check_variable = { CHI_tianming_route = 1 } }
+		}
+	}
+
+	CHI_tianming_choose_socialist = {
+		icon = generic_decision
+		cost = 30
+		fire_only_once = yes
+		visible = {
+			CHI_tianming_policy_open = yes
+		}
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = CHI_tianming_socialist_ready_tt
+				CHI_tianming_socialist_ready = yes
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision CHI_tianming_choose_socialist"
+			if = {
+				limit = { CHI_tianming_policy_open = yes CHI_tianming_socialist_ready = yes }
+				set_variable = { CHI_tianming_policy = 2 }
+				add_ideas = CHI_tianming_socialist
+				country_event = { id = chi_tianming.12 }
+			}
+		}
+		ai_will_do = {
+			base = 12
+			modifier = { factor = 3 check_variable = { CHI_tianming_bias = 2 } }
+			modifier = { factor = 2 check_variable = { CHI_tianming_route = 3 } }
+		}
+	}
+
+	CHI_tianming_choose_eternal = {
+		icon = generic_decision
+		cost = 30
+		fire_only_once = yes
+		visible = {
+			CHI_tianming_policy_open = yes
+		}
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = CHI_tianming_eternal_ready_tt
+				CHI_tianming_eternal_ready = yes
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision CHI_tianming_choose_eternal"
+			if = {
+				limit = { CHI_tianming_policy_open = yes CHI_tianming_eternal_ready = yes }
+				set_variable = { CHI_tianming_policy = 3 }
+				add_ideas = CHI_tianming_eternal
+				country_event = { id = chi_tianming.13 }
+			}
+		}
+		ai_will_do = {
+			base = 12
+			modifier = { factor = 3 check_variable = { CHI_tianming_bias = 3 } }
+			modifier = { factor = 2 check_variable = { CHI_tianming_route = 2 } }
+		}
+	}
+
+	CHI_tianming_choose_optimizer = {
+		icon = generic_decision
+		cost = 30
+		fire_only_once = yes
+		visible = {
+			CHI_tianming_policy_open = yes
+		}
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = CHI_tianming_optimizer_ready_tt
+				CHI_tianming_optimizer_ready = yes
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision CHI_tianming_choose_optimizer"
+			if = {
+				limit = { CHI_tianming_policy_open = yes CHI_tianming_optimizer_ready = yes }
+				set_variable = { CHI_tianming_policy = 4 }
+				add_ideas = CHI_tianming_optimizer
+				country_event = { id = chi_tianming.14 }
+			}
+		}
+		ai_will_do = {
+			base = 12
+			modifier = { factor = 3 check_variable = { CHI_tianming_bias = 4 } }
+			modifier = { factor = 2 check_variable = { CHI_tianming_route = 4 } }
+		}
+	}
+
+	CHI_tianming_choose_ascendant = {
+		icon = generic_decision
+		cost = 30
+		fire_only_once = yes
+		visible = {
+			CHI_tianming_policy_open = yes
+		}
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = CHI_tianming_ascendant_ready_tt
+				CHI_tianming_ascendant_ready = yes
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision CHI_tianming_choose_ascendant"
+			if = {
+				limit = { CHI_tianming_policy_open = yes CHI_tianming_ascendant_ready = yes }
+				set_variable = { CHI_tianming_policy = 5 }
+				add_ideas = CHI_tianming_ascendant
+				country_event = { id = chi_tianming.15 }
+			}
+		}
+		ai_will_do = {
+			base = 12
+			modifier = { factor = 3 check_variable = { CHI_tianming_bias = 5 } }
+			modifier = { factor = 2 check_variable = { CHI_tianming_route = 3 } }
+		}
+	}
+
+	CHI_tianming_petition = {
+		icon = generic_decision
+		cost = 60
+		fire_only_once = yes
+		visible = {
+			CHI_tianming_governs = yes
+			NOT = { has_idea = CHI_tianming_compact }
+		}
+		available = {
+			CHI_tianming_can_settle = yes
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision CHI_tianming_petition"
+			add_ideas = CHI_tianming_compact
+			add_to_variable = { CHI_tianming_opposition = -25 }
+			clamp_variable = { var = CHI_tianming_opposition min = 0 max = 100 }
+			custom_effect_tooltip = CHI_tianming_limited_tt
+		}
+		ai_will_do = {
+			base = 2
+			modifier = { factor = 4 check_variable = { CHI_tianming_opposition > 39 } }
+		}
+	}
+
+	CHI_tianming_recruit = {
+		icon = generic_decision
+		cost = 25
+		days_re_enable = 45
+		visible = {
+			CHI_tianming_in_opposition = yes
+			check_variable = { CHI_tianming_support < 100 }
+		}
+		available = {
+			CHI_tianming_can_settle = yes
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision CHI_tianming_recruit"
+			add_to_variable = { CHI_tianming_support = 20 }
+			clamp_variable = { var = CHI_tianming_support min = 0 max = 100 }
+			add_to_variable = { CHI_tianming_opposition = 10 }
+			clamp_variable = { var = CHI_tianming_opposition min = 0 max = 100 }
+			custom_effect_tooltip = CHI_tianming_faction_tt
+		}
+		ai_will_do = {
+			base = 15
+		}
+	}
+
+	CHI_tianming_referendum = {
+		icon = generic_decision
+		cost = 75
+		fire_only_once = yes
+		visible = {
+			CHI_tianming_in_opposition = yes
+		}
+		available = {
+			CHI_tianming_can_settle = yes
+			custom_trigger_tooltip = {
+				tooltip = CHI_tianming_convention_tt
+				OR = { check_variable = { CHI_tianming_support > 59 } has_idea = CHI_tianming_compact }
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision CHI_tianming_referendum"
+			CHI_tianming_leave_office = yes
+			add_stability = 0.04
+			custom_effect_tooltip = CHI_tianming_exit_tt
+		}
+		ai_will_do = {
+			base = 20
+		}
+	}
+
+	CHI_tianming_coup = {
+		icon = generic_decision
+		cost = 35
+		days_re_enable = 120
+		visible = {
+			CHI_tianming_in_opposition = yes
+		}
+		available = {
+			CHI_tianming_can_settle = yes
+			custom_trigger_tooltip = {
+				tooltip = CHI_tianming_support_tt
+				check_variable = { CHI_tianming_support > 59 }
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision CHI_tianming_coup"
+			country_event = { id = chi_tianming.5 }
+		}
+		ai_will_do = {
+			base = 3
+		}
+	}
+
+	CHI_tianming_split_state = {
+		icon = generic_decision
+		cost = 0
+		fire_only_once = yes
+		visible = {
+			CHI_tianming_governs = yes
+			check_variable = { CHI_tianming_opposition > 59 }
+			NOT = { has_country_flag = CHI_tianming_war_started }
+		}
+		available = {
+			CHI_tianming_can_settle = yes
+			num_of_controlled_states > 2
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision CHI_tianming_split_state"
+			set_country_flag = CHI_tianming_war_started
+			custom_effect_tooltip = CHI_tianming_war_tt
+			CHI_tianming_split = yes
+		}
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 3 check_variable = { CHI_tianming_opposition > 84 } }
+		}
+	}
+}
