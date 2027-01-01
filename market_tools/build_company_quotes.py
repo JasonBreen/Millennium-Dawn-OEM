@@ -20,7 +20,14 @@ VENUES = {
     "Paris": 7,
     "Hong Kong": 8,
     "Seoul": 9,
+    "Toronto": 10,
+    "Sao Paulo": 11,
+    "Shanghai": 12,
+    "Taipei": 13,
+    "New York": 14,
 }
+# Each exchange basket's asset ID is its venue index, so companies start after the venues.
+FIRST_COMPANY = max(VENUES.values()) + 1
 # Index 2 is the Infosys closure flag, shared by both Indian listings.
 CLOSURES = {**VENUES, "Infosys": 2}
 # Currencies quoted as US dollars per unit; the rest are units per US dollar.
@@ -34,6 +41,11 @@ BASKET_UNITS = {
     "Paris": Decimal("0.01"),
     "Hong Kong": Decimal("0.1"),
     "Seoul": Decimal("100"),
+    "Toronto": Decimal("0.01"),
+    "Sao Paulo": Decimal("0.01"),
+    "Shanghai": Decimal("1"),
+    "Taipei": Decimal("1"),
+    "New York": Decimal("0.01"),
 }
 # Sector IDs start at 1, so 0 marks an exchange basket.
 SECTORS = [
@@ -58,16 +70,17 @@ def read_rows(name):
 def catalogue():
     companies = read_rows("companies.csv")
     assets = [int(c["asset_id"]) for c in companies]
-    if assets != [2, *range(10, len(companies) + 9)]:
+    if assets != [2, *range(FIRST_COMPANY, len(companies) + FIRST_COMPANY - 1)]:
         raise ValueError(
-            "Company asset IDs must follow the basket and Infosys slots, 0 to 9"
+            f"Company asset IDs must be 2 for Infosys, then {FIRST_COMPANY} onward"
         )
     return companies
 
 
 def listings(companies):
     # Each basket asset shares its venue index. Infosys (2) lists on BSE and NSE.
-    rows = [(0, 0), (1, 1), (2, 0), (2, 1), *((v, v) for v in range(3, 10))]
+    rows = [(0, 0), (1, 1), (2, 0), (2, 1)]
+    rows.extend((v, v) for v in range(3, FIRST_COMPANY))
     for company in companies[1:]:
         rows.extend(
             (int(company["asset_id"]), VENUES[v]) for v in company["venues"].split("|")
@@ -199,7 +212,7 @@ def compile_market():
                     ]
                 )
             prior = close
-    count = len(companies) + 9
+    count = len(companies) + FIRST_COMPANY - 1
     setup = [
         f"resize_array = {{ array = global.indian_market_quotes size = {count} value = 0 }}",
         f"resize_array = {{ array = global.world_market_change size = {count} value = 0 }}",
@@ -252,8 +265,9 @@ def compile_baskets():
     """Writes the international basket quotes and every venue's holiday closures.
 
     A venue closed on Monday stays closed until its first session of the week.
-    A midweek closure lasts until the day after it. The February 29 close publishes
-    at the first March tick, because HOI4 has no leap day.
+    A midweek closure lasts until the day after it. A week with no session keeps the
+    last quote and archives no change. The February 29 close publishes at the first
+    March tick, because HOI4 has no leap day.
     """
     closed = holidays()
     rows = defaultdict(dict)
@@ -292,6 +306,11 @@ def compile_baskets():
                 days = [
                     monday + timedelta(days=n) for n in range((last - monday).days + 1)
                 ]
+                if all(d in closed[idx] for d in days):
+                    closes[(monday - START).days + 4].append(
+                        assignment("global.world_market_change", idx, 0)
+                    )
+                    continue
                 first = next(d for d in days if d not in closed[idx])
                 open_row = series[("open", first)]
                 book = opens[(monday - START).days]

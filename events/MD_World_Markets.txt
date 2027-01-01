@@ -1,6 +1,7 @@
 add_namespace = world_markets
 
-# Fired by world_market_tech_week in the first simulated week.
+# Fired by world_market_tech_week in the first simulated week. Each answer draws the fall's
+# pace and depth from a band, so nobody can trade on the exact path.
 country_event = {
 	id = world_markets.1
 	title = world_markets.1.t
@@ -11,8 +12,10 @@ country_event = {
 	option = {
 		name = world_markets.1.a
 		log = "[GetDateText]: [Root.GetTag]: world_markets.1.a executed"
-		set_variable = { global.world_market_tech_rate = -0.9 }
-		set_variable = { global.world_market_tech_drop = 110 }
+		set_temp_variable_to_random = { var = tech_roll min = 0.7 max = 1.1 }
+		set_variable = { global.world_market_tech_rate = { value = tech_roll multiply = -1 } }
+		set_temp_variable_to_random = { var = tech_roll min = 90 max = 130 }
+		set_variable = { global.world_market_tech_drop = tech_roll }
 		set_variable = { global.world_market_tech_recovery_rate = 0.5 }
 		set_variable = { global.world_market_tech_recovery_weeks = 52 }
 		custom_effect_tooltip = world_markets.1.a_tt
@@ -28,8 +31,10 @@ country_event = {
 	option = {
 		name = world_markets.1.b
 		log = "[GetDateText]: [Root.GetTag]: world_markets.1.b executed"
-		set_variable = { global.world_market_tech_rate = -0.6 }
-		set_variable = { global.world_market_tech_drop = 80 }
+		set_temp_variable_to_random = { var = tech_roll min = 0.45 max = 0.75 }
+		set_variable = { global.world_market_tech_rate = { value = tech_roll multiply = -1 } }
+		set_temp_variable_to_random = { var = tech_roll min = 60 max = 100 }
+		set_variable = { global.world_market_tech_drop = tech_roll }
 		set_variable = { global.world_market_tech_recovery_rate = 0.3 }
 		set_variable = { global.world_market_tech_recovery_weeks = 26 }
 		custom_effect_tooltip = world_markets.1.b_tt
@@ -50,8 +55,10 @@ country_event = {
 	option = {
 		name = world_markets.1.c
 		log = "[GetDateText]: [Root.GetTag]: world_markets.1.c executed"
-		set_variable = { global.world_market_tech_rate = -2.5 }
-		set_variable = { global.world_market_tech_drop = 60 }
+		set_temp_variable_to_random = { var = tech_roll min = 2 max = 3 }
+		set_variable = { global.world_market_tech_rate = { value = tech_roll multiply = -1 } }
+		set_temp_variable_to_random = { var = tech_roll min = 45 max = 75 }
+		set_variable = { global.world_market_tech_drop = tech_roll }
 		set_variable = { global.world_market_tech_recovery_rate = 0.4 }
 		set_variable = { global.world_market_tech_recovery_weeks = 52 }
 		custom_effect_tooltip = world_markets.1.c_tt
@@ -78,11 +85,48 @@ country_event = {
 	picture = GFX_stock_market
 	is_triggered_only = yes
 
-	minor_flavor = yes
 	option = {
 		name = world_markets.2.a
 		log = "[GetDateText]: [Root.GetTag]: world_markets.2.a executed"
 		custom_effect_tooltip = world_markets.2.a_tt
+		ai_chance = { base = 5 }
+	}
+
+	# The Federal Reserve cut rates eleven times in 2001.
+	option = {
+		name = world_markets.2.b
+		log = "[GetDateText]: [Root.GetTag]: world_markets.2.b executed"
+		custom_effect_tooltip = world_markets.2.b_tt
+		multiply_variable = { global.world_market_tech_recovery_rate = 1.5 }
+		set_variable = { global.world_market_pressure^3 = { value = global.world_market_pressure^3 add = 15 min = 100 } }
+		ai_chance = {
+			base = 5
+			modifier = {
+				factor = 10
+				is_historical_focus_on = yes
+			}
+		}
+	}
+
+	option = {
+		name = world_markets.2.c
+		log = "[GetDateText]: [Root.GetTag]: world_markets.2.c executed"
+		trigger = { has_political_power > 49.999 }
+		add_political_power = -50
+		add_stability = 0.02
+		custom_effect_tooltip = world_markets.2.c_tt
+		add_to_variable = { global.world_market_tech_recovery_weeks = 13 }
+		ai_chance = {
+			base = 3
+			modifier = {
+				factor = 0
+				is_historical_focus_on = yes
+			}
+			modifier = {
+				factor = 0.25
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+		}
 	}
 }
 
@@ -356,8 +400,55 @@ country_event = {
 	picture = GFX_stock_market
 	is_triggered_only = yes
 
-	minor_flavor = yes
-	option = { name = world_markets.7.a }
+	option = {
+		name = world_markets.7.a
+		ai_chance = { base = 1 }
+	}
+
+	option = {
+		name = world_markets.7.b
+		log = "[GetDateText]: [Root.GetTag]: world_markets.7.b executed"
+		trigger = {
+			FROM = { check_variable = { world_market_ruling = 4 } }
+			check_variable = { indian_market_positions^world_market_ruled_asset > 0 }
+			check_variable = { global.world_market_closed^world_market_ruled_venue = 0 }
+		}
+		custom_effect_tooltip = world_markets.7.b_tt
+		hidden_effect = {
+			set_temp_variable = { market_asset = world_market_ruled_asset }
+			set_temp_variable = { market_venue = world_market_ruled_venue }
+			set_temp_variable = { market_price = global.indian_market_quotes^market_asset }
+			set_temp_variable = { market_held_k = indian_market_positions^market_asset }
+			set_temp_variable = { market_order_m = -1 }
+			world_market_sell = yes
+			world_market_refresh_portfolio = yes
+		}
+		ai_chance = { base = 0 }
+	}
+
+	option = {
+		name = world_markets.7.c
+		log = "[GetDateText]: [Root.GetTag]: world_markets.7.c executed"
+		trigger = {
+			FROM = { check_variable = { world_market_ruling > 3 } }
+			check_variable = { world_market_reprisal_stakes > 0 }
+			has_political_power > 24.999
+		}
+		add_political_power = -25
+		FROM = {
+			add_opinion_modifier = {
+				target = ROOT
+				modifier = world_market_forced_sale
+			}
+		}
+		custom_effect_tooltip = world_markets.7.c_tt
+		hidden_effect = {
+			set_temp_variable = { market_reprisal_home = THIS.id }
+			set_temp_variable = { market_reprisal_cap = 1 }
+			FROM = { world_market_reprisal_scan = yes }
+		}
+		ai_chance = { base = 0 }
+	}
 }
 
 # Fired by world_market_seize_stakes for a player whose holdings were taken. FROM is the seizing government.
@@ -368,8 +459,33 @@ country_event = {
 	picture = GFX_stock_market
 	is_triggered_only = yes
 
-	minor_flavor = yes
-	option = { name = world_markets.8.a }
+	option = {
+		name = world_markets.8.a
+		ai_chance = { base = 1 }
+	}
+
+	option = {
+		name = world_markets.8.b
+		log = "[GetDateText]: [Root.GetTag]: world_markets.8.b executed"
+		trigger = {
+			has_war = yes
+			check_variable = { world_market_enemy_stakes_m > 0 }
+			has_political_power > 24.999
+		}
+		add_political_power = -25
+		custom_effect_tooltip = world_market_seize_enemy_stakes_tt
+		hidden_effect = { world_market_seize_stakes = yes }
+		ai_chance = { base = 0 }
+	}
+
+	option = {
+		name = world_markets.8.c
+		log = "[GetDateText]: [Root.GetTag]: world_markets.8.c executed"
+		trigger = { has_political_power > 24.999 }
+		add_political_power = -25
+		add_war_support = 0.02
+		ai_chance = { base = 0 }
+	}
 }
 
 # Fired by world_bond_write_down for a player who held the bonds.
@@ -387,6 +503,169 @@ country_event = {
 	picture = GFX_stock_market
 	is_triggered_only = yes
 
-	minor_flavor = yes
-	option = { name = world_markets.9.a }
+	option = {
+		name = world_markets.9.a
+		ai_chance = { base = 1 }
+	}
+
+	# Holdout creditors fought Argentina's 2001 default in court for fifteen years.
+	option = {
+		name = world_markets.9.b
+		log = "[GetDateText]: [Root.GetTag]: world_markets.9.b executed"
+		trigger = {
+			var:world_bond_loss_issuer = { exists = yes }
+			has_political_power > 24.999
+		}
+		add_political_power = -25
+		var:world_bond_loss_issuer = {
+			add_opinion_modifier = {
+				target = ROOT
+				modifier = world_market_holdout
+			}
+		}
+		random_list = {
+			35 = {
+				custom_effect_tooltip = world_markets.9.b_win_tt
+				hidden_effect = {
+					set_temp_variable = { bond_restored = 0.25 }
+					world_bond_settle_loss = yes
+				}
+			}
+			65 = { custom_effect_tooltip = world_markets.9.b_lose_tt }
+		}
+		ai_chance = { base = 0 }
+	}
+
+	option = {
+		name = world_markets.9.c
+		log = "[GetDateText]: [Root.GetTag]: world_markets.9.c executed"
+		# War freezes the bonds, so there is nothing to sell.
+		trigger = {
+			var:world_bond_loss_issuer = {
+				exists = yes
+				NOT = { has_war_with = ROOT }
+			}
+		}
+		custom_effect_tooltip = world_markets.9.c_tt
+		hidden_effect = {
+			set_temp_variable = { bond_restored = 0 }
+			world_bond_settle_loss = yes
+		}
+		ai_chance = { base = 0 }
+	}
+}
+
+# Fired by world_market_crash_hit in an exchange's home country when the crash's cause already
+# has its own economic events. world_market_hit_venue is the home's exchange, and
+# world_market_crash_venue is where the selling began.
+country_event = {
+	id = world_markets.10
+	title = world_markets.10.t
+	desc = {
+		text = world_markets.10.d_credit_home
+		trigger = {
+			check_variable = { global.world_market_crash_cause^world_market_hit_venue = 2 }
+			check_variable = { world_market_hit_venue = world_market_crash_venue }
+		}
+	}
+	desc = {
+		text = world_markets.10.d_credit_abroad
+		trigger = {
+			check_variable = { global.world_market_crash_cause^world_market_hit_venue = 2 }
+			NOT = { check_variable = { world_market_hit_venue = world_market_crash_venue } }
+		}
+	}
+	desc = {
+		text = world_markets.10.d_pandemic
+		trigger = { check_variable = { global.world_market_crash_cause^world_market_hit_venue = 4 } }
+	}
+	desc = {
+		text = world_markets.10.d_default
+		trigger = { check_variable = { global.world_market_crash_cause^world_market_hit_venue = 5 } }
+	}
+	desc = {
+		text = world_markets.10.d_domestic
+		trigger = { check_variable = { global.world_market_crash_cause^world_market_hit_venue = 7 } }
+	}
+	desc = {
+		text = world_markets.10.d_euro
+		trigger = { check_variable = { global.world_market_crash_cause^world_market_hit_venue = 8 } }
+	}
+	desc = {
+		text = world_markets.10.d_flash
+		trigger = { check_variable = { global.world_market_crash_cause^world_market_hit_venue = 9 } }
+	}
+	desc = {
+		text = world_markets.10.d_exit
+		trigger = { check_variable = { global.world_market_crash_cause^world_market_hit_venue = 10 } }
+	}
+	desc = {
+		text = world_markets.10.d_rates
+		trigger = { check_variable = { global.world_market_crash_cause^world_market_hit_venue = 11 } }
+	}
+	desc = {
+		text = world_markets.10.d_disaster
+		trigger = { check_variable = { global.world_market_crash_cause^world_market_hit_venue = 12 } }
+	}
+	picture = GFX_stock_market
+	is_triggered_only = yes
+
+	option = {
+		name = world_markets.10.a
+		log = "[GetDateText]: [Root.GetTag]: world_markets.10.a executed"
+		trigger = { NOT = { has_active_mission = debt_default_main_mission } }
+		set_temp_variable = { treasury_change = { value = gdp_total multiply = -0.005 } }
+		modify_treasury_effect = yes
+		custom_effect_tooltip = world_markets.10.a_tt
+		# The rebound repays only points that were lost.
+		subtract_from_variable = { global.world_market_crash_size^world_market_hit_venue = { value = global.world_market_crash_left^world_market_hit_venue multiply = 0.3 } }
+		multiply_variable = { global.world_market_crash_left^world_market_hit_venue = 0.7 }
+		ai_chance = {
+			base = 10
+			modifier = {
+				factor = 0.25
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	option = {
+		name = world_markets.10.b
+		log = "[GetDateText]: [Root.GetTag]: world_markets.10.b executed"
+		custom_effect_tooltip = world_markets.3.b_tt
+		set_variable = { global.world_market_rebound_share^world_market_hit_venue = { value = global.world_market_rebound_share^world_market_hit_venue add = 0.2 min = 1 } }
+		ai_chance = { base = 5 }
+	}
+
+	option = {
+		name = world_markets.10.c
+		log = "[GetDateText]: [Root.GetTag]: world_markets.10.c executed"
+		add_political_power = -50
+		custom_effect_tooltip = world_markets.3.c_tt
+		hidden_effect = {
+			subtract_from_variable = { global.world_market_crash_size^world_market_hit_venue = { value = global.world_market_crash_left^world_market_hit_venue multiply = 0.15 } }
+			multiply_variable = { global.world_market_crash_left^world_market_hit_venue = 0.85 }
+			set_variable = { global.world_market_halt^world_market_hit_venue = 2 }
+			# The NSE closes with Mumbai.
+			if = {
+				limit = { check_variable = { world_market_hit_venue = 0 } }
+				set_variable = { global.world_market_halt^1 = 2 }
+			}
+		}
+		ai_chance = {
+			base = 2
+			modifier = {
+				factor = 0
+				has_political_power < 50
+			}
+			modifier = {
+				factor = 0.25
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+		}
+	}
 }

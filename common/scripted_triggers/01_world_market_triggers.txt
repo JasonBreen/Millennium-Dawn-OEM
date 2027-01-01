@@ -4,42 +4,10 @@
 # - market_venue: venue index.
 world_market_is_venue_home = {
 	OR = {
+		check_variable = { global.world_market_seat^market_venue = THIS.id }
 		AND = {
-			tag = RAJ
-			check_variable = { market_venue < 2 }
-		}
-		AND = {
-			tag = USA
-			check_variable = { market_venue = 3 }
-		}
-		AND = {
-			tag = ENG
-			check_variable = { market_venue = 4 }
-		}
-		AND = {
-			tag = JAP
-			check_variable = { market_venue = 5 }
-		}
-		AND = {
-			tag = GER
-			check_variable = { market_venue = 6 }
-		}
-		AND = {
-			tag = FRA
-			check_variable = { market_venue = 7 }
-		}
-		AND = {
-			tag = HKG
-			check_variable = { market_venue = 8 }
-		}
-		AND = {
-			tag = CHI
-			check_variable = { market_venue = 8 }
-			NOT = { country_exists = HKG }
-		}
-		AND = {
-			tag = KOR
-			check_variable = { market_venue = 9 }
+			check_variable = { global.world_market_regent^market_venue = THIS.id }
+			NOT = { var:global.world_market_seat^market_venue = { exists = yes } }
 		}
 	}
 }
@@ -60,6 +28,33 @@ world_market_stake_frozen = {
 world_market_shorts_banned = {
 	check_variable = { global.world_market_home^market_venue > 0 }
 	var:global.world_market_home^market_venue = { has_country_flag = world_market_short_ban }
+}
+
+# Trigger: world_market_falling
+# Purpose: True while a listing is in an announced fall: its exchange is in a crash, or it is
+# a Nasdaq, technology or communication listing during the dot-com bust.
+# Parameters:
+# - market_venue: venue index.
+# - market_asset: asset index.
+world_market_falling = {
+	OR = {
+		check_variable = { global.world_market_crash_left^market_venue > 0 }
+		# The NSE copies Mumbai.
+		AND = {
+			check_variable = { market_venue = 1 }
+			check_variable = { global.world_market_crash_left^0 > 0 }
+		}
+		AND = {
+			check_variable = { global.world_market_tech_drop > 0 }
+			OR = {
+				check_variable = { market_venue = 3 }
+				AND = {
+					check_variable = { global.world_market_asset_sector^market_asset > 0 }
+					check_variable = { global.world_market_asset_sector^market_asset < 3 }
+				}
+			}
+		}
+	}
 }
 
 # Trigger: world_bond_frozen

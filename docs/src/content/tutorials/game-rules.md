@@ -93,6 +93,7 @@ See the [Influence Guide](/player-tutorials/influence-guide/).
 - **Enable MD Ledger**: Yes (default), No.
 - **Historical Events Trigger**: No (default), Yes. Yes makes certain events fire within the month of their historical date.
 - **Corporate History**: Full (default), Outcomes Only, Off. Outcomes Only applies the historical route without showing its event choices or one-time rewards.
+- **Historical Market Shocks**: Historical (default), Off. Historical replays four dated [World Markets](/player-tutorials/world-markets/) shocks: the 2010 flash crash, the 2011 Tohoku earthquake, the 2015 Chinese stock bubble and the 2022 rate shock.
 - **Enable Aircraft Carrier Only Raids**: No (default), Yes.
 - **Enforce Doctrine Reach on Raids**: Yes (default), No. Yes makes your intervention doctrine limit which countries you can raid in peacetime. War always bypasses it.
 - **Player Energy Difficulty**: Very Easy, Easy, Normal (default), Hard, Very Hard. Each step changes energy gain and energy use by 25%.

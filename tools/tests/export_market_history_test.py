@@ -7,8 +7,8 @@ import pytest
 
 from market_tools.export_market_history import export_csv
 
-# Ten archive rows: five original baskets, Infosys, then four more baskets.
-WORLD_PAIRS = range(1, 21, 2)
+# Fifteen archive rows: five original baskets, Infosys, then nine more baskets.
+WORLD_PAIRS = range(1, 31, 2)
 
 
 def sample_week(week: int, day: str, include_share: bool = True) -> str:
@@ -67,10 +67,14 @@ def test_rolling_archive_starts_at_oldest_retained_week(tmp_path: Path):
     source.write_text("\n".join(["MD_MARKET_BEGIN_WORLD", *weeks, "MD_MARKET_END"]))
     assert export_csv(source, destination) == len(weeks)
     with destination.open(encoding="utf-8-sig") as stream:
-        assert [row["week"] for row in csv.DictReader(stream)][::10] == ["40", "41"]
+        per_week = len(WORLD_PAIRS)
+        assert [row["week"] for row in csv.DictReader(stream)][::per_week] == [
+            "40",
+            "41",
+        ]
     for invalid in (
-        weeks[:10] + weeks[:10],
-        [w.replace("|40|", "|0|") for w in weeks[:10]],
+        weeks[:per_week] + weeks[:per_week],
+        [w.replace("|40|", "|0|") for w in weeks[:per_week]],
     ):
         source.write_text(
             "\n".join(["MD_MARKET_BEGIN_WORLD", *invalid, "MD_MARKET_END"])
