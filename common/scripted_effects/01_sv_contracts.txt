@@ -16,7 +16,8 @@ sv_invite_bids = {
 			set_variable = { sv_offer_b = 4 }
 		}
 	}
-	else = {
+	else_if = {
+		limit = { tag = CHI }
 		set_variable = { sv_offer_a = 28 }
 		set_variable = { sv_offer_b = 27 }
 		if = {
@@ -28,6 +29,41 @@ sv_invite_bids = {
 			set_variable = { sv_offer_b = 29 }
 		}
 	}
+	else_if = {
+		limit = { tag = TAI }
+		set_variable = { sv_offer_a = 61 }
+		set_variable = { sv_offer_b = 62 }
+	}
+	else_if = {
+		limit = { tag = JAP }
+		set_variable = { sv_offer_a = 72 }
+		set_variable = { sv_offer_b = 73 }
+	}
+	else_if = {
+		limit = { tag = ENG }
+		set_variable = { sv_offer_a = 80 }
+		set_variable = { sv_offer_b = 81 }
+	}
+	else_if = {
+		limit = { tag = KOR }
+		set_variable = { sv_offer_a = 86 }
+		set_variable = { sv_offer_b = 87 }
+	}
+	else_if = {
+		limit = { tag = HOL }
+		set_variable = { sv_offer_a = 92 }
+		set_variable = { sv_offer_b = 93 }
+	}
+	else_if = {
+		limit = { tag = GER }
+		set_variable = { sv_offer_a = 98 }
+		set_variable = { sv_offer_b = 99 }
+	}
+	else_if = {
+		limit = { tag = FRA }
+		set_variable = { sv_offer_a = 104 }
+		set_variable = { sv_offer_b = 105 }
+	}
 	if = {
 		limit = { check_variable = { sv_parent^sv_offer_a > 0 } }
 		set_variable = { sv_offer_a = sv_platform_lead }
@@ -38,6 +74,20 @@ sv_invite_bids = {
 	}
 	set_variable = { sv_score_a = { value = sv_sales^sv_offer_a add = sv_track^sv_offer_a add = 10 } }
 	set_variable = { sv_score_b = { value = sv_sales^sv_offer_b add = sv_track^sv_offer_b add = 16 } }
+	add_to_variable = { sv_score_a = sv_reputation^sv_offer_a }
+	add_to_variable = { sv_score_b = sv_reputation^sv_offer_b }
+	if = {
+		limit = { check_variable = { sv_friend^sv_chip_lead = sv_offer_a } }
+		add_to_variable = { sv_score_a = 4 }
+	}
+	if = {
+		limit = { check_variable = { sv_friend^sv_chip_lead = sv_offer_b } }
+		add_to_variable = { sv_score_b = 4 }
+	}
+	if = {
+		limit = { tag = CHI }
+		add_to_variable = { sv_score_b = sv_pc_record }
+	}
 	if = {
 		limit = { check_variable = { ai_race_current_microchips_ratio < 0.8 } }
 		add_to_variable = { sv_score_a = 12 }
@@ -45,6 +95,10 @@ sv_invite_bids = {
 	if = {
 		limit = { check_variable = { sv_incumbent = sv_offer_a } }
 		add_to_variable = { sv_score_a = 4 }
+	}
+	if = {
+		limit = { sv_pacific_buyer = yes }
+		add_to_variable = { sv_score_a = sv_trade_trust }
 	}
 	set_variable = { sv_price_a = 5 }
 	set_variable = { sv_price_b = 4 }
@@ -67,9 +121,16 @@ sv_invite_bids = {
 		set_variable = { sv_lot = 15 }
 	}
 	if = {
-		limit = { has_country_flag = sv_external_chips }
-		add_to_variable = { sv_lot = 3 }
+		limit = {
+			tag = CHI
+			ENG = { has_country_flag = ENG_sv_arm_limited }
+			NOT = { has_country_flag = CHI_huawei_domestic_fab_push }
+			NOT = { check_variable = { sv_local_order = global.year } }
+		}
+		subtract_from_variable = { sv_lot = 1 }
 	}
+	set_variable = { sv_base_lot = sv_lot }
+	sv_quote_supply = yes
 	set_variable = { sv_quote_until = { value = global.num_days add = 90 } }
 	set_variable = { sv_last_tender = global.year }
 	if = {
@@ -106,6 +167,7 @@ sv_choose_b = {
 # - treasury_change: signed price inclusive of transition spending
 # - sv_bid: one for rapid delivery or two for the consortium
 sv_award = {
+	sv_reserve_order = yes
 	clear_variable = sv_overruled
 	if = {
 		limit = { NOT = { check_variable = { sv_tender = sv_bid } } }
@@ -133,27 +195,27 @@ sv_procurement_tick = {
 		}
 		if = {
 			limit = { check_variable = { sv_install > 0 } }
-			subtract_from_variable = { sv_install = 1 }
+			if = {
+				limit = {
+					check_variable = { sv_install = 1 }
+					sv_delivery_blocked = yes
+					check_variable = { sv_waited < 3 }
+				}
+				add_to_variable = { sv_waited = 1 }
+				if = {
+					limit = { is_ai = yes sv_can_replace = yes check_variable = { treasury > 25 } }
+					sv_replace_order = yes
+				}
+			}
+			else = { subtract_from_variable = { sv_install = 1 } }
 			if = {
 				limit = { check_variable = { sv_install = 0 } }
 				set_variable = { sv_tender = 4 }
-				set_variable = { sv_delivered = sv_lot }
+				sv_settle_order = yes
 				set_country_flag = { flag = sv_reserved_capacity days = 365 value = 1 }
 				add_to_variable = { sv_capital^sv_contractor = 5 }
 				add_to_variable = { sv_influence^sv_contractor = 10 }
 				add_to_variable = { sv_influence^sv_chip_lead = 4 }
-				if = {
-					limit = {
-						has_country_flag = sv_external_chips
-						var:sv_source = { exists = yes }
-						NOT = { has_war_with = var:sv_source }
-					}
-					var:sv_source = {
-						set_temp_variable = { treasury_change = 1 }
-						modify_treasury_effect = yes
-						add_to_variable = { sv_exports = 1 }
-					}
-				}
 				sv_coalitions = yes
 			}
 		}
@@ -162,6 +224,7 @@ sv_procurement_tick = {
 				has_variable = sv_quote_until
 				NOT = { check_variable = { global.num_days < sv_quote_until } }
 			}
+			clear_variable = sv_quote_import
 			clear_variable = sv_quote_until
 			clear_variable = sv_tender
 		}

@@ -1,0 +1,165 @@
+@venture_sectors = 5
+# Treasury as a share of GDP that has to remain before a government commits more.
+@venture_ai_spare_cash = 0.02
+# Commitment in millions of US dollars, by GDP in billions.
+@venture_ai_small_fund = 20
+@venture_ai_medium_fund = 50
+@venture_ai_large_fund = 100
+@venture_ai_medium_gdp = 500
+@venture_ai_large_gdp = 2000
+# A fund with less cash than this gets new capital.
+@venture_ai_low_cash = 5
+@venture_slots = 7
+# Chance in percent to ask for a share of a foreign round each turn, and to share a round that
+# the home funds could cover alone.
+@venture_ai_request_odds = 35
+@venture_ai_share_odds = 10
+
+# Lets a quarter of the AI startup hubs act each Monday. One facing bankruptcy winds its funds down.
+venture_ai_week = {
+	set_temp_variable = { venture_turn = { value = global.indian_market_weeks mod = 4 } }
+	every_country = {
+		limit = {
+			is_ai = yes
+			venture_startup_hub = yes
+			check_expr = {
+				value = THIS.id
+				mod = 4
+				equals = venture_turn
+			}
+		}
+		if = {
+			limit = {
+				has_active_mission = bankruptcy_incoming_collapse
+				check_variable = { venture_sector^num > 1 }
+			}
+			for_loop_effect = {
+				start = 1
+				end = @venture_sectors
+				value = venture_kind
+				venture_return_cash = yes
+			}
+		}
+		else_if = {
+			limit = {
+				NOT = {
+					OR = {
+						has_active_mission = bankruptcy_incoming_collapse
+						has_active_mission = debt_default_main_mission
+						ai_has_high_deficit = yes
+					}
+				}
+				check_expr = {
+					value = gdp_total
+					multiply = @venture_ai_spare_cash
+					less_than = treasury
+				}
+			}
+			venture_ai_commit = yes
+			venture_ai_request = yes
+		}
+	}
+}
+
+# Opens a fund in the first sector without one, or refills the first fund that ran dry.
+venture_ai_commit = {
+	if = {
+		limit = { check_variable = { venture_sector^num = 0 } }
+		venture_prepare_books = yes
+	}
+	set_temp_variable = { venture_budget = @venture_ai_small_fund }
+	if = {
+		limit = { check_variable = { gdp_total > @venture_ai_large_gdp } }
+		set_temp_variable = { venture_budget = @venture_ai_large_fund }
+	}
+	else_if = {
+		limit = { check_variable = { gdp_total > @venture_ai_medium_gdp } }
+		set_temp_variable = { venture_budget = @venture_ai_medium_fund }
+	}
+	set_temp_variable = { venture_found = 0 }
+	for_loop_effect = {
+		start = 1
+		end = @venture_sectors
+		value = venture_kind
+		break = venture_found
+		set_temp_variable = { venture_f = venture_manager^venture_kind }
+		if = {
+			limit = { check_variable = { venture_f = 0 } }
+			set_temp_variable_to_random = { var = venture_roll min = 0 max = 100 integer = yes }
+			set_temp_variable = { venture_plan = 0 }
+			if = {
+				limit = { check_variable = { venture_roll < 25 } }
+				set_temp_variable = { venture_plan = 1 }
+			}
+			venture_open_fund = yes
+			set_temp_variable = { venture_found = 1 }
+		}
+		else_if = {
+			limit = { check_variable = { venture_cash^venture_f < @venture_ai_low_cash } }
+			venture_add_capital = yes
+			set_temp_variable = { venture_found = 1 }
+		}
+	}
+}
+
+# Asks one random foreign government for a share of its first open round that takes a partner.
+venture_ai_request = {
+	set_temp_variable_to_random = { var = venture_roll min = 0 max = 100 integer = yes }
+	if = {
+		limit = { check_variable = { venture_roll < @venture_ai_request_odds } }
+		set_temp_variable_to_random = { var = venture_row min = 0 max = global.venture_countries^num integer = yes }
+		set_temp_variable = { venture_host = global.venture_countries^venture_row }
+		set_temp_variable = { venture_found = 0 }
+		for_loop_effect = {
+			start = 0
+			end = @venture_slots
+			value = venture_c
+			break = venture_found
+			if = {
+				limit = { NOT = { check_variable = { venture_host = THIS.id } } }
+				var:venture_host = {
+					if = {
+						limit = { exists = yes }
+						venture_partner_room = yes
+					}
+					else = { set_temp_variable = { venture_room = 0 } }
+				}
+				if = {
+					limit = { check_variable = { venture_room > 0 } }
+					venture_request_round = yes
+					set_temp_variable = { venture_found = 1 }
+				}
+			}
+		}
+	}
+}
+
+# Looks for a foreign partner when an AI host's round is short, and sometimes when it is not.
+venture_ai_seek_partners = {
+	for_loop_effect = {
+		start = 0
+		end = @venture_slots
+		value = venture_c
+		venture_partner_room = yes
+		if = {
+			limit = { check_variable = { venture_room > 0 } }
+			venture_collect_offers = yes
+			set_temp_variable_to_random = { var = venture_roll min = 0 max = 100 integer = yes }
+			if = {
+				limit = {
+					OR = {
+						check_variable = { venture_offers < venture_need^venture_c }
+						check_variable = { venture_roll < @venture_ai_share_odds }
+					}
+				}
+				venture_find_partners = yes
+				if = {
+					limit = { check_variable = { venture_partner_list^num > 0 } }
+					set_temp_variable_to_random = { var = venture_row min = 0 max = venture_partner_list^num integer = yes }
+					set_temp_variable = { venture_candidate = venture_partner_list^venture_row }
+					venture_invite_partner = yes
+				}
+			}
+		}
+	}
+}

@@ -859,8 +859,8 @@ country_event = {
 		name = ENG_military.038.a
 		log = "[GetDateText]: [This.GetTag]: ENG_military.038.a executed"
 		swap_ideas = {
-			remove_idea = ENG_royal_navy_Idea1
-			add_idea = ENG_royal_navy_Idea2
+			remove_idea = ENG_royal_navy_idea1
+			add_idea = ENG_royal_navy_idea2
 		}
 	}
 
@@ -868,8 +868,8 @@ country_event = {
 		name = ENG_military.038.b
 		log = "[GetDateText]: [This.GetTag]: ENG_military.038.b executed"
 		swap_ideas = {
-			remove_idea = ENG_royal_navy_Idea1
-			add_idea = ENG_royal_navy_Idea3
+			remove_idea = ENG_royal_navy_idea1
+			add_idea = ENG_royal_navy_idea3
 		}
 	}
 }
@@ -5857,17 +5857,17 @@ country_event = {
 			}
 			213 = {
 				create_unit = {
-					division = "name = \"1st. Suez Special Forces Brigade\" division_template = \"Suez Special Forces Brigade\" start_experience_factor = 1.0"
+					division = "name = \"1st. Suez Special Forces Brigade\" division_template = \"Suez Special Forces Brigade\" start_experience_factor = 1.0 start_equipment_factor = 1"
 					owner = ROOT
 					prioritize_location = 4161
 				}
 				create_unit = {
-					division = "name = \"2nd. Suez Special Forces Brigade\" division_template = \"Suez Special Forces Brigade\" start_experience_factor = 1.0"
+					division = "name = \"2nd. Suez Special Forces Brigade\" division_template = \"Suez Special Forces Brigade\" start_experience_factor = 1.0 start_equipment_factor = 1"
 					owner = ROOT
 					prioritize_location = 4161
 				}
 				create_unit = {
-					division = "name = \"3rd. Suez Special Forces Brigade\" division_template = \"Suez Special Forces Brigade\" start_experience_factor = 1.0"
+					division = "name = \"3rd. Suez Special Forces Brigade\" division_template = \"Suez Special Forces Brigade\" start_experience_factor = 1.0 start_equipment_factor = 1"
 					owner = ROOT
 					prioritize_location = 4161
 				}
@@ -7382,6 +7382,8 @@ country_event = {
 	trigger = {
 		NOT = { has_country_flag = ENG_arm_nvidia_cleared }
 		NOT = { has_country_flag = ENG_arm_nvidia_referred }
+		NOT = { has_variable = global.sv_arm_until }
+		NOT = { has_country_flag = ENG_sv_arm_withdrawn }
 	}
 
 	option = {
@@ -7394,7 +7396,11 @@ country_event = {
 			uses = 1
 			category = CAT_artificial_intelligence
 		}
-		set_country_flag = ENG_arm_nvidia_cleared
+		if = {
+			limit = { sv_full = yes }
+			sv_arm_review = yes
+		}
+		else = { set_country_flag = ENG_arm_nvidia_cleared }
 		ai_chance = {
 			base = 50
 			modifier = {

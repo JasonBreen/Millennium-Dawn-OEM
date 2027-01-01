@@ -2,7 +2,7 @@
 
 For private company financing, see [Venture capital in OEM](venture-capital.md).
 
-From January 3 in a fresh 2000 campaign, open **Trade → Economy → World Markets**. The **Wire** map button and **Decisions → MD Markets Wire** also open the heatmap. Select a company, choose an order size of $10M, $50M, or $250M, then press **Buy**, **Sell**, or **Sell all**. The treasury settles in US dollars.
+From January 3 in a fresh 2000 campaign, open **Trade → Economy → World Markets**. The **Wire** map button and **Decisions → MD Markets Wire** also open the heatmap. Select a company, choose an order size of $10M, $50M, $250M, or $1B, then press **Buy**, **Sell**, or **Sell all**. The treasury settles in US dollars.
 
 The global view shows 49 companies once each. The exchange filters show seven Nasdaq, four London, two Frankfurt, five Paris, six Tokyo, three Hong Kong, one Seoul, 17 Mumbai, and 21 NSE companies. A share listed on both Indian exchanges has one executable quote and one portfolio position. The **Exchange desk** button opens the nine basket tickets and history export.
 
@@ -26,12 +26,13 @@ The **Exchange desk** has five equal-size basket tiles. Each shows its latest we
 
 ### Desk tabs and status bar
 
-The left half of the desk is a four-tab sheet. The order ticket on the right stays in place on every tab.
+The left half of the desk is a five-tab sheet. The order ticket on the right stays in place on every tab.
 
 - **Directory** lists the eleven basket listings with quote, holding value and profit or loss.
-- **Quote** shows the selected listing's profile, last quote, position and up to eight weekly closes. **Quote page** on the heatmap ticket opens it for the selected company.
-- **News wire** lists the last twelve market headlines: each exchange's weekly close, the week's top gainer and decliner, trading halts and default shocks. **Your desk** below it logs your last four fills, queued orders, dividends and forced sales.
+- **Quote** shows the selected listing's profile, last quote, position, up to eight weekly closes, and your ownership of the company. **Quote page** on the heatmap ticket opens it for the selected company.
+- **News wire** lists the last twelve market headlines: each exchange's weekly close, the week's top gainer and decliner, trading halts, default shocks, crashes with their cause, contagion and floor, foreign stakes above 5%, and government defaults. **Your desk** below it logs your last four fills, queued orders, dividends, coupons and forced sales.
 - **Movers** ranks the five best and five worst companies for the week on display. Select a row to open its quote page.
+- **Bonds** lists twelve governments' bonds with coupon, yield, price, holding value and profit or loss. Select a row, set the size in the order ticket, then use the buttons under the list.
 
 Both windows end in a status bar with the date, the trading session (open, Friday close, or weekend queue) and a lamp for each exchange: green open, amber weekend, red halted.
 
@@ -51,7 +52,7 @@ python market_tools/export_market_history.py "path/to/md_indian_market.log" "mar
 
 The CSV has six rows per week for the five baskets and Infosys, then one row for each of the other 37 companies. The return column is in percentage points. A value of 10 means a 10% gain.
 
-Orders are sized in dollars. A buy spends exactly $10M, $50M, or $250M and receives the whole shares that amount buys at 0.5% above the quote. A sell receives 0.5% below the quote, and a sell larger than the holding sells what is held. Holdings count in thousands of shares, and one holding is capped at one billion shares.
+Orders are sized in dollars. A buy spends exactly $10M, $50M, $250M, or $1B and receives the whole shares that amount buys at 0.5% above the quote. A sell receives 0.5% below the quote, and a sell larger than the holding sells what is held. Holdings count in thousands of shares, and one holding is capped at two billion shares and at 49% of the company. Governments can't buy shares that the state or another government already holds.
 
 The treasury is kept in billions with three decimals, so it moves in whole millions of dollars. Buys are always whole millions. Sales and dividends credit whole millions and carry the remainder into the next credit. A buy needs the full order amount in the treasury, and an unfilled order shows how much more it needs.
 
@@ -66,7 +67,7 @@ The historical quotes end with the February 29 close. From Monday, March 6, ever
 - −1 while in sovereign default, plus a one-time −15 when the default begins
 - two uniform draws of ±2.4 each, or ±3.7 for India
 
-The NSE basket takes the Mumbai return plus two draws of ±0.5 each, so the two Indian baskets move closely but not identically. Companies, including Infosys, follow the rules in [Company fundamentals](#company-fundamentals). Each weekly return is capped at ±20%, and no quote falls below $1. Returns apply to the dollar quotes directly; exchange rates are no longer modeled. If a venue's home country no longer exists, the venue closes and its quotes stop moving.
+The NSE basket takes the Mumbai return plus two draws of ±0.5 each, so the two Indian baskets move closely but not identically. Companies, including Infosys, follow the rules in [Company fundamentals](#company-fundamentals). A week moves a listing between −35% and +20%, and no quote falls below $1. Returns apply to the dollar quotes directly; exchange rates are no longer modeled. If a venue's home country no longer exists, the venue closes and its quotes stop moving.
 
 Holdings pay 0.5% of their market value every 13 weekly archives. A government in sovereign default cannot buy, and at the next Monday open it sells every holding at 10% below market and loses its queued orders.
 
@@ -101,17 +102,100 @@ In the first simulated week, the United States receives the March 10 Nasdaq peak
 
 The fall and the recovery are added to the Nasdaq venue return, so Nasdaq technology companies take 1.4 times as much through their sector beta. Technology and Communication Services companies on other exchanges add the same points once. When the total is spent, the United States receives a notice that technology shares have found a floor, and the recovery begins the following week. If the United States does not exist in the first simulated week, there is no bust.
 
+## Crashes
+
+From March 6, 2000, an exchange can crash. A crash is a total of points to lose and a weekly pace, like the dot-com bust. After the first week, each week has a 12% chance to be a panic, when every crash runs at triple pace, and a 20% chance to be a rally, when it wins back three quarters of a week's pace and then has to lose it again. No crash has a fixed date in this system. Each one starts from the state of the campaign:
+
+| Cause | When it starts | Points | Pace | Share passed to other exchanges |
+| --- | --- | ---: | ---: | ---: |
+| Bubble | Bubble pressure passes 50, then a weekly roll | 22 to 59 | 4 | By exchange, below |
+| Credit crisis | The United States gets its light, medium or severe Great Recession spirit | 22 / 47 / 78 | 3 / 4 / 5 | 95% |
+| Terror attack | The September 11 plot succeeds. New York also closes for a week | 16 | 8 | 100% |
+| Pandemic | 50 days after the COVID outbreak | 34 | 7 | 100% |
+| Default | The home country defaults, on top of the one-time −15 | 12 | 4 | By exchange |
+| Invasion | The home country's surrender progress passes 10% | 35 | 5 | By exchange |
+| War between two exchange countries | The first week of the war, on both exchanges | 18 | 6 | By exchange |
+| Stock Market Crash event | The home country gets the random economic event | 15 | 5 | none |
+
+New York passes on 60% of its own crash. London, Tokyo, Frankfurt, Paris and Hong Kong pass on 25%. Mumbai and Seoul pass on 10%. Capital controls halve what an exchange receives. Contagion never triggers more contagion, and a new shock replaces a running crash only if it is deeper.
+
+The totals are set against peak-to-trough falls in the same benchmarks, from Yahoo Finance daily closes. The 2007 to 2009 credit crisis took 47% to 61% off them, and a severe crisis here takes about 54%. The 2020 pandemic took 18% to 35%, and takes about 30% here.
+
+**Bubble pressure** runs from 0 to 100 for each exchange. It climbs with a long run of gains, Fast Growth, an Economic Boom, Easy Money and the Stock Market Boom event, and falls in a recession. Above 50, shares gain an extra 0.15 points a week, and each week the bubble has a 0.1% chance to burst for every point over 50. New York builds no pressure until the dot-com arc ends. World Markets Policy shows the pressure on your own exchange.
+
+When the points are spent, the exchange wins back 60% of them over 52 weeks. After a terror attack or a pandemic it wins back 90% over 20 weeks.
+
+The country where a bubble, terror or war crash starts chooses how to answer it: spend 1% of GDP to cut the rest of the fall by 40%, let it run for a stronger recovery, or shut the exchange for two weeks. Its economy takes a Market Slump for 180 days, or Market Crash Fallout for 365 days when more than 35 points remain. If a deep crash is left to run, its economic cycle also drops one level, at most once a year. Countries that catch more than 10 points of contagion take the spirit or pay 0.4% of GDP to guarantee their banks. The credit crisis and the pandemic add no spirits here, because their own events already hit the economy.
+
+The effects are in `common/scripted_effects/01_world_market_crash.txt`.
+
+## Foreign stakes
+
+Your ownership of a company is your shares divided by its share count. The generator works out the share count from the sourced market cap in `companies.csv` and the 1999 closing quote. From March 6, 2000, each Monday checks every stake a country holds in a company listed in another country:
+
+| Stake | What happens |
+| --- | --- |
+| 5% | The news wire names the holder |
+| 10% | The home government reviews the stake |
+| 25%, approved | The holder has a board seat |
+| 49% | No more buying |
+
+The home government has three rulings. It reviews one stake at a time, and a review with no ruling lapses after 60 days and starts again.
+
+- **Welcome the investment.** The holder's opinion of the home country rises 15. Every 13 weeks the holder gains 0.25 points of influence for a stake above 10%, or 1 point above 25%.
+- **Cap the holding.** The holder keeps its shares and dividends, earns no influence, and can't buy more until it sells the whole position.
+- **Order them to sell.** The holder sells down to 4.9% at the market price, and the share price then falls 8%. The holder's opinion falls 25, and it can't buy more until it sells the rest.
+
+War between the holder and the home country freezes every share the holder has on that country's exchanges, baskets included. Frozen shares can't be traded, pay no dividends, and are left out of a default's forced sale. Peace releases them. Until then, the home government can use **Seize Enemy Shareholdings** (25 political power) to take them all and collect half their market value. Each victim's opinion of it falls 50.
+
+The effects are in `common/scripted_effects/01_world_market_stakes.txt`.
+
+## Short selling
+
+**Sell short** in the order ticket borrows shares and sells them at 0.5% below the quote. You post half the order as collateral, and the broker keeps the sale proceeds until you cover. **Cover** buys back one order's worth at 0.5% above the quote, and **Cover all** closes the short. You get back the proceeds and the collateral, less the cost of the shares.
+
+- **Costs.** Every Monday the borrow fee takes 0.06% of the short's value (3% a year) from the collateral. Every 13 weeks a dividend takes 0.5%.
+- **Forced cover.** On a Monday when the loss passes 80% of the remaining collateral, the broker closes the short. You never lose more than the collateral. War with the exchange's home country, your own default, or the end of the home country also closes it.
+- **Limits.** One short is capped at 10% of the company and two billion shares. You can't hold a listing and short it at the same time. Shorts trade Monday to Friday and never queue.
+- **Bans.** A home government whose exchange lost more than 7% in a week can use **Ban Short Selling** (25 political power, again after 180 days). It blocks new shorts for 90 days and gives that government 1% stability. It doesn't slow the fall or close open shorts.
+
+AI governments never short. The effects are in `common/scripted_effects/01_world_market_shorts.txt`.
+
+## Government bonds
+
+The **Bonds** tab trades ten-year bonds of the United States, Japan, Germany, the United Kingdom, France, Italy, Greece, Russia, China, India, Brazil and Argentina.
+
+- **Coupon.** Fixed at the issuer's interest rate on January 3, 2000, and earned weekly on face value, and paid every 13 weeks.
+- **Yield.** The issuer's current interest rate, plus or minus up to 0.1 points drawn each Monday. A default adds 10 points while it lasts.
+- **Price.** `100 × (coupon + 10) / (yield + 10)`, close to how a ten-year bond moves. A 12% bond is worth about 73 when its yield reaches 20%.
+- **Default.** Trading stops when an issuer defaults. On Monday every holding loses 70% of its face value. After that you can sell but not buy, and the bonds earn nothing until the default ends. If the issuer stops existing, the bonds are worthless.
+- **Limits.** You can hold up to 5% of an issuer's debt. You can't buy your own bonds. War with the issuer freezes them. Your own default sells the rest 10% below the price.
+
+Bonds change hands between investors, so buying them doesn't lend the issuer money or change its budget. AI governments don't trade them. The effects are in `common/scripted_effects/01_world_market_bonds.txt`.
+
+## AI governments
+
+From March 6, 2000, sixteen AI governments trade through the same orders, limits and rulings as a player: the eight that host an exchange, plus Saudi Arabia, the UAE, Kuwait, Qatar, Norway, Singapore, Switzerland and Russia as wealth funds. Each trades once every four weeks, a quarter of them each Monday.
+
+- **Buying** needs a treasury above 2% of GDP, no high deficit, and no default or bankruptcy mission. An exchange home orders 0.05% of its GDP and stops at a portfolio of 1% of GDP. A wealth fund orders 0.25% and stops at 10%. An order is between $10M and $1B, and at most 1% of the company's value.
+- **Choosing** takes the larger of two random listed companies, with a 60% chance to buy the last pick again. Companies worth less than $1B are passed over. That is how an AI ends up with a stake large enough to review.
+- **Crashes** stop exchange homes from buying and double wealth fund orders.
+- **Selling** starts when the treasury falls below 0.5% of GDP, or when a crash meets a high deficit. The AI then sells its most valuable holding on an open exchange. A government on the bankruptcy mission sells one every week.
+
+The effects are in `common/scripted_effects/01_world_market_ai.txt`.
+
 ## Government levers
 
 From March 2000, each venue's home country gets **Decisions → World Markets Policy**. India governs Mumbai and NSE. Hong Kong governs its exchange once released, and China until then.
 
 - **Capital controls** (50 political power) bar other countries from buying on your exchanges. Your exchanges' weekly noise halves, and their weekly return drops 0.2 points while the controls last. They can be lifted after 90 days. Each week an exchange takes its controls from its current home country, so a newly released Hong Kong starts without China's.
-- **Support the exchange** (5 billion) opens in the week after one of your exchanges loses more than 10%. Next week that exchange loses at most 2%, as with Hong Kong's August 1998 intervention.
-- **Halt trading** (25 political power) opens on the same condition. The exchange closes for the next week, so prices hold and orders are refused.
+- **Raise margin requirements** (50 political power) opens when bubble pressure on your exchange passes 35. For 180 days, pressure falls 1 point a week faster and the weekly return drops 0.1 points.
+- **Support the exchange** (5 billion) opens in the week after one of your exchanges loses more than 7%. Next week that exchange loses at most 2%, as with Hong Kong's August 1998 intervention. During a crash, half of the loss you prevent comes back in later weeks.
+- **Halt trading** (25 political power) opens on the same condition. The exchange closes for the next week, so prices hold and orders are refused. A crash waits and resumes when trading does.
 - **State share sales** (25 political power, every 180 days) place up to 10 points of a government stake at the current quote. Proceeds are the tranche times the company's current market cap, which is the 1999 cap scaled by the quote. The share price falls 3% on each sale.
 
 | Company | Seller | Stake at end-1999 |
-|---|---|---:|
+| --- | --- | ---: |
 | State Bank of India | India (held by the Reserve Bank) | 59.73% |
 | BHEL | India | 67.72% |
 | Hindustan Petroleum | India | 51% |

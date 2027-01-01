@@ -458,6 +458,7 @@ _VARIANT_SOURCES = (
     "history/countries/TST - Test.txt",
     "common/scripted_effects/05_test.txt",
     "common/special_projects/05_test.txt",
+    "common/military_industrial_organization/organizations/05_test.txt",
 )
 _NOT_ALLOWED = "EQUIPMENT VARIANT: module category not allowed in slot"
 
@@ -1136,6 +1137,39 @@ def test_named_variant_refs_respect_dlc_country_context():
     )
 
 
+def test_named_variant_refs_sibling_else_inside_another_if():
+    source = (
+        "history/countries/SOV - Russia.txt",
+        created_variant_spans(
+            'if = { limit = { has_dlc = "By Blood Alone" } '
+            'create_equipment_variant = { name = "MiG-X" '
+            "type = medium_plane_airframe_1 } } else = { "
+            'create_equipment_variant = { name = "MiG-X" '
+            "type = small_plane_airframe_1 } }"
+        ),
+    )
+    by_tag, wildcard = build_variant_name_index([source])
+    content = (
+        "effect = { if = { limit = { has_war = yes } "
+        'if = { limit = { has_dlc = "By Blood Alone" } '
+        "add_equipment_to_stockpile = { type = medium_plane_airframe_1 "
+        'variant_name = "MiG-X" amount = 12 producer = SOV } } else = { '
+        "add_equipment_to_stockpile = { type = small_plane_airframe_1 "
+        'variant_name = "MiG-X" amount = 12 producer = SOV } } } }'
+    )
+
+    assert (
+        check_named_variant_refs(
+            content,
+            by_tag,
+            wildcard,
+            source_path="common/scripted_effects/test.txt",
+            variant_registry=build_variant_registry([source]),
+        )
+        == []
+    )
+
+
 def _archetype_message(producer):
     return (
         f"'convoy' is an archetype but is attributed to {producer}, "
@@ -1746,6 +1780,20 @@ def test_block_tree(text, expected):
     assert _shape(text) == expected
 
 
+def test_block_lookup_matches_containment_at_every_offset():
+    text = "outer = { a = { child = {} } gap b = {} } other = {}"
+    nodes = _build_block_nodes(text)
+    for pos in range(len(text) + 1):
+        expected = [
+            i
+            for i in reversed(range(len(nodes)))
+            if nodes[i]["start"] <= pos <= nodes[i]["end"]
+        ]
+        assert oob._blocks_at_offset(nodes, pos) == expected
+        interior = [i for i in expected if nodes[i]["start"] < pos < nodes[i]["end"]]
+        assert _deepest_node_at(nodes, pos) == (interior[0] if interior else -1)
+
+
 def _index_of(nodes, label):
     return next(i for i, node in enumerate(nodes) if node["label"] == label)
 
@@ -2248,6 +2296,26 @@ def test_pooled_run_matches_the_in_process_run(tmp_path, monkeypatch):
     pooled = _findings(tmp_path, workers=2)
     assert pooled == _findings(tmp_path)
     assert sorted(pooled) == [_foreign(index, index) for index in range(11)]
+
+
+def test_no_variant_tree_for_comments_or_default_models(monkeypatch):
+    registry = build_variant_registry([])
+    context = oob.VariantContext(start=(2000, 1, 1))
+    monkeypatch.delattr(oob, "_build_block_nodes")
+    assert not oob.check_start_variant_consumers(
+        [("history/units/TST.txt", 'units = { } # version_name = "X"')],
+        registry,
+        context,
+        {},
+        {},
+    )
+    assert not check_named_variant_refs(
+        'add_equipment_to_stockpile = { type = tank producer = TST variant_name = "X" }',
+        {},
+        set(),
+        variant_registry=registry,
+        default_equipment_names={"tank": "X"},
+    )
 
 
 def test_warm_cache_reuses_the_cold_scan_until_a_file_changes(tmp_path, monkeypatch):

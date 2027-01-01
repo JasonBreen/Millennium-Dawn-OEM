@@ -7,12 +7,20 @@ sv_home = {
 	OR = {
 		tag = USA
 		tag = CHI
+		tag = TAI
+		tag = JAP
+		tag = ENG
+		tag = KOR
+		tag = HOL
+		tag = GER
+		tag = FRA
 	}
 	NOT = { has_country_flag = collapsed_nation }
 }
 
 sv_pc_live = {
 	sv_home = yes
+	OR = { tag = USA tag = CHI }
 	check_variable = { global.sv_pc_stage > 0 }
 	check_variable = { global.sv_pc_stage < 4 }
 	check_variable = { global.num_days < global.sv_pc_deadline }
@@ -56,6 +64,15 @@ sv_authority = {
 	sv_home = yes
 	OR = {
 		has_war = yes
+		AND = {
+			NOT = { OR = { tag = USA tag = CHI } }
+			has_stability > 0.45
+			OR = {
+				has_political_power > 99
+				has_country_flag = TAI_tsmc_state_allocation
+				has_country_flag = ENG_arm_public_stake
+			}
+		}
 		AND = {
 			tag = USA
 			congress_medium_support_trigger = yes
@@ -139,6 +156,7 @@ sv_has_partner = {
 	has_variable = sv_partner
 	var:sv_partner = {
 		exists = yes
+		NOT = { tag = PREV }
 		NOT = { has_country_flag = collapsed_nation }
 	}
 	NOT = { has_war_with = var:sv_partner }
@@ -171,6 +189,7 @@ sv_can_license = {
 }
 
 sv_can_supply = {
+	NOT = { tag = TAI }
 	sv_full = yes
 	ai_race_active = yes
 	ai_race_full_mode = yes
@@ -181,6 +200,8 @@ sv_can_supply = {
 		sv_home = yes
 		ai_race_active = yes
 		NOT = { has_country_flag = sv_external_chips }
+		NOT = { check_variable = { sv_install > 0 } }
+		NOT = { check_variable = { sv_quote_import > 0 } }
 	}
 }
 
@@ -200,10 +221,270 @@ sv_can_rent = {
 }
 
 sv_valid_license = {
+	sv_full = yes
+	ai_race_active = yes
+	ai_race_full_mode = yes
 	has_country_flag = sv_license_term
 	var:sv_licensor = {
-		exists = yes
+		ai_race_active = yes
 		NOT = { has_country_flag = sv_restrict_exports }
 	}
 	NOT = { has_war_with = var:sv_licensor }
+}
+
+sv_pacific_buyer = {
+	sv_home = yes
+	OR = { tag = USA tag = CHI }
+}
+
+sv_foundry_open = {
+	country_exists = TAI
+	TAI = {
+		sv_home = yes
+		controls_state = 598
+	}
+}
+
+sv_taiwan_access = {
+	sv_pacific_buyer = yes
+	sv_foundry_open = yes
+	NOT = { has_war_with = TAI }
+	OR = {
+		AND = { tag = USA USA_has_tsmc_access = yes }
+		AND = {
+			tag = CHI
+			NOT = { has_country_flag = CHI_huawei_entity_list_defiance }
+		}
+	}
+}
+
+sv_taiwan_order = {
+	sv_taiwan_access = yes
+	ai_race_active = yes
+	ai_race_full_mode = yes
+	NOT = { has_country_flag = sv_external_chips }
+	NOT = { check_variable = { sv_local_order = global.year } }
+}
+
+sv_can_prioritize = {
+	OR = { USA = { sv_taiwan_order = yes } CHI = { sv_taiwan_order = yes } }
+	sv_home = yes
+	tag = TAI
+	sv_foundry_open = yes
+	OR = { has_country_flag = TAI_tsmc_state_allocation has_political_power > 19 }
+	NOT = { check_variable = { sv_order_year = global.year } }
+}
+
+sv_can_order = {
+	sv_pacific_buyer = yes
+	ai_race_full_mode = yes
+	ai_race_active = yes
+	check_variable = { ai_race_stage > 0 }
+	NOT = { has_country_flag = sv_external_chips }
+	OR = { sv_can_tender = yes NOT = { check_variable = { sv_last_tender = global.year } } }
+	sv_can_invest = yes
+	check_variable = { treasury > 1.999 }
+	NOT = { OR = { check_variable = { sv_bid_year = global.year } check_variable = { sv_install > 0 } } }
+}
+
+sv_can_upgrade = {
+	sv_foundry_open = yes
+	tag = TAI
+	ai_race_full_mode = yes
+	OR = { USA = { sv_taiwan_order = yes } CHI = { sv_taiwan_order = yes } }
+	sv_can_invest = yes
+	check_variable = { treasury > 2.999 }
+	NOT = { check_variable = { sv_upgrade_year = global.year } }
+}
+
+sv_supplier_available = {
+	has_country_flag = sv_external_chips
+	has_variable = sv_source
+	var:sv_source = {
+		exists = yes
+		ai_race_active = yes
+		check_variable = { resource_produced@microchips > 4 }
+	}
+	NOT = { has_war_with = var:sv_source }
+}
+
+sv_pool_eligible = {
+	exists = yes
+	sv_can_invest = yes
+	ai_race_full_mode = yes
+	ai_race_active = yes
+	check_variable = { ai_race_stage = 3 }
+	has_tech = artificial_intelligence_8
+	NOT = { has_country_flag = AI_RACE_review_pending }
+}
+
+sv_can_invite = {
+	sv_pool_eligible = yes
+	OR = {
+		AND = { check_variable = { sv_terms = 2 } check_variable = { treasury > 449.999 } }
+		AND = { check_variable = { sv_terms = 1 } check_variable = { treasury > 599.999 } }
+		AND = { check_variable = { sv_terms = 0 } check_variable = { treasury > 499.999 } }
+	}
+	sv_has_partner = yes
+	NOT = { has_variable = sv_project_lead }
+	var:sv_partner = {
+		sv_pool_eligible = yes
+		NOT = { has_variable = sv_project_lead }
+	}
+}
+
+sv_can_add_third = {
+	sv_pool_eligible = yes
+	check_variable = { sv_project_role = 1 }
+	check_variable = { sv_terms = 2 }
+	NOT = { has_variable = sv_third }
+	sv_has_partner = yes
+	var:sv_partner = {
+		sv_pool_eligible = yes
+		NOT = { has_variable = sv_project_lead }
+	}
+}
+
+sv_can_join = {
+	sv_pool_eligible = yes
+	var:sv_project_lead = { sv_pool_eligible = yes check_variable = { global.num_days < sv_pool_until } }
+	NOT = { has_war_with = var:sv_project_lead }
+	check_variable = { sv_project_role > 1 }
+	NOT = { has_variable = sv_committed }
+	check_variable = { var = treasury value = sv_pledge compare = greater_than_or_equals }
+}
+
+sv_sponsor_ready = {
+	sv_pool_eligible = yes
+	has_variable = sv_committed
+	check_variable = { var = treasury value = sv_pledge compare = greater_than_or_equals }
+	ai_race_next_stage_available = yes
+	check_variable = { ai_race_capacity_settled = 1 }
+	check_variable = { ai_race_offer_stage = 4 }
+	OR = { check_variable = { sv_project_role = 1 } NOT = { has_war_with = var:sv_project_lead } }
+}
+
+sv_can_divert = {
+	ai_race_full_mode = yes
+	OR = { USA = { sv_taiwan_order = yes } CHI = { sv_taiwan_order = yes } }
+	sv_foundry_open = yes
+	tag = TAI
+	check_variable = { resource@microchips > 1 }
+	NOT = { has_variable = sv_diverted }
+	has_political_power > 14
+}
+
+sv_can_direct = {
+	NOT = { tag = TAI }
+	sv_can_invest = yes
+	NOT = { OR = { check_variable = { sv_industrial_year = global.year } check_variable = { sv_open_year = global.year } } }
+	check_variable = { treasury > 1.999 }
+}
+
+sv_active_policy = {
+	check_variable = { sv_industrial_year = global.year }
+}
+
+sv_pc_oversight = {
+	sv_full = yes
+	country_exists = CHI
+	country_exists = USA
+	CHI = { sv_home = yes has_country_flag = CHI_lenovo_ibm_pc_acquired }
+	USA = { sv_home = yes NOT = { has_war_with = CHI } }
+	check_variable = { global.num_days < global.sv_review_until }
+}
+
+sv_arm_parties = {
+	sv_full = yes
+	country_exists = ENG
+	country_exists = USA
+	ENG = {
+		sv_home = yes
+		NOT = { has_war_with = USA }
+		NOT = { has_country_flag = ENG_arm_public_stake }
+		NOT = { has_country_flag = ENG_arm_nvidia_referred }
+	}
+	USA = { sv_home = yes }
+	OR = {
+		ENG = { NOT = { has_country_flag = ENG_arm_softbank_undertakings } }
+		AND = {
+			country_exists = JAP
+			JAP = {
+				sv_home = yes
+				NOT = { has_war_with = USA }
+				NOT = { has_war_with = ENG }
+			}
+		}
+	}
+}
+
+sv_arm_live = {
+	sv_arm_parties = yes
+	check_variable = { global.num_days < global.sv_arm_until }
+}
+
+# Market access is counted once, independent of how many contracts prove it.
+sv_arm_leverage = {
+	country_exists = CHI
+	CHI = {
+		sv_home = yes
+		NOT = { has_war_with = USA }
+		NOT = { has_war_with = ENG }
+		OR = {
+			has_country_flag = CHI_huawei_domestic_fab_push
+			check_variable = { sv_sales^sv_chip_lead > 60 }
+			check_variable = { sv_local_order = global.year }
+		}
+	}
+	OR = {
+		ENG = { is_in_array = { trade_agreement_partners = CHI } }
+		CHI = { sv_valid_license = yes var:sv_licensor = { tag = ENG } }
+		AND = {
+			ENG = { check_variable = { sv_market^80 = 2 } }
+			CHI = { check_variable = { gdp_total > ENG.gdp_total } }
+		}
+	}
+}
+
+sv_taiwan_tool_due = {
+	sv_foundry_open = yes
+	ai_race_full_mode = yes
+	country_exists = HOL
+	TAI = {
+		has_variable = sv_tool_until
+		NOT = { check_variable = { global.num_days < sv_tool_until } }
+		NOT = { has_war_with = HOL }
+	}
+	HOL = {
+		sv_home = yes
+		OR = {
+			check_variable = { sv_open_year = global.year }
+			AND = {
+				NOT = { has_country_flag = HOL_asml_samsung_tool_order_pending }
+				NOT = { check_variable = { global.semiconductor_market_tool_backlog > 0 } }
+				NOT = { check_variable = { sv_industrial_year = global.year } }
+			}
+		}
+	}
+}
+
+sv_delivery_blocked = {
+	sv_pacific_buyer = yes
+	check_variable = { sv_import_due > 0 }
+	has_variable = sv_shipper
+	var:sv_shipper = { tag = TAI }
+	OR = {
+		sv_taiwan_order = no
+		AND = { tag = USA check_variable = { TAI.sv_us_book < sv_import_due } }
+		AND = { tag = CHI check_variable = { TAI.sv_cn_book < sv_import_due } }
+	}
+}
+
+sv_can_replace = {
+	sv_delivery_blocked = yes
+	sv_can_invest = yes
+	ai_race_full_mode = yes
+	ai_race_active = yes
+	check_variable = { treasury > 1.999 }
+	check_variable = { sv_install > 0 }
 }

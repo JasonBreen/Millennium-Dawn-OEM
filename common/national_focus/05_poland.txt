@@ -69,13 +69,25 @@ focus_tree = {
 		id = POL_change_of_path
 		icon = anti_democracy2
 
-		x = 13
+		x = 33
 		y = 1
 		relative_position_id = POL_revitalize_government
+		offset = {
+			x = -23
+			trigger = {
+				has_game_rule = { rule = obsolete_focus_branches_visibility option = HIDE }
+				has_completed_focus = POL_falanga
+			}
+		}
 
 		cost = 5
 
-		allow_branch = { NOT = { has_completed_focus = POL_stay_on_track } }
+		allow_branch = {
+			if = {
+				limit = { has_game_rule = { rule = obsolete_focus_branches_visibility option = HIDE } }
+				NOT = { has_completed_focus = POL_stay_on_track }
+			}
+		}
 
 		prerequisite = { focus = POL_revitalize_government }
 		mutually_exclusive = { focus = POL_stay_on_track }
@@ -106,12 +118,20 @@ focus_tree = {
 
 		cost = 5
 
-		allow_branch = { NOT = { has_completed_focus = POL_change_of_path } date < 2005.10.1 }
+		allow_branch = {
+			if = {
+				limit = { has_game_rule = { rule = obsolete_focus_branches_visibility option = HIDE } }
+				NOT = { has_completed_focus = POL_change_of_path }
+				date < 2005.10.1
+			}
+		}
 
 		prerequisite = { focus = POL_revitalize_government }
 		mutually_exclusive = { focus = POL_change_of_path }
 
 		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_STABILITY }
+
+		available = { date < 2005.10.1 }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_stay_on_track"
@@ -133,18 +153,16 @@ focus_tree = {
 		id = POL_red_dream
 		icon = soc_rev_blr
 
-		x = -3
+		x = -13
 		y = 1
 		relative_position_id = POL_change_of_path
 
 		cost = 10
 
 		allow_branch = {
-			NOT = {
-				OR = {
-					has_completed_focus = POL_falanga
-					has_completed_focus = POL_stay_on_track
-				}
+			if = {
+				limit = { has_game_rule = { rule = obsolete_focus_branches_visibility option = HIDE } }
+				NOT = { OR = { has_completed_focus = POL_falanga has_completed_focus = POL_stay_on_track } }
 			}
 		}
 
@@ -156,11 +174,7 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_red_dream"
 			if = {
-				limit = {
-					NOT = {
-						is_ai = yes
-					}
-				}
+				limit = { NOT = { is_ai = yes } }
 				set_country_flag = POL_communism_uprising_again_activation
 				unlock_decision_category_tooltip = POL_cua_category
 				set_temp_variable = { party_index = 5 }
@@ -1006,10 +1020,13 @@ focus_tree = {
 			for_each_scope_loop = {
 				array = global.EU_member
 				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				add_opinion_modifier = { target = ROOT modifier = POL_reopens_trade }
-				set_temp_variable = { percent_change = 1 }
-				set_temp_variable = { influence_target = THIS }
-				change_influence_percentage = yes
+				if = {
+					limit = { NOT = { tag = ROOT } }
+					add_opinion_modifier = { target = ROOT modifier = POL_reopens_trade }
+					set_temp_variable = { percent_change = 1 }
+					set_temp_variable = { influence_target = THIS }
+					change_influence_percentage = yes
+				}
 			}
 			add_stability = 0.05
 			add_political_power = 50
@@ -1053,9 +1070,12 @@ focus_tree = {
 			for_each_scope_loop = {
 				array = global.EU_member
 				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				set_temp_variable = { percent_change = 2 }
-				set_temp_variable = { influence_target = THIS }
-				change_influence_percentage = yes
+				if = {
+					limit = { NOT = { tag = ROOT } }
+					set_temp_variable = { percent_change = 2 }
+					set_temp_variable = { influence_target = THIS }
+					change_influence_percentage = yes
+				}
 			}
 		}
 
@@ -1527,43 +1547,33 @@ focus_tree = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_prl_was_a_failure"
 			unlock_decision_category_tooltip = POL_state_controlled_economy_category
 			if = {
-				limit = {
-					has_completed_focus = POL_military_state
-				}
+				limit = { has_completed_focus = POL_military_state }
 				set_country_flag = POL_military_state_flag
 				add_war_support = 0.1
 				add_ideas = POL_prl_was_a_failure1_idea
 			}
 			if = {
-				limit = {
-					has_completed_focus = POL_civilian_focus_communist
-				}
+				limit = { has_completed_focus = POL_civilian_focus_communist }
 				set_country_flag = POL_civilian_focus_communist_flag
 				add_war_support = 0.05
 				add_stability = 0.05
 				add_ideas = POL_prl_was_a_failure2_idea
 			}
 			if = {
-				limit = {
-					has_completed_focus = POL_keep_free_elections
-				}
+				limit = { has_completed_focus = POL_keep_free_elections }
 				set_country_flag = POL_keep_free_elections_flag
 				add_war_support = -0.05
 				add_stability = 0.05
 				add_ideas = POL_prl_was_a_failure3_idea
 			}
 			if = {
-				limit = {
-					has_completed_focus = POL_calm_down_the_west
-				}
+				limit = { has_completed_focus = POL_calm_down_the_west }
 				set_country_flag = POL_calm_down_the_west_flag
 				add_stability = 0.05
 				add_ideas = POL_prl_was_a_failure4_idea
 			}
 			if = {
-				limit = {
-					has_completed_focus = POL_focus_on_internal_matters_communist
-				}
+				limit = { has_completed_focus = POL_focus_on_internal_matters_communist }
 				set_country_flag = POL_focus_on_internal_matters_communist_flag
 				add_stability = 0.1
 				add_ideas = POL_prl_was_a_failure5_idea
@@ -1587,16 +1597,28 @@ focus_tree = {
 		id = POL_armia_ludowa
 		icon = Leftist_Stuff_II
 
-		x = -4
+		x = 8
 		y = 1
 		relative_position_id = POL_prl_was_a_failure
+		offset = {
+			x = -10
+			trigger = {
+				has_game_rule = { rule = obsolete_focus_branches_visibility option = HIDE }
+				OR = { has_country_flag = POL_civilian_focus_communist_flag has_country_flag = POL_military_state_flag }
+				NOT = { OR = { has_country_flag = POL_focus_on_internal_matters_communist_flag has_country_flag = POL_calm_down_the_west_flag has_country_flag = POL_keep_free_elections_flag } }
+			}
+		}
 
 		cost = 5
 
 		allow_branch = {
-			OR = {
-				has_country_flag = POL_civilian_focus_communist_flag
-				has_country_flag = POL_military_state_flag
+			if = {
+				limit = { has_game_rule = { rule = obsolete_focus_branches_visibility option = HIDE } }
+				NOT = { OR = { has_completed_focus = POL_falanga has_completed_focus = POL_stay_on_track } }
+				if = {
+					limit = { has_completed_focus = POL_prl_was_a_failure }
+					OR = { has_country_flag = POL_civilian_focus_communist_flag has_country_flag = POL_military_state_flag }
+				}
 			}
 		}
 
@@ -1605,6 +1627,7 @@ focus_tree = {
 		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
 
 		available = {
+			OR = { has_country_flag = POL_civilian_focus_communist_flag has_country_flag = POL_military_state_flag }
 			has_completed_focus = POL_military_state
 			emerging_communist_state_are_in_power = yes
 		}
@@ -1614,26 +1637,20 @@ focus_tree = {
 			set_temp_variable = { temp_opinion = 5 }
 			change_the_military_opinion = yes
 			if = {
-				limit = {
-					has_idea = volunteer_army
-				}
+				limit = { has_idea = volunteer_army }
 				swap_ideas = {
 					remove_idea = volunteer_army
 					add_idea = draft_army
 				}
 			}
 			else_if = {
-				limit = {
-					has_idea = partial_draft_army
-				}
+				limit = { has_idea = partial_draft_army }
 				swap_ideas = {
 					remove_idea = partial_draft_army
 					add_idea = draft_army
 				}
 			}
-			else = {
-				add_war_support = 0.1
-			}
+			else = { add_war_support = 0.1 }
 			add_ideas = POL_armia_ludowa1_idea
 			army_experience = 25
 		}
@@ -1664,9 +1681,7 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_convert_civilian_factories"
 			random_controlled_state = {
-				limit = {
-					industrial_complex > 1
-				}
+				limit = { industrial_complex > 1 }
 				remove_building = {
 					type = industrial_complex
 					level = 2
@@ -1709,9 +1724,7 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_slask_coal_to_refineries"
-			115 = {
-				one_state_renewable_energy_infra = yes
-			}
+			115 = { one_state_renewable_energy_infra = yes }
 			add_timed_idea = { idea = POL_intensified_oil_extraction_idea days = 365 }
 		}
 
@@ -1778,17 +1791,13 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_wake_up_old_industry"
 			if = {
-				limit = {
-					has_idea = POL_hasty_factory_conversion_idea
-				}
+				limit = { has_idea = POL_hasty_factory_conversion_idea }
 				swap_ideas = {
 					remove_idea = POL_hasty_factory_conversion_idea
 					add_idea = POL_path_to_war_idea
 				}
 			}
-			else = {
-				add_ideas = POL_path_to_war_idea
-			}
+			else = { add_ideas = POL_path_to_war_idea }
 		}
 
 		ai_will_do = {
@@ -2088,9 +2097,7 @@ focus_tree = {
 		available = {
 			is_subject = no
 			has_government = communism
-			NOT = {
-				has_completed_focus = POL_closeup_of_the_visegrad_group
-			}
+			NOT = { has_completed_focus = POL_closeup_of_the_visegrad_group }
 		}
 
 		completion_reward = {
@@ -2106,9 +2113,7 @@ focus_tree = {
 				dismantle_faction = yes
 			}
 			if = {
-				limit = {
-					is_in_faction = yes
-				}
+				limit = { is_in_faction = yes }
 				leave_faction = yes
 			}
 			add_ideas = REP_member
@@ -2442,16 +2447,28 @@ focus_tree = {
 		id = POL_introduce_the_new_order
 		icon = people_control
 
-		x = 4
+		x = 14
 		y = 1
 		relative_position_id = POL_prl_was_a_failure
+		offset = {
+			x = -10
+			trigger = {
+				has_game_rule = { rule = obsolete_focus_branches_visibility option = HIDE }
+				OR = { has_country_flag = POL_civilian_focus_communist_flag has_country_flag = POL_military_state_flag }
+				NOT = { OR = { has_country_flag = POL_focus_on_internal_matters_communist_flag has_country_flag = POL_calm_down_the_west_flag has_country_flag = POL_keep_free_elections_flag } }
+			}
+		}
 
 		cost = 5
 
 		allow_branch = {
-			OR = {
-				has_country_flag = POL_civilian_focus_communist_flag
-				has_country_flag = POL_military_state_flag
+			if = {
+				limit = { has_game_rule = { rule = obsolete_focus_branches_visibility option = HIDE } }
+				NOT = { OR = { has_completed_focus = POL_falanga has_completed_focus = POL_stay_on_track } }
+				if = {
+					limit = { has_completed_focus = POL_prl_was_a_failure }
+					OR = { has_country_flag = POL_civilian_focus_communist_flag has_country_flag = POL_military_state_flag }
+				}
 			}
 		}
 
@@ -2460,6 +2477,7 @@ focus_tree = {
 		search_filters = { FOCUS_FILTER_STABILITY FOCUS_FILTER_POLITICAL FOCUS_FILTER_ECONOMY }
 
 		available = {
+			OR = { has_country_flag = POL_civilian_focus_communist_flag has_country_flag = POL_military_state_flag }
 			has_completed_focus = POL_civilian_focus_communist
 			emerging_communist_state_are_in_power = yes
 		}
@@ -2497,9 +2515,7 @@ focus_tree = {
 
 		available = {
 			emerging_communist_state_are_in_power = yes
-			NOT = {
-				has_idea = POL_four_year_plan_communism_idea
-			}
+			NOT = { has_idea = POL_four_year_plan_communism_idea }
 		}
 
 		completion_reward = {
@@ -2508,11 +2524,7 @@ focus_tree = {
 			set_temp_variable = { temp_opinion = 5 }
 			change_oligarchs_opinion = yes
 			if = {
-				limit = {
-					NOT = {
-						has_country_flag = POL_six_year_plan
-					}
-				}
+				limit = { NOT = { has_country_flag = POL_six_year_plan } }
 				set_country_flag = POL_six_year_plan
 				unlock_decision_category_tooltip = POL_six_year_plan_category
 			}
@@ -2805,9 +2817,7 @@ focus_tree = {
 
 		available = {
 			emerging_communist_state_are_in_power = yes
-			NOT = {
-				has_idea = POL_two_year_plan_communism_idea
-			}
+			NOT = { has_idea = POL_two_year_plan_communism_idea }
 		}
 
 		completion_reward = {
@@ -2816,11 +2826,7 @@ focus_tree = {
 			set_temp_variable = { temp_opinion = 5 }
 			change_oligarchs_opinion = yes
 			if = {
-				limit = {
-					NOT = {
-						has_country_flag = POL_six_year_plan
-					}
-				}
+				limit = { NOT = { has_country_flag = POL_six_year_plan } }
 				set_country_flag = POL_six_year_plan
 				unlock_decision_category_tooltip = POL_six_year_plan_category
 			}
@@ -2896,11 +2902,7 @@ focus_tree = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_preparations_to_close_the_border"
 			decrease_exports = yes
 			every_neighbor_country = {
-				limit = {
-					NOT = {
-						has_government = communism
-					}
-				}
+				limit = { NOT = { has_government = communism } }
 				add_opinion_modifier = { target = ROOT modifier = POL_poland_prepares_to_close_border }
 			}
 		}
@@ -3057,23 +3059,37 @@ focus_tree = {
 		id = POL_socialdemocracy
 		icon = social_democracy_2
 
-		x = 0
+		x = -10
 		y = 1
 		relative_position_id = POL_prl_was_a_failure
+		offset = {
+			x = 8
+			trigger = {
+				has_game_rule = { rule = obsolete_focus_branches_visibility option = HIDE }
+				OR = { has_country_flag = POL_focus_on_internal_matters_communist_flag has_country_flag = POL_calm_down_the_west_flag has_country_flag = POL_keep_free_elections_flag }
+				NOT = { OR = { has_country_flag = POL_civilian_focus_communist_flag has_country_flag = POL_military_state_flag } }
+			}
+		}
 
 		cost = 7
 
 		allow_branch = {
-			OR = {
-				has_country_flag = POL_focus_on_internal_matters_communist_flag
-				has_country_flag = POL_calm_down_the_west_flag
-				has_country_flag = POL_keep_free_elections_flag
+			if = {
+				limit = { has_game_rule = { rule = obsolete_focus_branches_visibility option = HIDE } }
+				NOT = { OR = { has_completed_focus = POL_falanga has_completed_focus = POL_stay_on_track } }
+				if = {
+					limit = { has_completed_focus = POL_prl_was_a_failure }
+					OR = { has_country_flag = POL_focus_on_internal_matters_communist_flag has_country_flag = POL_calm_down_the_west_flag has_country_flag = POL_keep_free_elections_flag }
+				}
 			}
 		}
 
 		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_STABILITY }
 
-		available = { emerging_anarchist_communism_are_in_power = yes }
+		available = {
+			emerging_anarchist_communism_are_in_power = yes
+			OR = { has_country_flag = POL_focus_on_internal_matters_communist_flag has_country_flag = POL_calm_down_the_west_flag has_country_flag = POL_keep_free_elections_flag }
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_socialdemocracy"
@@ -3175,21 +3191,15 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_join_the_eurozone_communist"
-			var:global.eu_commission = {
-				country_event = poland.164
-			}
-			var:global.eu_ECB = {
-				country_event = poland.164
-			}
+			var:global.eu_commission = { country_event = poland.164 }
+			var:global.eu_ECB = { country_event = poland.164 }
 			custom_effect_tooltip = TT_IF_THEY_ACCEPT
 			effect_tooltip = {
 				var:global.eu_commission = { add_political_power = 50 }
 				var:global.eu_ECB = { add_political_power = 50 }
 			}
 			custom_effect_tooltip = TT_IF_THEY_REJECT
-			effect_tooltip = {
-				add_political_power = -50
-			}
+			effect_tooltip = { add_political_power = -50 }
 			set_temp_variable = { modify_europeanism = 0.05 }
 			set_temp_variable = { modify_europeanism_target = ROOT }
 			europeanism_change = yes
@@ -3217,9 +3227,7 @@ focus_tree = {
 		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_STABILITY FOCUS_FILTER_INTERNAL_AFFAIRS }
 
 		available = {
-			NOT = {
-				has_civil_war = yes
-			}
+			NOT = { has_civil_war = yes }
 			emerging_anarchist_communism_are_in_power = yes
 		}
 
@@ -3479,19 +3487,13 @@ focus_tree = {
 
 		available = {
 			emerging_anarchist_communism_are_in_power = yes
-			NOT = {
-				has_idea = NATO_member
-			}
-			USA = {
-				has_idea = NATO_member
-			}
+			NOT = { has_idea = NATO_member }
+			USA = { has_idea = NATO_member }
 		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_reach_out_to_the_usa"
-			USA = {
-				country_event = poland.167
-			}
+			USA = { country_event = poland.167 }
 			custom_effect_tooltip = TT_IF_THEY_ACCEPT
 			custom_effect_tooltip = POL_reach_out_to_the_usa_accept_tt
 		}
@@ -3556,12 +3558,8 @@ focus_tree = {
 		available = {
 			emerging_anarchist_communism_are_in_power = yes
 			has_country_flag = POL_usa_accepted_flag
-			NOT = {
-				has_idea = NATO_member
-			}
-			USA = {
-				has_idea = NATO_member
-			}
+			NOT = { has_idea = NATO_member }
+			USA = { has_idea = NATO_member }
 			is_in_faction = no
 			has_added_tension_amount < 5
 			custom_trigger_tooltip = {
@@ -3884,9 +3882,7 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_limited_western_trust"
 			every_other_country = {
-				limit = {
-					capital_scope = { is_on_continent = europe }
-				}
+				limit = { capital_scope = { is_on_continent = europe } }
 				add_opinion_modifier = {
 					target = POL
 					modifier = POL_poland_keeps_distance
@@ -4581,20 +4577,16 @@ focus_tree = {
 		id = POL_nato_is_the_enemy
 		icon = end_of_nato
 
-		x = 9
-		y = 7
+		x = 11
+		y = 5
 		relative_position_id = POL_red_dream
 
 		cost = 7
 
 		allow_branch = {
-			OR = {
-				has_completed_focus = POL_soviet_doctrine
-				has_completed_focus = POL_chinese_doctrine
-				has_completed_focus = POL_finish_the_six_year_plan
-				has_completed_focus = POL_antagonize_west
-				has_completed_focus = POL_antagonize_east
-				has_completed_focus = POL_socialcapitalism
+			if = {
+				limit = { has_game_rule = { rule = obsolete_focus_branches_visibility option = HIDE } }
+				NOT = { OR = { has_completed_focus = POL_falanga has_completed_focus = POL_stay_on_track } }
 			}
 		}
 
@@ -4603,13 +4595,12 @@ focus_tree = {
 		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_POLITICAL }
 
 		available = {
+			OR = { has_completed_focus = POL_soviet_doctrine has_completed_focus = POL_chinese_doctrine has_completed_focus = POL_finish_the_six_year_plan has_completed_focus = POL_antagonize_west has_completed_focus = POL_antagonize_east has_completed_focus = POL_socialcapitalism }
 			OR = {
 				emerging_communist_state_are_in_power = yes
 				emerging_anarchist_communism_are_in_power = yes
 			}
-			NOT = {
-				has_completed_focus = POL_antagonize_east
-			}
+			NOT = { has_completed_focus = POL_antagonize_east }
 			has_completed_focus = POL_red_wave_of_the_europe
 		}
 
@@ -4695,9 +4686,7 @@ focus_tree = {
 						is_subject_of = POL
 					}
 				}
-				AUS = {
-					is_neighbor_of = POL
-				}
+				AUS = { is_neighbor_of = POL }
 			}
 		}
 
@@ -4760,9 +4749,7 @@ focus_tree = {
 						is_subject_of = POL
 					}
 				}
-				SWI = {
-					is_neighbor_of = POL
-				}
+				SWI = { is_neighbor_of = POL }
 			}
 		}
 
@@ -4834,15 +4821,9 @@ focus_tree = {
 						is_subject_of = POL
 					}
 				}
-				SLV = {
-					is_neighbor_of = POL
-				}
-				CRO = {
-					is_neighbor_of = POL
-				}
-				BOS = {
-					is_neighbor_of = POL
-				}
+				SLV = { is_neighbor_of = POL }
+				CRO = { is_neighbor_of = POL }
+				BOS = { is_neighbor_of = POL }
 			}
 		}
 
@@ -5058,26 +5039,20 @@ focus_tree = {
 			add_timed_idea = { idea = POL_high_military_draft_idea days = 365 }
 			increase_military_spending = yes
 			if = {
-				limit = {
-					has_idea = volunteer_army
-				}
+				limit = { has_idea = volunteer_army }
 				swap_ideas = {
 					remove_idea = volunteer_army
 					add_idea = draft_army
 				}
 			}
 			else_if = {
-				limit = {
-					has_idea = partial_draft_army
-				}
+				limit = { has_idea = partial_draft_army }
 				swap_ideas = {
 					remove_idea = partial_draft_army
 					add_idea = draft_army
 				}
 			}
-			else = {
-				add_war_support = 0.1
-			}
+			else = { add_war_support = 0.1 }
 		}
 
 		ai_will_do = {
@@ -5394,13 +5369,9 @@ focus_tree = {
 		cost = 7
 
 		allow_branch = {
-			OR = {
-				has_completed_focus = POL_soviet_doctrine
-				has_completed_focus = POL_chinese_doctrine
-				has_completed_focus = POL_finish_the_six_year_plan
-				has_completed_focus = POL_antagonize_west
-				has_completed_focus = POL_antagonize_east
-				has_completed_focus = POL_socialcapitalism
+			if = {
+				limit = { has_game_rule = { rule = obsolete_focus_branches_visibility option = HIDE } }
+				NOT = { OR = { has_completed_focus = POL_falanga has_completed_focus = POL_stay_on_track } }
 			}
 		}
 
@@ -5409,13 +5380,12 @@ focus_tree = {
 		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
 
 		available = {
+			OR = { has_completed_focus = POL_soviet_doctrine has_completed_focus = POL_chinese_doctrine has_completed_focus = POL_finish_the_six_year_plan has_completed_focus = POL_antagonize_west has_completed_focus = POL_antagonize_east has_completed_focus = POL_socialcapitalism }
 			OR = {
 				emerging_communist_state_are_in_power = yes
 				emerging_anarchist_communism_are_in_power = yes
 			}
-			NOT = {
-				has_completed_focus = POL_antagonize_west
-			}
+			NOT = { has_completed_focus = POL_antagonize_west }
 			has_completed_focus = POL_red_wave_of_the_europe
 		}
 
@@ -5626,8 +5596,8 @@ focus_tree = {
 		id = POL_moscow_march
 		icon = russia
 
-		x = -1
-		y = 2
+		x = 0
+		y = 1
 		relative_position_id = POL_belarusian_strategy
 
 		cost = 10
@@ -5645,9 +5615,7 @@ focus_tree = {
 				emerging_communist_state_are_in_power = yes
 				emerging_anarchist_communism_are_in_power = yes
 			}
-			NOT = {
-				has_idea = POL_operation_red_eagle_preparations_idea
-			}
+			NOT = { has_idea = POL_operation_red_eagle_preparations_idea }
 		}
 
 		bypass = {
@@ -5694,31 +5662,35 @@ focus_tree = {
 
 	focus = {
 		id = POL_economy_initial_idea
-		search_filters = { FOCUS_FILTER_ECONOMY }
 		icon = market_economy
 
-		x = 80
+		x = 99
 		y = 0
-		cost = 5
-
 		offset = {
-			x = -34
+			x = -53
 			trigger = {
+				has_game_rule = { rule = obsolete_focus_branches_visibility option = HIDE }
 				has_completed_focus = POL_stay_on_track
 			}
 		}
 		offset = {
-			x = -20
+			x = -15
 			trigger = {
+				has_game_rule = { rule = obsolete_focus_branches_visibility option = HIDE }
 				has_completed_focus = POL_red_dream
 			}
 		}
 		offset = {
-			x = -20
+			x = -37
 			trigger = {
+				has_game_rule = { rule = obsolete_focus_branches_visibility option = HIDE }
 				has_completed_focus = POL_falanga
 			}
 		}
+
+		cost = 5
+
+		search_filters = { FOCUS_FILTER_ECONOMY }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_economy_initial_idea"
@@ -5732,46 +5704,51 @@ focus_tree = {
 	### industrial policy sub-branch
 	focus = {
 		id = POL_industrial_policy
-		search_filters = { FOCUS_FILTER_ECONOMY }
 		icon = construction2
 
 		x = -15
 		y = 1
 		relative_position_id = POL_economy_initial_idea
+
 		cost = 2
 
-		prerequisite = {
-			focus = POL_economy_initial_idea
-		}
+		prerequisite = { focus = POL_economy_initial_idea }
+
+		search_filters = { FOCUS_FILTER_ECONOMY }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_industrial_policy"
 			set_temp_variable = { treasury_change = 2.5 }
 			modify_treasury_effect = yes
-
 		}
+
 		ai_will_do = { base = 25 }
 	}
 
 	focus = {
 		id = POL_construction_industry
-		search_filters = { FOCUS_FILTER_INDUSTRY }
 		icon = construction_engineering
 
 		x = -5
 		y = 1
 		relative_position_id = POL_industrial_policy
+
 		cost = 5
 
-		prerequisite = {
-			focus = POL_industrial_policy
-		}
+		prerequisite = { focus = POL_industrial_policy }
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_construction_industry"
 			one_random_industrial_complex = yes
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_construction_factor = 0.05 tooltip = production_speed_buildings_factor_tt }
 		}
+
 		ai_will_do = {
 			base = 25
 			modifier = {
@@ -5787,17 +5764,17 @@ focus_tree = {
 
 	focus = {
 		id = POL_cop_revival
-		search_filters = { FOCUS_FILTER_INDUSTRY }
 		icon = import_economy
 
 		x = -2
 		y = 1
 		relative_position_id = POL_construction_industry
+
 		cost = 7
 
-		prerequisite = {
-			focus = POL_construction_industry
-		}
+		prerequisite = { focus = POL_construction_industry }
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_cop_revival"
@@ -5806,8 +5783,13 @@ focus_tree = {
 			one_random_industrial_complex = yes
 			set_temp_variable = { treasury_change = -15 }
 			modify_treasury_effect = yes
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_construction_factor = 0.1 tooltip = production_speed_buildings_factor_tt }
 		}
+
 		ai_will_do = {
 			base = 25
 			modifier = {
@@ -5823,27 +5805,29 @@ focus_tree = {
 
 	focus = {
 		id = POL_mass_scale_construction
-		search_filters = { FOCUS_FILTER_INDUSTRY }
 		icon = industry_civilian
 
 		x = -1
 		y = 1
 		relative_position_id = POL_cop_revival
+
 		cost = 5
 
-		mutually_exclusive = {
-			focus = POL_innovation_in_construction
-		}
+		prerequisite = { focus = POL_cop_revival }
+		mutually_exclusive = { focus = POL_innovation_in_construction }
 
-		prerequisite = {
-			focus = POL_cop_revival
-		}
+		search_filters = { FOCUS_FILTER_INDUSTRY }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_mass_scale_construction"
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_construction_factor = 0.15 tooltip = production_speed_buildings_factor_tt }
 			add_to_variable = { POL_economy_productivity_modifier = -0.25 tooltip = productivity_growth_modifier_tt }
 		}
+
 		ai_will_do = {
 			base = 25
 			modifier = {
@@ -5855,27 +5839,29 @@ focus_tree = {
 
 	focus = {
 		id = POL_innovation_in_construction
-		search_filters = { FOCUS_FILTER_INDUSTRY }
 		icon = romanian_economic_development_plan
 
 		x = 1
 		y = 1
 		relative_position_id = POL_cop_revival
+
 		cost = 5
 
-		mutually_exclusive = {
-			focus = POL_mass_scale_construction
-		}
+		prerequisite = { focus = POL_cop_revival }
+		mutually_exclusive = { focus = POL_mass_scale_construction }
 
-		prerequisite = {
-			focus = POL_cop_revival
-		}
+		search_filters = { FOCUS_FILTER_INDUSTRY }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_innovation_in_construction"
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_construction_factor = -0.15 tooltip = production_speed_buildings_factor_tt }
 			add_to_variable = { POL_economy_productivity_modifier = 0.25 tooltip = productivity_growth_modifier_tt }
 		}
+
 		ai_will_do = {
 			base = 25
 			modifier = {
@@ -5883,49 +5869,50 @@ focus_tree = {
 				add = 25
 			}
 		}
-
 	}
 
 	focus = {
 		id = POL_new_housing_guidelines
-		search_filters = { FOCUS_FILTER_INDUSTRY }
 		icon = house
 
 		x = 2
 		y = 1
 		relative_position_id = POL_construction_industry
+
 		cost = 2
 
-		prerequisite = {
-			focus = POL_construction_industry
-		}
+		prerequisite = { focus = POL_construction_industry }
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_new_housing_guidelines"
 			set_temp_variable = { treasury_change = -0.5 }
 			modify_treasury_effect = yes
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_construction_factor = 0.05 tooltip = production_speed_buildings_factor_tt }
 		}
+
 		ai_will_do = { base = 25 }
 	}
 
 	focus = {
 		id = POL_korean_housing_expertise
-		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS }
 		icon = new_york_night
 
 		x = 1
 		y = 1
 		relative_position_id = POL_new_housing_guidelines
+
 		cost = 5
 
-		mutually_exclusive = {
-			focus = POL_dutch_housing_expertise
-		}
+		prerequisite = { focus = POL_new_housing_guidelines }
+		mutually_exclusive = { focus = POL_dutch_housing_expertise }
 
-		prerequisite = {
-			focus = POL_new_housing_guidelines
-		}
+		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_korean_housing_expertise"
@@ -5935,9 +5922,14 @@ focus_tree = {
 				set_temp_variable = { influence_target = ROOT.id }
 				change_influence_percentage = yes
 			}
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_construction_factor = 0.15 tooltip = production_speed_buildings_factor_tt }
 			add_to_variable = { POL_economy_stability_modifier = -0.05 tooltip = stability_factor_tt }
 		}
+
 		ai_will_do = {
 			base = 25
 			modifier = {
@@ -5961,21 +5953,18 @@ focus_tree = {
 
 	focus = {
 		id = POL_dutch_housing_expertise
-		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS }
 		icon = GFX_focus_SWE_hygienic_housing
 
 		x = -1
 		y = 1
 		relative_position_id = POL_new_housing_guidelines
+
 		cost = 5
 
-		mutually_exclusive = {
-			focus = POL_korean_housing_expertise
-		}
+		prerequisite = { focus = POL_new_housing_guidelines }
+		mutually_exclusive = { focus = POL_korean_housing_expertise }
 
-		prerequisite = {
-			focus = POL_new_housing_guidelines
-		}
+		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_dutch_housing_expertise"
@@ -5985,8 +5974,13 @@ focus_tree = {
 				set_temp_variable = { influence_target = ROOT.id }
 				change_influence_percentage = yes
 			}
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_construction_factor = 0.05 tooltip = production_speed_buildings_factor_tt }
 		}
+
 		ai_will_do = {
 			base = 25
 			modifier = {
@@ -6006,43 +6000,51 @@ focus_tree = {
 
 	focus = {
 		id = POL_mieszkanie_plus_program
-		search_filters = { FOCUS_FILTER_ECONOMY }
 		icon = brick_laying
 
 		x = 1
 		y = 1
 		relative_position_id = POL_mass_scale_construction
-		cost = 5
 
-		mutually_exclusive = {
-			focus = POL_safe_mortgage_program
-			focus = POL_jeonse_rental_scheme
-		}
+		cost = 5
 
 		prerequisite = {
 			focus = POL_mass_scale_construction
 			focus = POL_innovation_in_construction
 		}
-
-		prerequisite = {
-			focus = POL_dutch_housing_expertise
+		prerequisite = { focus = POL_dutch_housing_expertise }
+		mutually_exclusive = {
+			focus = POL_safe_mortgage_program
+			focus = POL_jeonse_rental_scheme
 		}
+
+		search_filters = { FOCUS_FILTER_ECONOMY }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_mieszkanie_plus_program"
 			if = {
 				limit = { has_completed_focus = POL_mass_scale_construction }
+				custom_effect_tooltip = {
+					localization_key = modifies_dynamic_modifier_tt
+					MODIFIER = POL_economy_modifier
+				}
 				add_to_variable = { POL_economy_stability_modifier = 0.07 tooltip = stability_factor_tt }
+				newline = yes
 				set_temp_variable = { treasury_change = -3 }
 				modify_treasury_effect = yes
 			}
 			else = {
+				custom_effect_tooltip = {
+					localization_key = modifies_dynamic_modifier_tt
+					MODIFIER = POL_economy_modifier
+				}
 				add_to_variable = { POL_economy_stability_modifier = 0.1 tooltip = stability_factor_tt }
+				newline = yes
 				set_temp_variable = { treasury_change = -5 }
 				modify_treasury_effect = yes
 			}
-
 		}
+
 		ai_will_do = {
 			base = 5
 			modifier = {
@@ -6054,51 +6056,60 @@ focus_tree = {
 				has_active_mission = bankruptcy_incoming_collapse
 			}
 		}
-
 	}
 
 	focus = {
 		id = POL_safe_mortgage_program
-		search_filters = { FOCUS_FILTER_ECONOMY }
 		icon = economic_banks
 
 		x = 1
 		y = 1
 		relative_position_id = POL_innovation_in_construction
-		cost = 5
 
-		mutually_exclusive = {
-			focus = POL_mieszkanie_plus_program
-			focus = POL_jeonse_rental_scheme
-		}
+		cost = 5
 
 		prerequisite = {
 			focus = POL_mass_scale_construction
 			focus = POL_innovation_in_construction
 		}
-
 		prerequisite = {
 			focus = POL_dutch_housing_expertise
 			focus = POL_korean_housing_expertise
 		}
+		mutually_exclusive = {
+			focus = POL_mieszkanie_plus_program
+			focus = POL_jeonse_rental_scheme
+		}
+
+		search_filters = { FOCUS_FILTER_ECONOMY }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_safe_mortgage_program"
 			if = {
 				limit = { has_completed_focus = POL_mass_scale_construction }
+				custom_effect_tooltip = {
+					localization_key = modifies_dynamic_modifier_tt
+					MODIFIER = POL_economy_modifier
+				}
 				add_to_variable = { POL_economy_stability_modifier = 0.03 tooltip = stability_factor_tt }
 				add_to_variable = { POL_economy_roi_modifier = 0.003 tooltip = return_on_investment_modifier_tt }
+				newline = yes
 				set_temp_variable = { treasury_change = -6 }
 				modify_treasury_effect = yes
 			}
 			else = {
+				custom_effect_tooltip = {
+					localization_key = modifies_dynamic_modifier_tt
+					MODIFIER = POL_economy_modifier
+				}
 				add_to_variable = { POL_economy_stability_modifier = 0.05 tooltip = stability_factor_tt }
 				add_to_variable = { POL_economy_roi_modifier = 0.005 tooltip = return_on_investment_modifier_tt }
+				newline = yes
 				set_temp_variable = { treasury_change = -10 }
 				modify_treasury_effect = yes
 			}
-
 		}
+
 		ai_will_do = {
 			base = 5
 			modifier = {
@@ -6111,37 +6122,37 @@ focus_tree = {
 			}
 			modifier = { factor = 0 is_historical_focus_on = yes }
 		}
-
 	}
 
 	focus = {
 		id = POL_jeonse_rental_scheme
-		search_filters = { FOCUS_FILTER_ECONOMY }
 		icon = shenzhen_night
 
 		x = 1
 		y = 1
 		relative_position_id = POL_dutch_housing_expertise
+
 		cost = 5
 
+		prerequisite = { focus = POL_innovation_in_construction }
+		prerequisite = { focus = POL_korean_housing_expertise }
 		mutually_exclusive = {
 			focus = POL_mieszkanie_plus_program
 			focus = POL_safe_mortgage_program
 		}
 
-		prerequisite = {
-			focus = POL_innovation_in_construction
-		}
-
-		prerequisite = {
-			focus = POL_korean_housing_expertise
-		}
+		search_filters = { FOCUS_FILTER_ECONOMY }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_jeonse_rental_scheme"
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_stability_modifier = -0.1 tooltip = stability_factor_tt }
 			add_to_variable = { POL_economy_roi_modifier = 0.015 tooltip = return_on_investment_modifier_tt }
 		}
+
 		ai_will_do = {
 			base = 5
 			modifier = {
@@ -6157,27 +6168,27 @@ focus_tree = {
 				is_historical_focus_on = yes
 			}
 		}
-
 	}
 
 	focus = {
 		id = POL_high_tech_industry
-		search_filters = { FOCUS_FILTER_RESEARCH }
 		icon = economic_blue_print
 
 		x = 3
 		y = 1
 		relative_position_id = POL_industrial_policy
+
 		cost = 5
 
-		prerequisite = {
-			focus = POL_industrial_policy
-		}
+		prerequisite = { focus = POL_industrial_policy }
+
+		search_filters = { FOCUS_FILTER_RESEARCH }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_high_tech_industry"
 			one_random_renewable_energy_infra = yes
 		}
+
 		ai_will_do = {
 			base = 25
 			modifier = {
@@ -6185,33 +6196,36 @@ focus_tree = {
 				has_active_mission = bankruptcy_incoming_collapse
 			}
 		}
-
 	}
 
 	focus = {
 		id = POL_focus_on_data_centers
-		search_filters = { FOCUS_FILTER_RESEARCH }
 		icon = economic_internet
 
 		x = -2
 		y = 1
 		relative_position_id = POL_high_tech_industry
+
 		cost = 2
 
+		prerequisite = { focus = POL_high_tech_industry }
 		mutually_exclusive = {
 			focus = POL_go_all_in
 			focus = POL_focus_on_semiconductors
 		}
 
-		prerequisite = {
-			focus = POL_high_tech_industry
-		}
+		search_filters = { FOCUS_FILTER_RESEARCH }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_focus_on_data_centers"
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_productivity_modifier = 0.1 tooltip = productivity_growth_modifier_tt }
 			add_to_variable = { POL_economy_research_factor = 0.05 tooltip = research_speed_factor_tt }
 		}
+
 		ai_will_do = {
 			base = 15
 			modifier = {
@@ -6223,29 +6237,34 @@ focus_tree = {
 
 	focus = {
 		id = POL_go_all_in
-		search_filters = { FOCUS_FILTER_RESEARCH }
 		icon = fast_inovations
 
 		x = 0
 		y = 1
 		relative_position_id = POL_high_tech_industry
+
 		cost = 4
 
+		prerequisite = { focus = POL_high_tech_industry }
 		mutually_exclusive = {
 			focus = POL_focus_on_data_centers
 			focus = POL_focus_on_semiconductors
 		}
 
-		prerequisite = {
-			focus = POL_high_tech_industry
-		}
+		search_filters = { FOCUS_FILTER_RESEARCH }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_go_all_in"
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_productivity_modifier = 0.25 tooltip = productivity_growth_modifier_tt }
 			add_to_variable = { POL_economy_research_factor = 0.05 tooltip = research_speed_factor_tt }
+			newline = yes
 			custom_effect_tooltip = POL_all_in_cost_TT
 		}
+
 		ai_will_do = {
 			base = 15
 			modifier = {
@@ -6257,27 +6276,31 @@ focus_tree = {
 
 	focus = {
 		id = POL_focus_on_semiconductors
-		search_filters = { FOCUS_FILTER_RESEARCH }
 		icon = BRA_renewable_energy_funds
 
 		x = 2
 		y = 1
 		relative_position_id = POL_high_tech_industry
+
 		cost = 2
 
+		prerequisite = { focus = POL_high_tech_industry }
 		mutually_exclusive = {
 			focus = POL_focus_on_data_centers
 			focus = POL_go_all_in
 		}
 
-		prerequisite = {
-			focus = POL_high_tech_industry
-		}
+		search_filters = { FOCUS_FILTER_RESEARCH }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_focus_on_semiconductors"
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_productivity_modifier = 0.15 tooltip = productivity_growth_modifier_tt }
 		}
+
 		ai_will_do = {
 			base = 15
 			modifier = {
@@ -6289,27 +6312,31 @@ focus_tree = {
 
 	focus = {
 		id = POL_invite_microsoft
-		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS FOCUS_FILTER_EXPENDITURE }
 		icon = usa_investments
 
 		x = -1
 		y = 1
 		relative_position_id = POL_focus_on_data_centers
-		cost = 7
 
-		mutually_exclusive = {
-			focus = POL_beyond_dc1
-		}
+		cost = 7
 
 		prerequisite = {
 			focus = POL_focus_on_data_centers
 			focus = POL_go_all_in
 		}
+		mutually_exclusive = { focus = POL_beyond_dc1 }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS FOCUS_FILTER_EXPENDITURE }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_invite_microsoft"
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_office_productivity_modifier = 0.2 tooltip = offices_productivity_tt }
 			add_to_variable = { POL_economy_office_tax_modifier = 0.05 tooltip = office_park_income_tax_modifier_tt }
+			newline = yes
 			if = {
 				limit = { has_completed_focus = POL_go_all_in }
 				set_temp_variable = { treasury_change = -1.2 }
@@ -6325,8 +6352,8 @@ focus_tree = {
 				set_temp_variable = { influence_target = ROOT.id }
 				change_influence_percentage = yes
 			}
-
 		}
+
 		ai_will_do = {
 			base = 5
 			modifier = {
@@ -6354,23 +6381,28 @@ focus_tree = {
 
 	focus = {
 		id = POL_azure_poland
-		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS FOCUS_FILTER_ECONOMY }
 		icon = new_ideals
 
 		x = 0
 		y = 1
 		relative_position_id = POL_invite_microsoft
+
 		cost = 7
 
-		prerequisite = {
-			focus = POL_invite_microsoft
-		}
+		prerequisite = { focus = POL_invite_microsoft }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS FOCUS_FILTER_ECONOMY }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_azure_poland"
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_independence_gain = 0.02 tooltip = foreign_influence_monthly_domestic_independence_gain_modifier_tt }
 			add_to_variable = { POL_economy_office_tax_modifier = 0.05 tooltip = office_park_income_tax_modifier_tt }
 			add_to_variable = { POL_economy_productivity_modifier = 0.1 tooltip = productivity_growth_modifier_tt }
+			newline = yes
 			if = {
 				limit = { has_completed_focus = POL_go_all_in }
 				set_temp_variable = { treasury_change = -4.8 }
@@ -6387,6 +6419,7 @@ focus_tree = {
 				change_influence_percentage = yes
 			}
 		}
+
 		ai_will_do = {
 			base = 15
 			modifier = {
@@ -6402,13 +6435,17 @@ focus_tree = {
 
 	focus = {
 		id = POL_azure_europe
-		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS FOCUS_FILTER_ECONOMY }
 		icon = EU_reform
 
 		x = -1
 		y = 1
 		relative_position_id = POL_azure_poland
+
 		cost = 7
+
+		prerequisite = { focus = POL_azure_poland }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS FOCUS_FILTER_ECONOMY }
 
 		available = {
 			has_idea = EU_member
@@ -6420,15 +6457,16 @@ focus_tree = {
 			}
 		}
 
-		prerequisite = {
-			focus = POL_azure_poland
-		}
-
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_azure_europe"
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_independence_gain = 0.03 tooltip = foreign_influence_monthly_domestic_independence_gain_modifier_tt }
 			add_to_variable = { POL_economy_productivity_modifier = 0.15 tooltip = productivity_growth_modifier_tt }
 			add_to_variable = { POL_economy_influence_modifier = 0.1 tooltip = foreign_influence_modifier_tt }
+			newline = yes
 			if = {
 				limit = { has_completed_focus = POL_go_all_in }
 				set_temp_variable = { treasury_change = -3.6 }
@@ -6453,6 +6491,7 @@ focus_tree = {
 				change_influence_percentage = yes
 			}
 		}
+
 		ai_will_do = {
 			base = 15
 			modifier = {
@@ -6468,28 +6507,33 @@ focus_tree = {
 
 	focus = {
 		id = POL_bielik_ai
-		search_filters = { FOCUS_FILTER_RESEARCH }
 		icon = cryptography
 
 		x = 1
 		y = 1
 		relative_position_id = POL_azure_poland
-		cost = 7
 
-		available = {
-			has_tech = artificial_intelligence_6
-		}
+		cost = 7
 
 		prerequisite = {
 			focus = POL_azure_poland
 			focus = POL_beyond_dc2
 		}
 
+		search_filters = { FOCUS_FILTER_RESEARCH }
+
+		available = { has_tech = artificial_intelligence_6 }
+
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_bielik_ai"
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_independence_gain = 0.02 tooltip = foreign_influence_monthly_domestic_independence_gain_modifier_tt }
 			add_to_variable = { POL_economy_productivity_modifier = 0.25 tooltip = productivity_growth_modifier_tt }
 			add_to_variable = { POL_economy_research_factor = 0.1 tooltip = research_speed_factor_tt }
+			newline = yes
 			if = {
 				limit = { has_completed_focus = POL_go_all_in }
 				set_temp_variable = { treasury_change = -2.4 }
@@ -6500,6 +6544,7 @@ focus_tree = {
 				modify_treasury_effect = yes
 			}
 		}
+
 		ai_will_do = {
 			base = 15
 			modifier = { factor = 0 is_historical_focus_on = yes }
@@ -6508,36 +6553,36 @@ focus_tree = {
 				has_active_mission = bankruptcy_incoming_collapse
 			}
 		}
-
 	}
 
 	focus = {
 		id = POL_euro_stack
-		search_filters = { FOCUS_FILTER_RESEARCH }
 		icon = closer_ties_with_eu
 
 		x = -1
 		y = 1
 		relative_position_id = POL_bielik_ai
+
 		cost = 15
 
-		prerequisite = {
-			focus = POL_azure_europe
-		}
-		prerequisite = {
-			focus = POL_bielik_ai
-		}
+		prerequisite = { focus = POL_azure_europe }
+		prerequisite = { focus = POL_bielik_ai }
 
-		available = {
-			has_tech = computing_6
-		}
+		search_filters = { FOCUS_FILTER_RESEARCH }
+
+		available = { has_tech = computing_6 }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_euro_stack"
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_independence_gain = 0.05 tooltip = foreign_influence_monthly_domestic_independence_gain_modifier_tt }
 			add_to_variable = { POL_economy_productivity_modifier = 0.25 tooltip = productivity_growth_modifier_tt }
 			add_to_variable = { POL_economy_research_factor = 0.15 tooltip = research_speed_factor_tt }
 		}
+
 		ai_will_do = {
 			base = 25
 			modifier = {
@@ -6549,26 +6594,23 @@ focus_tree = {
 
 	focus = {
 		id = POL_beyond_dc1
-		search_filters = { FOCUS_FILTER_RESEARCH }
 		icon = fusion_science
 
 		x = 1
 		y = 1
 		relative_position_id = POL_focus_on_data_centers
-		cost = 5
 
-		mutually_exclusive = {
-			focus = POL_invite_microsoft
-		}
+		cost = 5
 
 		prerequisite = {
 			focus = POL_focus_on_data_centers
 			focus = POL_go_all_in
 		}
+		mutually_exclusive = { focus = POL_invite_microsoft }
 
-		available = {
-			has_tech = computing_4
-		}
+		search_filters = { FOCUS_FILTER_RESEARCH }
+
+		available = { has_tech = computing_4 }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_beyond_dc1"
@@ -6588,10 +6630,15 @@ focus_tree = {
 				technology = computing_5
 				ahead_reduction = 2
 			}
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_independence_gain = 0.01 tooltip = foreign_influence_monthly_domestic_independence_gain_modifier_tt }
 			add_to_variable = { POL_economy_productivity_modifier = 0.05 tooltip = productivity_growth_modifier_tt }
 			add_to_variable = { POL_economy_research_factor = 0.01 tooltip = research_speed_factor_tt }
 		}
+
 		ai_will_do = {
 			base = 25
 			modifier = { factor = 0 is_historical_focus_on = yes }
@@ -6604,21 +6651,19 @@ focus_tree = {
 
 	focus = {
 		id = POL_beyond_dc2
-		search_filters = { FOCUS_FILTER_RESEARCH }
 		icon = economic_it
 
 		x = 0
 		y = 1
 		relative_position_id = POL_beyond_dc1
+
 		cost = 10
 
-		prerequisite = {
-			focus = POL_beyond_dc1
-		}
+		prerequisite = { focus = POL_beyond_dc1 }
 
-		available = {
-			has_tech = computing_5
-		}
+		search_filters = { FOCUS_FILTER_RESEARCH }
+
+		available = { has_tech = computing_5 }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_beyond_dc2"
@@ -6658,10 +6703,15 @@ focus_tree = {
 				technology = artificial_intelligence_7
 				ahead_reduction = 2
 			}
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_independence_gain = 0.02 tooltip = foreign_influence_monthly_domestic_independence_gain_modifier_tt }
 			add_to_variable = { POL_economy_productivity_modifier = 0.2 tooltip = productivity_growth_modifier_tt }
 			add_to_variable = { POL_economy_research_factor = 0.04 tooltip = research_speed_factor_tt }
 		}
+
 		ai_will_do = {
 			base = 25
 			modifier = {
@@ -6678,21 +6728,19 @@ focus_tree = {
 
 	focus = {
 		id = POL_beyond_ai_expansion
-		search_filters = { FOCUS_FILTER_RESEARCH }
 		icon = economic_robots
 
 		x = 1
 		y = 1
 		relative_position_id = POL_beyond_dc2
+
 		cost = 7
 
-		prerequisite = {
-			focus = POL_beyond_dc2
-		}
+		prerequisite = { focus = POL_beyond_dc2 }
 
-		available = {
-			has_tech = artificial_intelligence_7
-		}
+		search_filters = { FOCUS_FILTER_RESEARCH }
+
+		available = { has_tech = artificial_intelligence_7 }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_beyond_ai_expansion"
@@ -6719,8 +6767,13 @@ focus_tree = {
 				technology = artificial_intelligence_9
 				ahead_reduction = 4
 			}
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_productivity_modifier = 0.25 tooltip = productivity_growth_modifier_tt }
 		}
+
 		ai_will_do = {
 			base = 25
 			modifier = {
@@ -6733,23 +6786,20 @@ focus_tree = {
 
 	focus = {
 		id = POL_ai_haven
-		search_filters = { FOCUS_FILTER_RESEARCH }
 		icon = stellarator_reactor
 
 		x = 1
 		y = 1
 		relative_position_id = POL_bielik_ai
+
 		cost = 15
 
-		prerequisite = {
-			focus = POL_beyond_ai_expansion
-		}
-		prerequisite = {
-			focus = POL_bielik_ai
-		}
-		available = {
-			has_tech = artificial_intelligence_9
-		}
+		prerequisite = { focus = POL_beyond_ai_expansion }
+		prerequisite = { focus = POL_bielik_ai }
+
+		search_filters = { FOCUS_FILTER_RESEARCH }
+
+		available = { has_tech = artificial_intelligence_9 }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_ai_haven"
@@ -6797,10 +6847,15 @@ focus_tree = {
 				technology = artificial_intelligence_14
 				ahead_reduction = 9
 			}
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_productivity_modifier = 1 tooltip = productivity_growth_modifier_tt }
 			add_to_variable = { POL_economy_influence_modifier = 0.1 tooltip = foreign_influence_modifier_tt }
 			add_to_variable = { POL_economy_independence_gain = 0.08 tooltip = foreign_influence_monthly_domestic_independence_gain_modifier_tt }
 		}
+
 		ai_will_do = {
 			base = 50
 			modifier = {
@@ -6813,22 +6868,24 @@ focus_tree = {
 
 	focus = {
 		id = POL_invite_siemens
-		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS }
 		icon = align_to_germany
+
 		x = -1
 		y = 1
 		relative_position_id = POL_focus_on_semiconductors
-		cost = 5
 
-		mutually_exclusive = {
-			focus = POL_invite_intel
-			focus = POL_invite_samsung
-		}
+		cost = 5
 
 		prerequisite = {
 			focus = POL_focus_on_semiconductors
 			focus = POL_go_all_in
 		}
+		mutually_exclusive = {
+			focus = POL_invite_intel
+			focus = POL_invite_samsung
+		}
+
+		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_invite_siemens"
@@ -6841,11 +6898,10 @@ focus_tree = {
 					limit = { has_completed_focus = POL_go_all_in }
 					custom_effect_tooltip = POL_siemens_choice_allin_TT
 				}
-				else = {
-					custom_effect_tooltip = POL_siemens_choice_TT
-				}
+				else = { custom_effect_tooltip = POL_siemens_choice_TT }
 			}
 		}
+
 		ai_will_do = {
 			base = 10
 			modifier = {
@@ -6866,22 +6922,24 @@ focus_tree = {
 
 	focus = {
 		id = POL_invite_intel
-		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS }
 		icon = align_to_america
+
 		x = 1
 		y = 1
 		relative_position_id = POL_focus_on_semiconductors
-		cost = 5
 
-		mutually_exclusive = {
-			focus = POL_invite_siemens
-			focus = POL_invite_samsung
-		}
+		cost = 5
 
 		prerequisite = {
 			focus = POL_focus_on_semiconductors
 			focus = POL_go_all_in
 		}
+		mutually_exclusive = {
+			focus = POL_invite_siemens
+			focus = POL_invite_samsung
+		}
+
+		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_invite_intel"
@@ -6894,11 +6952,10 @@ focus_tree = {
 					limit = { has_completed_focus = POL_go_all_in }
 					custom_effect_tooltip = POL_intel_choice_allin_TT
 				}
-				else = {
-					custom_effect_tooltip = POL_intel_choice_TT
-				}
+				else = { custom_effect_tooltip = POL_intel_choice_TT }
 			}
 		}
+
 		ai_will_do = {
 			base = 10
 			modifier = {
@@ -6919,22 +6976,24 @@ focus_tree = {
 
 	focus = {
 		id = POL_invite_samsung
-		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS }
 		icon = align_to_south_korea
+
 		x = 3
 		y = 1
 		relative_position_id = POL_focus_on_semiconductors
-		cost = 5
 
-		mutually_exclusive = {
-			focus = POL_invite_intel
-			focus = POL_invite_siemens
-		}
+		cost = 5
 
 		prerequisite = {
 			focus = POL_focus_on_semiconductors
 			focus = POL_go_all_in
 		}
+		mutually_exclusive = {
+			focus = POL_invite_intel
+			focus = POL_invite_siemens
+		}
+
+		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_invite_samsung"
@@ -6947,11 +7006,10 @@ focus_tree = {
 					limit = { has_completed_focus = POL_go_all_in }
 					custom_effect_tooltip = POL_samsung_choice_allin_TT
 				}
-				else = {
-					custom_effect_tooltip = POL_samsung_choice_TT
-				}
+				else = { custom_effect_tooltip = POL_samsung_choice_TT }
 			}
 		}
+
 		ai_will_do = {
 			base = 10
 			modifier = {
@@ -6972,12 +7030,12 @@ focus_tree = {
 
 	focus = {
 		id = POL_start_microchip_production
-		search_filters = { FOCUS_FILTER_RESEARCH }
 		icon = research3
 
 		x = 2
 		y = 1
 		relative_position_id = POL_invite_siemens
+
 		cost = 10
 
 		prerequisite = {
@@ -6986,6 +7044,8 @@ focus_tree = {
 			focus = POL_invite_samsung
 		}
 
+		search_filters = { FOCUS_FILTER_RESEARCH }
+
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_start_microchip_production"
 			add_breakthrough_points = {
@@ -6993,9 +7053,7 @@ focus_tree = {
 				value = 1
 			}
 			if = { limit = { NOT = { is_special_project_completed = sp:sp_microchip_production } }
-				sp:sp_microchip_production = {
-					add_project_progress_ratio = 0.15
-				}
+				sp:sp_microchip_production = { add_project_progress_ratio = 0.15 }
 			}
 			if = {
 				limit = { has_completed_focus = POL_invite_siemens }
@@ -7016,7 +7074,6 @@ focus_tree = {
 						modify_international_investment_effect = yes
 					}
 				}
-
 			}
 			else_if = {
 				limit = { has_completed_focus = POL_invite_intel }
@@ -7037,7 +7094,6 @@ focus_tree = {
 						modify_international_investment_effect = yes
 					}
 				}
-
 			}
 			else_if = {
 				limit = { has_completed_focus = POL_invite_samsung }
@@ -7062,6 +7118,7 @@ focus_tree = {
 			activate_decision = POL_establish_first_microchips_production
 			unlock_decision_category_tooltip = POL_microchips_production_category
 		}
+
 		ai_will_do = {
 			base = 25
 			modifier = {
@@ -7074,27 +7131,24 @@ focus_tree = {
 
 	focus = {
 		id = POL_official_knowhow_transfer
-		search_filters = { FOCUS_FILTER_RESEARCH }
 		icon = improve_relations_green
 
 		x = -1
 		y = 1
 		relative_position_id = POL_start_microchip_production
+
 		cost = 5
 
-		prerequisite = {
-			focus = POL_start_microchip_production
-		}
+		prerequisite = { focus = POL_start_microchip_production }
+		mutually_exclusive = { focus = POL_reverse_engineering }
+
+		search_filters = { FOCUS_FILTER_RESEARCH }
 
 		available = {
 			custom_trigger_tooltip = {
 				tooltip = POL_microchips_production_started_TT
 				check_variable = { resource_produced@microchips > 0 }
 			}
-		}
-
-		mutually_exclusive = {
-			focus = POL_reverse_engineering
 		}
 
 		completion_reward = {
@@ -7145,6 +7199,7 @@ focus_tree = {
 				}
 			}
 		}
+
 		ai_will_do = {
 			base = 25
 			modifier = {
@@ -7157,27 +7212,24 @@ focus_tree = {
 
 	focus = {
 		id = POL_reverse_engineering
-		search_filters = { FOCUS_FILTER_RESEARCH }
 		icon = black_market
 
 		x = 1
 		y = 1
 		relative_position_id = POL_start_microchip_production
+
 		cost = 5
 
-		prerequisite = {
-			focus = POL_start_microchip_production
-		}
+		prerequisite = { focus = POL_start_microchip_production }
+		mutually_exclusive = { focus = POL_official_knowhow_transfer }
+
+		search_filters = { FOCUS_FILTER_RESEARCH }
 
 		available = {
 			custom_trigger_tooltip = {
 				tooltip = POL_microchips_production_started_TT
 				check_variable = { resource_produced@microchips > 0 }
 			}
-		}
-
-		mutually_exclusive = {
-			focus = POL_official_knowhow_transfer
 		}
 
 		completion_reward = {
@@ -7187,9 +7239,7 @@ focus_tree = {
 				value = 1
 			}
 			if = { limit = { NOT = { is_special_project_completed = sp:sp_microchip_production } }
-				sp:sp_microchip_production = {
-					add_project_progress_ratio = 0.35
-				}
+				sp:sp_microchip_production = { add_project_progress_ratio = 0.35 }
 			}
 			if = {
 				limit = { has_completed_focus = POL_invite_siemens }
@@ -7206,9 +7256,7 @@ focus_tree = {
 					}
 				}
 				every_other_country = {
-					limit = {
-						NOT = { tag = GER }
-					}
+					limit = { NOT = { tag = GER } }
 					add_opinion_modifier = {
 						target = ROOT
 						modifier = POL_stolen_microchips_from_others
@@ -7230,9 +7278,7 @@ focus_tree = {
 					}
 				}
 				every_other_country = {
-					limit = {
-						NOT = { tag = USA }
-					}
+					limit = { NOT = { tag = USA } }
 					add_opinion_modifier = {
 						target = ROOT
 						modifier = POL_stolen_microchips_from_others
@@ -7254,9 +7300,7 @@ focus_tree = {
 					}
 				}
 				every_other_country = {
-					limit = {
-						NOT = { tag = KOR }
-					}
+					limit = { NOT = { tag = KOR } }
 					add_opinion_modifier = {
 						target = ROOT
 						modifier = POL_stolen_microchips_from_others
@@ -7273,6 +7317,7 @@ focus_tree = {
 				custom_effect_tooltip = POL_reverse_engineering_TT
 			}
 		}
+
 		ai_will_do = {
 			base = 10
 			modifier = { factor = 0 is_historical_focus_on = yes }
@@ -7281,23 +7326,26 @@ focus_tree = {
 
 	focus = {
 		id = POL_semiconductor_powerhouse
-		search_filters = { FOCUS_FILTER_RESEARCH }
 		icon = circular_electron_positron_collider
 
 		x = 1
 		y = 1
 		relative_position_id = POL_official_knowhow_transfer
+
 		cost = 15
+
+		prerequisite = {
+			focus = POL_official_knowhow_transfer
+			focus = POL_reverse_engineering
+		}
+
+		search_filters = { FOCUS_FILTER_RESEARCH }
 
 		available = {
 			custom_trigger_tooltip = {
 				tooltip = POL_semiconductor_powerhouse_TT
 				check_variable = { resource_produced@microchips > 99 }
 			}
-		}
-		prerequisite = {
-			focus = POL_official_knowhow_transfer
-			focus = POL_reverse_engineering
 		}
 
 		completion_reward = {
@@ -7320,8 +7368,13 @@ focus_tree = {
 					}
 				}
 			}
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_productivity_modifier = 1 tooltip = productivity_growth_modifier_tt }
 		}
+
 		ai_will_do = {
 			base = 50
 			modifier = { factor = 0 is_historical_focus_on = yes }
@@ -7333,17 +7386,17 @@ focus_tree = {
 
 	focus = {
 		id = POL_infrastructure_policy
-		search_filters = { FOCUS_FILTER_INFRASTRUCTURE }
 		icon = infrastructure1
 
 		x = 0
 		y = 1
 		relative_position_id = POL_economy_initial_idea
+
 		cost = 2
 
-		prerequisite = {
-			focus = POL_economy_initial_idea
-		}
+		prerequisite = { focus = POL_economy_initial_idea }
+
+		search_filters = { FOCUS_FILTER_INFRASTRUCTURE }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_infrastructure_policy"
@@ -7355,18 +7408,17 @@ focus_tree = {
 
 	focus = {
 		id = POL_pkp_restructuring
-		search_filters = { FOCUS_FILTER_INFRASTRUCTURE }
 		icon = support_rail
 
 		x = -3
 		y = 1
 		relative_position_id = POL_infrastructure_policy
+
 		cost = 5
 
+		prerequisite = { focus = POL_infrastructure_policy }
 
-		prerequisite = {
-			focus = POL_infrastructure_policy
-		}
+		search_filters = { FOCUS_FILTER_INFRASTRUCTURE }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_pkp_restructuring"
@@ -7385,23 +7437,23 @@ focus_tree = {
 				ahead_reduction = 2
 			}
 		}
+
 		ai_will_do = { base = 25 }
 	}
 
 	focus = {
 		id = POL_cpk_planning
-		search_filters = { FOCUS_FILTER_INFRASTRUCTURE }
 		icon = expand_finance_ministry
 
 		x = 0
 		y = 1
 		relative_position_id = POL_pkp_restructuring
+
 		cost = 5
 
+		prerequisite = { focus = POL_pkp_restructuring }
 
-		prerequisite = {
-			focus = POL_pkp_restructuring
-		}
+		search_filters = { FOCUS_FILTER_INFRASTRUCTURE }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_cpk_planning"
@@ -7420,26 +7472,25 @@ focus_tree = {
 				ahead_reduction = 2.5
 			}
 		}
+
 		ai_will_do = { base = 15 }
 	}
 
 	focus = {
 		id = POL_high_speed_rail_network
-		search_filters = { FOCUS_FILTER_INFRASTRUCTURE FOCUS_FILTER_INDUSTRY }
 		icon = china_railway
 
 		x = -2
 		y = 1
 		relative_position_id = POL_cpk_planning
+
 		cost = 10
 
-		prerequisite = {
-			focus = POL_cpk_planning
-		}
+		prerequisite = { focus = POL_cpk_planning }
 
-		available = {
-			has_tech = railway_system_08
-		}
+		search_filters = { FOCUS_FILTER_INFRASTRUCTURE FOCUS_FILTER_INDUSTRY }
+
+		available = { has_tech = railway_system_08 }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_high_speed_rail_network"
@@ -7454,6 +7505,7 @@ focus_tree = {
 				ahead_reduction = 7
 			}
 		}
+
 		ai_will_do = {
 			base = 0
 			modifier = {
@@ -7477,23 +7529,22 @@ focus_tree = {
 
 	focus = {
 		id = POL_central_airport_construction
-		search_filters = { FOCUS_FILTER_INFRASTRUCTURE FOCUS_FILTER_INDUSTRY }
 		icon = generic_airport_icon
 
 		x = 0
 		y = 1
 		relative_position_id = POL_cpk_planning
+
 		cost = 10
 
-		prerequisite = {
-			focus = POL_cpk_planning
-		}
+		prerequisite = { focus = POL_cpk_planning }
+
+		search_filters = { FOCUS_FILTER_INFRASTRUCTURE FOCUS_FILTER_INDUSTRY }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_central_airport_construction"
 			set_temp_variable = { treasury_change = -60 }
 			modify_treasury_effect = yes
-
 			114 = {
 				add_building_construction = {
 					type = air_base level = 10
@@ -7526,6 +7577,7 @@ focus_tree = {
 				ahead_reduction = 2.5
 			}
 		}
+
 		ai_will_do = {
 			base = 0
 			modifier = {
@@ -7549,26 +7601,24 @@ focus_tree = {
 
 	focus = {
 		id = POL_military_logistics_hub
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
 		icon = Focus_Mobile_Warfare_Doctrine
 
 		x = 2
 		y = 1
 		relative_position_id = POL_cpk_planning
+
 		cost = 10
 
-		prerequisite = {
-			focus = POL_cpk_planning
-		}
+		prerequisite = { focus = POL_cpk_planning }
+
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
 
 		available = {
 			if = {
 				limit = { has_dlc = "By Blood Alone" }
 				has_tech = gen_5_large
 			}
-			else = {
-				has_tech = transport_plane4
-			}
+			else = { has_tech = transport_plane4 }
 		}
 
 		completion_reward = {
@@ -7632,6 +7682,7 @@ focus_tree = {
 				}
 			}
 		}
+
 		ai_will_do = {
 			base = 0
 			modifier = {
@@ -7655,23 +7706,19 @@ focus_tree = {
 
 	focus = {
 		id = POL_complete_cpk
-		search_filters = { FOCUS_FILTER_INFRASTRUCTURE FOCUS_FILTER_INDUSTRY }
 		icon = BRA_fortaleza
 
 		x = 0
 		y = 1
 		relative_position_id = POL_central_airport_construction
+
 		cost = 15
 
-		prerequisite = {
-			focus = POL_high_speed_rail_network
-		}
-		prerequisite = {
-			focus = POL_central_airport_construction
-		}
-		prerequisite = {
-			focus = POL_military_logistics_hub
-		}
+		prerequisite = { focus = POL_high_speed_rail_network }
+		prerequisite = { focus = POL_central_airport_construction }
+		prerequisite = { focus = POL_military_logistics_hub }
+
+		search_filters = { FOCUS_FILTER_INFRASTRUCTURE FOCUS_FILTER_INDUSTRY }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_complete_cpk"
@@ -7679,7 +7726,12 @@ focus_tree = {
 			modify_treasury_effect = yes
 			add_political_power = 150
 			sre_foreign_influence_spirit = yes
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_independence_gain = 0.05 tooltip = foreign_influence_monthly_domestic_independence_gain_modifier_tt }
+			newline = yes
 			114 = {
 				add_extra_state_shared_building_slots = 2
 				add_building_construction = {
@@ -7687,8 +7739,8 @@ focus_tree = {
 					instant_build = yes
 				}
 			}
-
 		}
+
 		ai_will_do = {
 			base = 50
 			modifier = {
@@ -7704,23 +7756,23 @@ focus_tree = {
 
 	focus = {
 		id = POL_road_construction_policy
-		search_filters = { FOCUS_FILTER_INFRASTRUCTURE }
 		icon = Payment_on_roads
 
 		x = 3
 		y = 1
 		relative_position_id = POL_infrastructure_policy
+
 		cost = 5
 
+		prerequisite = { focus = POL_infrastructure_policy }
 
-		prerequisite = {
-			focus = POL_infrastructure_policy
-		}
+		search_filters = { FOCUS_FILTER_INFRASTRUCTURE }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_road_construction_policy"
 			one_random_infrastructure = yes
 		}
+
 		ai_will_do = {
 			base = 25
 			modifier = {
@@ -7732,21 +7784,18 @@ focus_tree = {
 
 	focus = {
 		id = POL_establish_gddkia
-		search_filters = { FOCUS_FILTER_INFRASTRUCTURE FOCUS_FILTER_INDUSTRY }
 		icon = gddkia_goal
 
 		x = -1
 		y = 1
 		relative_position_id = POL_road_construction_policy
+
 		cost = 5
 
-		mutually_exclusive = {
-			focus = POL_public_private_partnership
-		}
+		prerequisite = { focus = POL_road_construction_policy }
+		mutually_exclusive = { focus = POL_public_private_partnership }
 
-		prerequisite = {
-			focus = POL_road_construction_policy
-		}
+		search_filters = { FOCUS_FILTER_INFRASTRUCTURE FOCUS_FILTER_INDUSTRY }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_establish_gddkia"
@@ -7754,6 +7803,7 @@ focus_tree = {
 			modify_treasury_effect = yes
 			add_ideas = POL_gddkia
 		}
+
 		ai_will_do = {
 			base = 25
 			modifier = {
@@ -7765,21 +7815,18 @@ focus_tree = {
 
 	focus = {
 		id = POL_public_private_partnership
-		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS FOCUS_FILTER_ECONOMY }
 		icon = infrastructure_investments
 
 		x = 1
 		y = 1
 		relative_position_id = POL_road_construction_policy
+
 		cost = 5
 
-		mutually_exclusive = {
-			focus = POL_establish_gddkia
-		}
+		prerequisite = { focus = POL_road_construction_policy }
+		mutually_exclusive = { focus = POL_establish_gddkia }
 
-		prerequisite = {
-			focus = POL_road_construction_policy
-		}
+		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS FOCUS_FILTER_ECONOMY }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_public_private_partnership"
@@ -7787,6 +7834,7 @@ focus_tree = {
 			modify_treasury_effect = yes
 			add_ideas = POL_public_private_partnership_idea
 		}
+
 		ai_will_do = {
 			base = 5
 			modifier = {
@@ -7810,17 +7858,17 @@ focus_tree = {
 
 	focus = {
 		id = POL_financial_policy
-		search_filters = { FOCUS_FILTER_ECONOMY }
 		icon = GENERIC_austerity_measures
 
 		x = 11
 		y = 1
 		relative_position_id = POL_economy_initial_idea
+
 		cost = 2
 
-		prerequisite = {
-			focus = POL_economy_initial_idea
-		}
+		prerequisite = { focus = POL_economy_initial_idea }
+
+		search_filters = { FOCUS_FILTER_ECONOMY }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_financial_policy"
@@ -7829,6 +7877,7 @@ focus_tree = {
 			set_temp_variable = { int_investment_change = 2.5 }
 			modify_international_investment_effect = yes
 		}
+
 		ai_will_do = {
 			base = 25
 			modifier = {
@@ -7840,22 +7889,21 @@ focus_tree = {
 
 	focus = {
 		id = POL_social_radicalism
-		search_filters = { FOCUS_FILTER_INTERNAL_AFFAIRS }
 		icon = labor_unions
 
 		x = -4
 		y = 1
 		relative_position_id = POL_financial_policy
+
 		cost = 5
 
-		prerequisite = {
-			focus = POL_financial_policy
-		}
-
+		prerequisite = { focus = POL_financial_policy }
 		mutually_exclusive = {
 			focus = POL_stable_economics
 			focus = POL_balcerowicz_plan
 		}
+
+		search_filters = { FOCUS_FILTER_INTERNAL_AFFAIRS }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_social_radicalism"
@@ -7871,14 +7919,20 @@ focus_tree = {
 			set_temp_variable = { party_popularity_increase = -0.01 }
 			set_temp_variable = { temp_outlook_increase = -0.01 }
 			change_relative_party_popularity = yes
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_productivity_modifier = -0.1 tooltip = productivity_growth_modifier_tt }
 			add_to_variable = { POL_economy_tax_gain_modifier = 0.02 tooltip = tax_gain_multiplier_modifier_tt }
 			add_to_variable = { POL_economy_emerging_drift = 0.02 tooltip = communism_drift_tt }
+			newline = yes
 			set_temp_variable = { temp_opinion = -5 }
 			change_international_bankers_opinion = yes
 			set_temp_variable = { temp_opinion = 10 }
 			change_farmers_opinion = yes
 		}
+
 		ai_will_do = {
 			base = 5
 			modifier = {
@@ -7894,20 +7948,19 @@ focus_tree = {
 
 	focus = {
 		id = POL_reverse_privatization
-		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS }
 		icon = communism16
 
 		x = -1
 		y = 1
 		relative_position_id = POL_social_radicalism
+
 		cost = 7
 
-		available = {
-			NOT = { western_liberals_are_in_coalition = yes }
-		}
-		prerequisite = {
-			focus = POL_social_radicalism
-		}
+		prerequisite = { focus = POL_social_radicalism }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS }
+
+		available = { NOT = { western_liberals_are_in_coalition = yes } }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_reverse_privatization"
@@ -7923,14 +7976,20 @@ focus_tree = {
 			set_temp_variable = { party_popularity_increase = -0.02 }
 			set_temp_variable = { temp_outlook_increase = -0.02 }
 			change_relative_party_popularity = yes
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_productivity_modifier = -0.4 tooltip = productivity_growth_modifier_tt }
 			add_to_variable = { POL_economy_tax_gain_modifier = 0.075 tooltip = tax_gain_multiplier_modifier_tt }
 			add_to_variable = { POL_economy_emerging_drift = 0.04 tooltip = communism_drift_tt }
+			newline = yes
 			set_temp_variable = { temp_opinion = -15 }
 			change_international_bankers_opinion = yes
 			set_temp_variable = { temp_opinion = 10 }
 			change_farmers_opinion = yes
 		}
+
 		ai_will_do = {
 			base = 0
 			modifier = {
@@ -7943,20 +8002,19 @@ focus_tree = {
 
 	focus = {
 		id = POL_ban_foreign_takeovers
-		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS }
 		icon = protectionist_economics
 
 		x = 0
 		y = 1
 		relative_position_id = POL_reverse_privatization
+
 		cost = 7
 
-		available = {
-			NOT = { western_liberals_are_in_coalition = yes }
-		}
-		prerequisite = {
-			focus = POL_reverse_privatization
-		}
+		prerequisite = { focus = POL_reverse_privatization }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS }
+
+		available = { NOT = { western_liberals_are_in_coalition = yes } }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_ban_foreign_takeovers"
@@ -7972,14 +8030,20 @@ focus_tree = {
 			set_temp_variable = { party_popularity_increase = -0.03 }
 			set_temp_variable = { temp_outlook_increase = -0.03 }
 			change_relative_party_popularity = yes
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_productivity_modifier = -0.5 tooltip = productivity_growth_modifier_tt }
 			add_to_variable = { POL_economy_tax_gain_modifier = 0.05 tooltip = tax_gain_multiplier_modifier_tt }
 			add_to_variable = { POL_economy_emerging_drift = 0.05 tooltip = communism_drift_tt }
+			newline = yes
 			set_temp_variable = { temp_opinion = -15 }
 			change_international_bankers_opinion = yes
 			set_temp_variable = { temp_opinion = 15 }
 			change_farmers_opinion = yes
 		}
+
 		ai_will_do = {
 			base = 0
 			modifier = {
@@ -7992,20 +8056,19 @@ focus_tree = {
 
 	focus = {
 		id = POL_crack_down_on_the_rich
-		search_filters = { FOCUS_FILTER_INTERNAL_AFFAIRS }
 		icon = Labourist
 
 		x = 0
 		y = 1
 		relative_position_id = POL_ban_foreign_takeovers
+
 		cost = 10
 
-		available = {
-			NOT = { western_liberals_are_in_coalition = yes }
-		}
-		prerequisite = {
-			focus = POL_ban_foreign_takeovers
-		}
+		prerequisite = { focus = POL_ban_foreign_takeovers }
+
+		search_filters = { FOCUS_FILTER_INTERNAL_AFFAIRS }
+
+		available = { NOT = { western_liberals_are_in_coalition = yes } }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_crack_down_on_the_rich"
@@ -8021,10 +8084,15 @@ focus_tree = {
 			set_temp_variable = { party_popularity_increase = -0.05 }
 			set_temp_variable = { temp_outlook_increase = -0.05 }
 			change_relative_party_popularity = yes
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_productivity_modifier = -0.75 tooltip = productivity_growth_modifier_tt }
 			add_to_variable = { POL_economy_tax_gain_modifier = 0.125 tooltip = tax_gain_multiplier_modifier_tt }
 			add_to_variable = { POL_economy_emerging_drift = 0.05 tooltip = communism_drift_tt }
 			add_to_variable = { POL_economy_weekly_stability = -0.001 tooltip = stability_weekly_tt }
+			newline = yes
 			if = {
 				limit = { has_idea = international_bankers }
 				swap_ideas = {
@@ -8035,6 +8103,7 @@ focus_tree = {
 			set_temp_variable = { temp_opinion = 15 }
 			change_farmers_opinion = yes
 		}
+
 		ai_will_do = {
 			base = 0
 			modifier = {
@@ -8047,20 +8116,19 @@ focus_tree = {
 
 	focus = {
 		id = POL_ban_private_education
-		search_filters = { FOCUS_FILTER_INTERNAL_AFFAIRS }
 		icon = GFX_focus_generic_university_1
 
 		x = -4
 		y = 1
 		relative_position_id = POL_crack_down_on_the_rich
+
 		cost = 5
 
-		available = {
-			NOT = { western_liberals_are_in_coalition = yes }
-		}
-		prerequisite = {
-			focus = POL_crack_down_on_the_rich
-		}
+		prerequisite = { focus = POL_crack_down_on_the_rich }
+
+		search_filters = { FOCUS_FILTER_INTERNAL_AFFAIRS }
+
+		available = { NOT = { western_liberals_are_in_coalition = yes } }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_ban_private_education"
@@ -8076,12 +8144,18 @@ focus_tree = {
 			set_temp_variable = { party_popularity_increase = -0.01 }
 			set_temp_variable = { temp_outlook_increase = -0.01 }
 			change_relative_party_popularity = yes
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_productivity_modifier = -0.25 tooltip = productivity_growth_modifier_tt }
 			add_to_variable = { POL_economy_western_drift = -0.02 tooltip = democratic_drift_tt }
 			add_to_variable = { POL_economy_education_spending_modifier = 1 tooltip = expected_education_modifier_tt }
+			newline = yes
 			set_temp_variable = { temp_opinion = 5 }
 			change_farmers_opinion = yes
 		}
+
 		ai_will_do = {
 			base = 0
 			modifier = {
@@ -8094,20 +8168,19 @@ focus_tree = {
 
 	focus = {
 		id = POL_ban_private_healthcare
-		search_filters = { FOCUS_FILTER_INTERNAL_AFFAIRS }
 		icon = medicine
 
 		x = -2
 		y = 1
 		relative_position_id = POL_crack_down_on_the_rich
+
 		cost = 5
 
-		available = {
-			NOT = { western_liberals_are_in_coalition = yes }
-		}
-		prerequisite = {
-			focus = POL_crack_down_on_the_rich
-		}
+		prerequisite = { focus = POL_crack_down_on_the_rich }
+
+		search_filters = { FOCUS_FILTER_INTERNAL_AFFAIRS }
+
+		available = { NOT = { western_liberals_are_in_coalition = yes } }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_ban_private_healthcare"
@@ -8123,11 +8196,17 @@ focus_tree = {
 			set_temp_variable = { party_popularity_increase = -0.01 }
 			set_temp_variable = { temp_outlook_increase = -0.01 }
 			change_relative_party_popularity = yes
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_health_spending_modifier = 1 tooltip = expected_healthcare_modifier_tt }
 			add_to_variable = { POL_economy_population_growth_modifier = 0.1 tooltip = monthly_population_tt }
+			newline = yes
 			set_temp_variable = { temp_opinion = 5 }
 			change_farmers_opinion = yes
 		}
+
 		ai_will_do = {
 			base = 0
 			modifier = {
@@ -8140,20 +8219,19 @@ focus_tree = {
 
 	focus = {
 		id = POL_ban_private_retirement
-		search_filters = { FOCUS_FILTER_INTERNAL_AFFAIRS }
 		icon = Generic_Market_Socialism
 
 		x = 0
 		y = 1
 		relative_position_id = POL_crack_down_on_the_rich
+
 		cost = 5
 
-		available = {
-			NOT = { western_liberals_are_in_coalition = yes }
-		}
-		prerequisite = {
-			focus = POL_crack_down_on_the_rich
-		}
+		prerequisite = { focus = POL_crack_down_on_the_rich }
+
+		search_filters = { FOCUS_FILTER_INTERNAL_AFFAIRS }
+
+		available = { NOT = { western_liberals_are_in_coalition = yes } }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_ban_private_retirement"
@@ -8169,11 +8247,17 @@ focus_tree = {
 			set_temp_variable = { party_popularity_increase = -0.01 }
 			set_temp_variable = { temp_outlook_increase = -0.01 }
 			change_relative_party_popularity = yes
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_social_spending_modifier = 1 tooltip = expected_welfare_modifier_tt }
 			add_to_variable = { POL_economy_weekly_stability = -0.001 tooltip = stability_weekly_tt }
+			newline = yes
 			set_temp_variable = { temp_opinion = 5 }
 			change_farmers_opinion = yes
 		}
+
 		ai_will_do = {
 			base = 0
 			modifier = {
@@ -8186,22 +8270,21 @@ focus_tree = {
 
 	focus = {
 		id = POL_stable_economics
-		search_filters = { FOCUS_FILTER_ECONOMY }
 		icon = consumer_goods
 
 		x = 0
 		y = 1
 		relative_position_id = POL_financial_policy
+
 		cost = 5
 
-		prerequisite = {
-			focus = POL_financial_policy
-		}
-
+		prerequisite = { focus = POL_financial_policy }
 		mutually_exclusive = {
 			focus = POL_social_radicalism
 			focus = POL_balcerowicz_plan
 		}
+
+		search_filters = { FOCUS_FILTER_ECONOMY }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_stable_economics"
@@ -8209,23 +8292,27 @@ focus_tree = {
 			set_temp_variable = { party_popularity_increase = 0.03 }
 			set_temp_variable = { temp_outlook_increase = 0.03 }
 			change_relative_party_popularity = yes
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_productivity_modifier = 0.05 tooltip = productivity_growth_modifier_tt }
+			newline = yes
 			set_temp_variable = { temp_opinion = 5 }
 			change_the_clergy_opinion = yes
 		}
-		ai_will_do = {
-			base = 25
-		}
+
+		ai_will_do = { base = 25 }
 	}
 
 	focus = {
 		id = POL_progressive_income_tax
-		search_filters = { FOCUS_FILTER_ECONOMY }
 		icon = GFX_focus_spr_masters_of_our_own_fate
 
 		x = -3
 		y = 1
 		relative_position_id = POL_stable_economics
+
 		cost = 5
 
 		prerequisite = {
@@ -8233,9 +8320,16 @@ focus_tree = {
 			focus = POL_social_radicalism
 		}
 
+		search_filters = { FOCUS_FILTER_ECONOMY }
+
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_progressive_income_tax"
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_tax_gain_modifier = 0.05 tooltip = tax_gain_multiplier_modifier_tt }
+			newline = yes
 			set_temp_variable = { pop_change = 5 }
 			modify_population_tax_rate_effect = yes
 			set_temp_variable = { party_index = 6 }
@@ -8259,6 +8353,7 @@ focus_tree = {
 			set_temp_variable = { temp_opinion = -10 }
 			change_small_medium_business_owners_opinion = yes
 		}
+
 		ai_will_do = {
 			base = 2
 			modifier = {
@@ -8279,12 +8374,12 @@ focus_tree = {
 
 	focus = {
 		id = POL_safeguard_social_programs
-		search_filters = { FOCUS_FILTER_INTERNAL_AFFAIRS }
 		icon = welfare
 
 		x = -1
 		y = 1
 		relative_position_id = POL_stable_economics
+
 		cost = 5
 
 		prerequisite = {
@@ -8292,10 +8387,17 @@ focus_tree = {
 			focus = POL_social_radicalism
 		}
 
+		search_filters = { FOCUS_FILTER_INTERNAL_AFFAIRS }
+
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_safeguard_social_programs"
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_stability_modifier = 0.05 tooltip = stability_factor_tt }
 			add_to_variable = { POL_economy_western_drift = 0.01 tooltip = democratic_drift_tt }
+			newline = yes
 			set_temp_variable = { party_index = 6 }
 			set_temp_variable = { party_popularity_increase = -0.01 }
 			set_temp_variable = { temp_outlook_increase = -0.01 }
@@ -8315,6 +8417,7 @@ focus_tree = {
 			set_temp_variable = { temp_opinion = 5 }
 			change_farmers_opinion = yes
 		}
+
 		ai_will_do = {
 			base = 5
 			modifier = {
@@ -8335,18 +8438,20 @@ focus_tree = {
 
 	focus = {
 		id = POL_establish_cba
-		search_filters = { FOCUS_FILTER_INTERNAL_AFFAIRS }
 		icon = anti_establishment
 
 		x = 1
 		y = 1
 		relative_position_id = POL_stable_economics
+
 		cost = 5
 
 		prerequisite = {
 			focus = POL_stable_economics
 			focus = POL_balcerowicz_plan
 		}
+
+		search_filters = { FOCUS_FILTER_INTERNAL_AFFAIRS }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_establish_cba"
@@ -8378,6 +8483,7 @@ focus_tree = {
 			set_temp_variable = { temp_opinion = 5 }
 			change_small_medium_business_owners_opinion = yes
 		}
+
 		ai_will_do = {
 			base = 10
 			modifier = {
@@ -8390,12 +8496,12 @@ focus_tree = {
 
 	focus = {
 		id = POL_inflation_target_policies
-		search_filters = { FOCUS_FILTER_ECONOMY }
 		icon = GENERIC_austerity_measures
 
 		x = 3
 		y = 1
 		relative_position_id = POL_stable_economics
+
 		cost = 5
 
 		prerequisite = {
@@ -8403,9 +8509,16 @@ focus_tree = {
 			focus = POL_balcerowicz_plan
 		}
 
+		search_filters = { FOCUS_FILTER_ECONOMY }
+
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_inflation_target_policies"
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_roi_modifier = 0.003 tooltip = return_on_investment_modifier_tt }
+			newline = yes
 			set_temp_variable = { party_index = 6 }
 			set_temp_variable = { party_popularity_increase = 0.02 }
 			set_temp_variable = { temp_outlook_increase = 0.02 }
@@ -8423,6 +8536,7 @@ focus_tree = {
 			set_temp_variable = { temp_opinion = 5 }
 			change_small_medium_business_owners_opinion = yes
 		}
+
 		ai_will_do = {
 			base = 5
 			modifier = {
@@ -8443,12 +8557,12 @@ focus_tree = {
 
 	focus = {
 		id = POL_wealth_tax
-		search_filters = { FOCUS_FILTER_ECONOMY }
 		icon = GEO_Enforce_Wealth_Distribution
 
 		x = 0
 		y = 1
 		relative_position_id = POL_progressive_income_tax
+
 		cost = 5
 
 		prerequisite = {
@@ -8456,9 +8570,16 @@ focus_tree = {
 			focus = POL_safeguard_social_programs
 		}
 
+		search_filters = { FOCUS_FILTER_ECONOMY }
+
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_wealth_tax"
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_tax_gain_modifier = 0.10 tooltip = tax_gain_multiplier_modifier_tt }
+			newline = yes
 			set_temp_variable = { corp_change = 5 }
 			modify_corporate_tax_rate_effect = yes
 			set_temp_variable = { party_index = 6 }
@@ -8482,6 +8603,7 @@ focus_tree = {
 			set_temp_variable = { temp_opinion = -10 }
 			change_small_medium_business_owners_opinion = yes
 		}
+
 		ai_will_do = {
 			base = 5
 			modifier = {
@@ -8502,12 +8624,12 @@ focus_tree = {
 
 	focus = {
 		id = POL_child_tax_credit
-		search_filters = { FOCUS_FILTER_INTERNAL_AFFAIRS }
 		icon = family
 
 		x = 0
 		y = 1
 		relative_position_id = POL_safeguard_social_programs
+
 		cost = 5
 
 		prerequisite = {
@@ -8516,12 +8638,19 @@ focus_tree = {
 			focus = POL_establish_cba
 		}
 
+		search_filters = { FOCUS_FILTER_INTERNAL_AFFAIRS }
+
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_child_tax_credit"
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_tax_gain_modifier = -0.03 tooltip = tax_gain_multiplier_modifier_tt }
 			add_to_variable = { POL_economy_stability_modifier = 0.05 tooltip = stability_factor_tt }
 			add_to_variable = { POL_economy_western_drift = 0.01 tooltip = democratic_drift_tt }
 			add_to_variable = { POL_economy_population_growth_modifier = 0.1 tooltip = monthly_population_tt }
+			newline = yes
 			set_temp_variable = { party_index = 6 }
 			set_temp_variable = { party_popularity_increase = -0.04 }
 			set_temp_variable = { temp_outlook_increase = -0.04 }
@@ -8541,6 +8670,7 @@ focus_tree = {
 			set_temp_variable = { temp_opinion = 15 }
 			change_farmers_opinion = yes
 		}
+
 		ai_will_do = {
 			base = 5
 			modifier = {
@@ -8561,12 +8691,12 @@ focus_tree = {
 
 	focus = {
 		id = POL_sovereign_wealth_fund
-		search_filters = { FOCUS_FILTER_ECONOMY }
 		icon = coins
 
 		x = 0
 		y = 1
 		relative_position_id = POL_establish_cba
+
 		cost = 10
 
 		prerequisite = {
@@ -8575,14 +8705,21 @@ focus_tree = {
 			focus = POL_inflation_target_policies
 		}
 
+		search_filters = { FOCUS_FILTER_ECONOMY }
+
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_sovereign_wealth_fund"
 			set_temp_variable = { treasury_change = -50 }
 			modify_treasury_effect = yes
 			set_temp_variable = { int_investment_change = 50 }
 			modify_international_investment_effect = yes
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_roi_modifier = 0.01 tooltip = return_on_investment_modifier_tt }
 			add_to_variable = { POL_economy_stability_modifier = 0.05 tooltip = stability_factor_tt }
+			newline = yes
 			set_temp_variable = { party_index = 6 }
 			set_temp_variable = { party_popularity_increase = 0.03 }
 			set_temp_variable = { temp_outlook_increase = 0.03 }
@@ -8606,6 +8743,7 @@ focus_tree = {
 			set_temp_variable = { temp_opinion = -5 }
 			change_farmers_opinion = yes
 		}
+
 		ai_will_do = {
 			base = 5
 			modifier = {
@@ -8626,12 +8764,12 @@ focus_tree = {
 
 	focus = {
 		id = POL_strengthen_the_zloty
-		search_filters = { FOCUS_FILTER_ECONOMY }
 		icon = gold_standard
 
 		x = 0
 		y = 1
 		relative_position_id = POL_inflation_target_policies
+
 		cost = 5
 
 		prerequisite = {
@@ -8639,10 +8777,17 @@ focus_tree = {
 			focus = POL_inflation_target_policies
 		}
 
+		search_filters = { FOCUS_FILTER_ECONOMY }
+
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_strengthen_the_zloty"
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_interest_rate_modifier = -1 tooltip = interest_rate_multiplier_modifier_tt }
 			add_to_variable = { POL_economy_stability_modifier = 0.03 tooltip = stability_factor_tt }
+			newline = yes
 			set_temp_variable = { party_index = 6 }
 			set_temp_variable = { party_popularity_increase = 0.01 }
 			set_temp_variable = { temp_outlook_increase = 0.01 }
@@ -8664,6 +8809,7 @@ focus_tree = {
 			set_temp_variable = { temp_opinion = 10 }
 			change_small_medium_business_owners_opinion = yes
 		}
+
 		ai_will_do = {
 			base = 5
 			modifier = {
@@ -8684,12 +8830,12 @@ focus_tree = {
 
 	focus = {
 		id = POL_rural_development_subsidies
-		search_filters = { FOCUS_FILTER_INDUSTRY }
 		icon = economic_recultivation
 
 		x = 0
 		y = 1
 		relative_position_id = POL_wealth_tax
+
 		cost = 5
 
 		prerequisite = {
@@ -8697,11 +8843,18 @@ focus_tree = {
 			focus = POL_child_tax_credit
 		}
 
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_rural_development_subsidies"
 			set_temp_variable = { treasury_change = -15 }
 			modify_treasury_effect = yes
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_stability_modifier = 0.05 tooltip = stability_factor_tt }
+			newline = yes
 			set_temp_variable = { party_index = 6 }
 			set_temp_variable = { party_popularity_increase = 0.01 }
 			set_temp_variable = { temp_outlook_increase = 0.01 }
@@ -8721,6 +8874,7 @@ focus_tree = {
 			set_temp_variable = { temp_opinion = 15 }
 			change_farmers_opinion = yes
 		}
+
 		ai_will_do = {
 			base = 5
 			modifier = {
@@ -8741,12 +8895,12 @@ focus_tree = {
 
 	focus = {
 		id = POL_strengthen_the_pip
-		search_filters = { FOCUS_FILTER_INTERNAL_AFFAIRS }
 		icon = GFX_focus_generic_court
 
 		x = 0
 		y = 1
 		relative_position_id = POL_child_tax_credit
+
 		cost = 10
 
 		prerequisite = {
@@ -8754,6 +8908,8 @@ focus_tree = {
 			focus = POL_child_tax_credit
 			focus = POL_sovereign_wealth_fund
 		}
+
+		search_filters = { FOCUS_FILTER_INTERNAL_AFFAIRS }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_strengthen_the_pip"
@@ -8819,6 +8975,7 @@ focus_tree = {
 			set_temp_variable = { temp_opinion = -10 }
 			change_small_medium_business_owners_opinion = yes
 		}
+
 		ai_will_do = {
 			base = 5
 			modifier = {
@@ -8839,12 +8996,12 @@ focus_tree = {
 
 	focus = {
 		id = POL_constitution_for_business
-		search_filters = { FOCUS_FILTER_ECONOMY }
 		icon = goal_JAP_valueup
 
 		x = 0
 		y = 1
 		relative_position_id = POL_sovereign_wealth_fund
+
 		cost = 7
 
 		prerequisite = {
@@ -8853,12 +9010,19 @@ focus_tree = {
 			focus = POL_strengthen_the_zloty
 		}
 
+		search_filters = { FOCUS_FILTER_ECONOMY }
+
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_constitution_for_business"
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_productivity_modifier = 0.25 tooltip = productivity_growth_modifier_tt }
 			add_to_variable = { POL_economy_construction_factor = 0.20 tooltip = production_speed_buildings_factor_tt }
 			add_to_variable = { POL_economy_research_factor = 0.05 tooltip = research_speed_factor_tt }
 			add_to_variable = { POL_economy_tax_gain_modifier = -0.03 tooltip = tax_gain_multiplier_modifier_tt }
+			newline = yes
 			set_temp_variable = { party_index = 3 }
 			set_temp_variable = { party_popularity_increase = -0.01 }
 			set_temp_variable = { temp_outlook_increase = -0.01 }
@@ -8882,6 +9046,7 @@ focus_tree = {
 			set_temp_variable = { temp_opinion = 5 }
 			change_small_medium_business_owners_opinion = yes
 		}
+
 		ai_will_do = {
 			base = 5
 			modifier = {
@@ -8898,12 +9063,12 @@ focus_tree = {
 
 	focus = {
 		id = POL_remove_land_acquisition_limits
-		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS }
 		icon = agriculture2
 
 		x = 0
 		y = 1
 		relative_position_id = POL_strengthen_the_zloty
+
 		cost = 5
 
 		prerequisite = {
@@ -8911,13 +9076,20 @@ focus_tree = {
 			focus = POL_strengthen_the_zloty
 		}
 
+		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS }
+
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_remove_land_acquisition_limits"
 			swap_ideas = {
 				remove_idea = farmers
 				add_idea = landowners
 			}
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_tax_gain_modifier = 0.03 tooltip = tax_gain_multiplier_modifier_tt }
+			newline = yes
 			set_temp_variable = { party_index = 3 }
 			set_temp_variable = { party_popularity_increase = -0.01 }
 			set_temp_variable = { temp_outlook_increase = -0.01 }
@@ -8939,6 +9111,7 @@ focus_tree = {
 			set_temp_variable = { temp_opinion = 10 }
 			change_international_bankers_opinion = yes
 		}
+
 		ai_will_do = {
 			base = 5
 			modifier = {
@@ -8959,12 +9132,12 @@ focus_tree = {
 
 	focus = {
 		id = POL_every_man_a_king
-		search_filters = { FOCUS_FILTER_INTERNAL_AFFAIRS }
 		icon = social_paternalism
 
 		x = 1
 		y = 1
 		relative_position_id = POL_rural_development_subsidies
+
 		cost = 5
 
 		prerequisite = {
@@ -8972,11 +9145,18 @@ focus_tree = {
 			focus = POL_strengthen_the_pip
 		}
 
+		search_filters = { FOCUS_FILTER_INTERNAL_AFFAIRS }
+
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_every_man_a_king"
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_stability_modifier = 0.05 tooltip = stability_factor_tt }
 			add_to_variable = { POL_economy_population_growth_modifier = 0.15 tooltip = monthly_population_tt }
 			add_to_variable = { POL_economy_emerging_drift = 0.01 tooltip = communism_drift_tt }
+			newline = yes
 			set_temp_variable = { party_index = 3 }
 			set_temp_variable = { party_popularity_increase = 0.02 }
 			set_temp_variable = { temp_outlook_increase = 0.02 }
@@ -8994,6 +9174,7 @@ focus_tree = {
 			set_temp_variable = { temp_opinion = 10 }
 			change_farmers_opinion = yes
 		}
+
 		ai_will_do = {
 			base = 5
 			modifier = {
@@ -9014,12 +9195,12 @@ focus_tree = {
 
 	focus = {
 		id = POL_yes_we_can
-		search_filters = { FOCUS_FILTER_ECONOMY }
 		icon = bread_and_peace
 
 		x = 1
 		y = 1
 		relative_position_id = POL_strengthen_the_pip
+
 		cost = 5
 
 		prerequisite = {
@@ -9027,12 +9208,17 @@ focus_tree = {
 			focus = POL_constitution_for_business
 		}
 
-
+		search_filters = { FOCUS_FILTER_ECONOMY }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_yes_we_can"
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_stability_modifier = 0.05 tooltip = stability_factor_tt }
 			add_to_variable = { POL_economy_western_drift = 0.01 tooltip = democratic_drift_tt }
+			newline = yes
 			set_temp_variable = { party_index = 3 }
 			set_temp_variable = { party_popularity_increase = 0.02 }
 			set_temp_variable = { temp_outlook_increase = 0.02 }
@@ -9064,6 +9250,7 @@ focus_tree = {
 			set_temp_variable = { temp_opinion = 5 }
 			change_landowners_opinion = yes
 		}
+
 		ai_will_do = {
 			base = 10
 			modifier = {
@@ -9080,12 +9267,12 @@ focus_tree = {
 
 	focus = {
 		id = POL_you_can_do_it
-		search_filters = { FOCUS_FILTER_ECONOMY }
 		icon = champagne_green
 
 		x = 1
 		y = 1
 		relative_position_id = POL_constitution_for_business
+
 		cost = 7
 
 		prerequisite = {
@@ -9093,10 +9280,17 @@ focus_tree = {
 			focus = POL_remove_land_acquisition_limits
 		}
 
+		search_filters = { FOCUS_FILTER_ECONOMY }
+
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_you_can_do_it"
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_roi_modifier = 0.005 tooltip = return_on_investment_modifier_tt }
 			add_to_variable = { POL_economy_productivity_modifier = 0.25 tooltip = productivity_growth_modifier_tt }
+			newline = yes
 			set_temp_variable = { party_index = 3 }
 			set_temp_variable = { party_popularity_increase = -0.02 }
 			set_temp_variable = { temp_outlook_increase = -0.02 }
@@ -9116,6 +9310,7 @@ focus_tree = {
 			set_temp_variable = { temp_opinion = 10 }
 			change_landowners_opinion = yes
 		}
+
 		ai_will_do = {
 			base = 5
 			modifier = {
@@ -9137,22 +9332,21 @@ focus_tree = {
 
 	focus = {
 		id = POL_balcerowicz_plan
-		search_filters = { FOCUS_FILTER_ECONOMY }
 		icon = business_man
 
 		x = 4
 		y = 1
 		relative_position_id = POL_financial_policy
+
 		cost = 5
 
-		prerequisite = {
-			focus = POL_financial_policy
-		}
-
+		prerequisite = { focus = POL_financial_policy }
 		mutually_exclusive = {
 			focus = POL_social_radicalism
 			focus = POL_stable_economics
 		}
+
+		search_filters = { FOCUS_FILTER_ECONOMY }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_balcerowicz_plan"
@@ -9172,9 +9366,14 @@ focus_tree = {
 			set_temp_variable = { party_popularity_increase = 0.03 }
 			set_temp_variable = { temp_outlook_increase = 0.03 }
 			change_relative_party_popularity = yes
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_productivity_modifier = 0.25 tooltip = productivity_growth_modifier_tt }
 			add_to_variable = { POL_economy_tax_gain_modifier = -0.02 tooltip = tax_gain_multiplier_modifier_tt }
 			add_to_variable = { POL_economy_western_drift = 0.02 tooltip = democratic_drift_tt }
+			newline = yes
 			set_temp_variable = { temp_opinion = 10 }
 			change_international_bankers_opinion = yes
 			set_temp_variable = { temp_opinion = -10 }
@@ -9182,6 +9381,7 @@ focus_tree = {
 			set_temp_variable = { temp_opinion = 5 }
 			change_small_medium_business_owners_opinion = yes
 		}
+
 		ai_will_do = {
 			base = 5
 			modifier = {
@@ -9198,21 +9398,20 @@ focus_tree = {
 
 	focus = {
 		id = POL_flat_income_tax
-		search_filters = { FOCUS_FILTER_ECONOMY }
 		icon = BRA_mensalao_new
 
 		x = 1
 		y = 1
 		relative_position_id = POL_balcerowicz_plan
+
 		cost = 5
 
-		prerequisite = {
-			focus = POL_balcerowicz_plan
-		}
+		prerequisite = { focus = POL_balcerowicz_plan }
+
+		search_filters = { FOCUS_FILTER_ECONOMY }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_flat_income_tax"
-
 			set_temp_variable = { party_index = 1 }
 			set_temp_variable = { party_popularity_increase = -0.02 }
 			set_temp_variable = { temp_outlook_increase = -0.01 }
@@ -9225,9 +9424,14 @@ focus_tree = {
 			set_temp_variable = { party_popularity_increase = 0.06 }
 			set_temp_variable = { temp_outlook_increase = 0.03 }
 			change_relative_party_popularity = yes
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_productivity_modifier = 0.5 tooltip = productivity_growth_modifier_tt }
 			add_to_variable = { POL_economy_tax_gain_modifier = -0.08 tooltip = tax_gain_multiplier_modifier_tt }
 			add_to_variable = { POL_economy_western_drift = 0.04 tooltip = democratic_drift_tt }
+			newline = yes
 			set_temp_variable = { temp_opinion = 15 }
 			change_international_bankers_opinion = yes
 			set_temp_variable = { temp_opinion = -15 }
@@ -9235,6 +9439,7 @@ focus_tree = {
 			set_temp_variable = { temp_opinion = 10 }
 			change_small_medium_business_owners_opinion = yes
 		}
+
 		ai_will_do = {
 			base = 0
 			modifier = {
@@ -9248,21 +9453,20 @@ focus_tree = {
 
 	focus = {
 		id = POL_elastic_labor_market
-		search_filters = { FOCUS_FILTER_INTERNAL_AFFAIRS }
 		icon = market_economy
 
 		x = 0
 		y = 1
 		relative_position_id = POL_flat_income_tax
+
 		cost = 5
 
-		prerequisite = {
-			focus = POL_flat_income_tax
-		}
+		prerequisite = { focus = POL_flat_income_tax }
+
+		search_filters = { FOCUS_FILTER_INTERNAL_AFFAIRS }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_elastic_labor_market"
-
 			set_temp_variable = { party_index = 2 }
 			set_temp_variable = { party_popularity_increase = 0.01 }
 			set_temp_variable = { temp_outlook_increase = 0.01 }
@@ -9279,11 +9483,16 @@ focus_tree = {
 			set_temp_variable = { party_popularity_increase = 0.07 }
 			set_temp_variable = { temp_outlook_increase = 0.07 }
 			change_relative_party_popularity = yes
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_productivity_modifier = 0.5 tooltip = productivity_growth_modifier_tt }
 			add_to_variable = { POL_economy_tax_gain_modifier = -0.05 tooltip = tax_gain_multiplier_modifier_tt }
 			add_to_variable = { POL_economy_western_drift = 0.04 tooltip = democratic_drift_tt }
 			add_to_variable = { POL_economy_weekly_stability = 0.001 tooltip = stability_weekly_tt }
 			add_to_variable = { POL_economy_stability_modifier = -0.1 tooltip = stability_factor_tt }
+			newline = yes
 			if = {
 				limit = { has_idea = comprehensive_regulations }
 				swap_ideas = {
@@ -9324,6 +9533,7 @@ focus_tree = {
 			set_temp_variable = { temp_opinion = 10 }
 			change_small_medium_business_owners_opinion = yes
 		}
+
 		ai_will_do = {
 			base = 0
 			modifier = {
@@ -9337,22 +9547,20 @@ focus_tree = {
 
 	focus = {
 		id = POL_begin_privatization
-		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS }
 		icon = economic_prosperity
 
 		x = 0
 		y = 1
 		relative_position_id = POL_elastic_labor_market
+
 		cost = 5
 
-		prerequisite = {
-			focus = POL_elastic_labor_market
-		}
+		prerequisite = { focus = POL_elastic_labor_market }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_begin_privatization"
-
-
 			set_temp_variable = { party_index = 1 }
 			set_temp_variable = { party_popularity_increase = -0.03 }
 			set_temp_variable = { temp_outlook_increase = -0.01 }
@@ -9365,9 +9573,14 @@ focus_tree = {
 			set_temp_variable = { party_popularity_increase = 0.1 }
 			set_temp_variable = { temp_outlook_increase = 0.1 }
 			change_relative_party_popularity = yes
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_productivity_modifier = 0.5 tooltip = productivity_growth_modifier_tt }
 			add_to_variable = { POL_economy_tax_gain_modifier = -0.05 tooltip = tax_gain_multiplier_modifier_tt }
 			add_to_variable = { POL_economy_western_drift = 0.05 tooltip = democratic_drift_tt }
+			newline = yes
 			set_temp_variable = { temp_opinion = 15 }
 			change_international_bankers_opinion = yes
 			set_temp_variable = { temp_opinion = -15 }
@@ -9376,6 +9589,7 @@ focus_tree = {
 			change_small_medium_business_owners_opinion = yes
 			grant_reform_mandate = yes
 		}
+
 		ai_will_do = {
 			base = 0
 			modifier = {
@@ -9389,28 +9603,31 @@ focus_tree = {
 
 	focus = {
 		id = POL_privatize_zus
-		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS }
 		icon = BRA_libertarian_economics
 
 		x = 0
 		y = 1
 		relative_position_id = POL_begin_privatization
+
 		cost = 10
 
-		prerequisite = {
-			focus = POL_begin_privatization
-		}
+		prerequisite = { focus = POL_begin_privatization }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_privatize_zus"
-
-
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_productivity_modifier = 0.5 tooltip = productivity_growth_modifier_tt }
 			add_to_variable = { POL_economy_tax_gain_modifier = -0.1 tooltip = tax_gain_multiplier_modifier_tt }
 			add_to_variable = { POL_economy_western_drift = 0.05 tooltip = democratic_drift_tt }
 			add_to_variable = { POL_economy_weekly_stability = 0.001 tooltip = stability_weekly_tt }
 			add_to_variable = { POL_economy_social_spending_modifier = -5 tooltip = expected_welfare_modifier_tt }
 			add_to_variable = { POL_economy_stability_modifier = -0.25 tooltip = stability_factor_tt }
+			newline = yes
 			set_temp_variable = { party_index = 2 }
 			set_temp_variable = { party_popularity_increase = -0.03 }
 			set_temp_variable = { temp_outlook_increase = -0.03 }
@@ -9484,6 +9701,7 @@ focus_tree = {
 			set_temp_variable = { debt_change = { value = gdp_total multiply = 3.6 } }
 			modify_debt_effect = yes
 		}
+
 		ai_will_do = {
 			base = 0
 			modifier = {
@@ -9501,26 +9719,30 @@ focus_tree = {
 
 	focus = {
 		id = POL_privatize_nfz
-		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS }
 		icon = generic_hospital
 
 		x = 2
 		y = 1
 		relative_position_id = POL_begin_privatization
+
 		cost = 10
 
-		prerequisite = {
-			focus = POL_begin_privatization
-		}
+		prerequisite = { focus = POL_begin_privatization }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_privatize_nfz"
-
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_productivity_modifier = 0.25 tooltip = productivity_growth_modifier_tt }
 			add_to_variable = { POL_economy_tax_gain_modifier = -0.05 tooltip = tax_gain_multiplier_modifier_tt }
 			add_to_variable = { POL_economy_western_drift = 0.03 tooltip = democratic_drift_tt }
 			add_to_variable = { POL_economy_health_spending_modifier = -5 tooltip = expected_healthcare_modifier_tt }
 			add_to_variable = { POL_economy_stability_modifier = -0.1 tooltip = stability_factor_tt }
+			newline = yes
 			set_temp_variable = { party_index = 2 }
 			set_temp_variable = { party_popularity_increase = -0.01 }
 			set_temp_variable = { temp_outlook_increase = -0.01 }
@@ -9594,6 +9816,7 @@ focus_tree = {
 			set_temp_variable = { debt_change = { value = gdp_total multiply = 1.2 } }
 			modify_debt_effect = yes
 		}
+
 		ai_will_do = {
 			base = 0
 			modifier = {
@@ -9611,21 +9834,20 @@ focus_tree = {
 
 	focus = {
 		id = POL_privatize_schools
-		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS }
 		icon = science
 
 		x = 4
 		y = 1
 		relative_position_id = POL_begin_privatization
+
 		cost = 10
 
-		prerequisite = {
-			focus = POL_begin_privatization
-		}
+		prerequisite = { focus = POL_begin_privatization }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_privatize_schools"
-
 			set_temp_variable = { party_index = 1 }
 			set_temp_variable = { party_popularity_increase = -0.02 }
 			set_temp_variable = { temp_outlook_increase = -0.02 }
@@ -9638,11 +9860,16 @@ focus_tree = {
 			set_temp_variable = { party_popularity_increase = 0.04 }
 			set_temp_variable = { temp_outlook_increase = 0.04 }
 			change_relative_party_popularity = yes
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_productivity_modifier = 0.25 tooltip = productivity_growth_modifier_tt }
 			add_to_variable = { POL_economy_tax_gain_modifier = -0.05 tooltip = tax_gain_multiplier_modifier_tt }
 			add_to_variable = { POL_economy_western_drift = 0.03 tooltip = democratic_drift_tt }
 			add_to_variable = { POL_economy_education_spending_modifier = -5 tooltip = expected_education_modifier_tt }
 			add_to_variable = { POL_economy_stability_modifier = -0.1 tooltip = stability_factor_tt }
+			newline = yes
 			set_temp_variable = { temp_opinion = 7 }
 			change_international_bankers_opinion = yes
 			set_temp_variable = { temp_opinion = -10 }
@@ -9691,6 +9918,7 @@ focus_tree = {
 			set_temp_variable = { debt_change = { value = gdp_total multiply = 0.6 } }
 			modify_debt_effect = yes
 		}
+
 		ai_will_do = {
 			base = 0
 			modifier = {
@@ -9708,31 +9936,36 @@ focus_tree = {
 
 	focus = {
 		id = POL_leppers_dream
-		search_filters = { FOCUS_FILTER_INTERNAL_AFFAIRS }
 		icon = polishhouse
 
 		x = 0
 		y = 1
 		relative_position_id = POL_ban_private_retirement
+
 		cost = 15
 
 		prerequisite = { focus = POL_ban_private_education }
 		prerequisite = { focus = POL_ban_private_healthcare }
 		prerequisite = { focus = POL_ban_private_retirement }
 		prerequisite = { focus = POL_every_man_a_king }
-
 		mutually_exclusive = {
 			focus = POL_dignity_for_all
 			focus = POL_true_free_market
 		}
 
+		search_filters = { FOCUS_FILTER_INTERNAL_AFFAIRS }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_leppers_dream"
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_emerging_drift = 0.05 tooltip = communism_drift_tt }
 			add_to_variable = { POL_economy_stability_modifier = 0.1 tooltip = stability_factor_tt }
 			add_to_variable = { POL_economy_population_growth_modifier = 0.25 tooltip = monthly_population_tt }
 			add_to_variable = { POL_economy_independence_gain = 0.10 tooltip = foreign_influence_monthly_domestic_independence_gain_modifier_tt }
+			newline = yes
 			set_temp_variable = { temp_opinion = 20 }
 			change_labour_unions_opinion = yes
 			set_temp_variable = { temp_opinion = 20 }
@@ -9740,6 +9973,7 @@ focus_tree = {
 			set_temp_variable = { temp_opinion = 20 }
 			change_the_clergy_opinion = yes
 		}
+
 		ai_will_do = {
 			base = 10
 			modifier = {
@@ -9752,25 +9986,30 @@ focus_tree = {
 
 	focus = {
 		id = POL_dignity_for_all
-		search_filters = { FOCUS_FILTER_INTERNAL_AFFAIRS }
 		icon = Fight_for_Freedom
 
 		x = 0
 		y = 1
 		relative_position_id = POL_yes_we_can
+
 		cost = 15
 
 		prerequisite = { focus = POL_every_man_a_king }
 		prerequisite = { focus = POL_yes_we_can }
 		prerequisite = { focus = POL_you_can_do_it }
-
 		mutually_exclusive = {
 			focus = POL_leppers_dream
 			focus = POL_true_free_market
 		}
 
+		search_filters = { FOCUS_FILTER_INTERNAL_AFFAIRS }
+
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_dignity_for_all"
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_nationalist_drift = -0.02 tooltip = nationalist_drift_tt }
 			add_to_variable = { POL_economy_tax_gain_modifier = 0.05 tooltip = tax_gain_multiplier_modifier_tt }
 			add_to_variable = { POL_economy_stability_modifier = 0.05 tooltip = stability_factor_tt }
@@ -9778,6 +10017,7 @@ focus_tree = {
 			add_to_variable = { POL_economy_research_factor = 0.1 tooltip = research_speed_factor_tt }
 			add_to_variable = { POL_economy_roi_modifier = 0.015 tooltip = return_on_investment_modifier_tt }
 			add_to_variable = { POL_economy_productivity_modifier = 0.75 tooltip = productivity_growth_modifier_tt }
+			newline = yes
 			set_temp_variable = { temp_opinion = 10 }
 			change_labour_unions_opinion = yes
 			set_temp_variable = { temp_opinion = 10 }
@@ -9791,6 +10031,7 @@ focus_tree = {
 			set_temp_variable = { temp_opinion = 10 }
 			change_the_clergy_opinion = yes
 		}
+
 		ai_will_do = {
 			base = 25
 			modifier = { factor = 0 is_historical_focus_on = yes }
@@ -9799,30 +10040,36 @@ focus_tree = {
 
 	focus = {
 		id = POL_true_free_market
-		search_filters = { FOCUS_FILTER_ECONOMY }
 		icon = BRA_commodities_boom
 
 		x = 0
 		y = 1
 		relative_position_id = POL_privatize_zus
+
 		cost = 15
 
 		prerequisite = { focus = POL_privatize_zus }
 		prerequisite = { focus = POL_privatize_nfz }
 		prerequisite = { focus = POL_privatize_schools }
 		prerequisite = { focus = POL_you_can_do_it }
-
 		mutually_exclusive = {
 			focus = POL_leppers_dream
 			focus = POL_dignity_for_all
 		}
 
+		search_filters = { FOCUS_FILTER_ECONOMY }
+
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_true_free_market"
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = POL_economy_modifier
+			}
 			add_to_variable = { POL_economy_western_drift = 0.05 tooltip = democratic_drift_tt }
 			add_to_variable = { POL_economy_research_factor = 0.25 tooltip = research_speed_factor_tt }
 			add_to_variable = { POL_economy_roi_modifier = 0.03 tooltip = return_on_investment_modifier_tt }
 			add_to_variable = { POL_economy_productivity_modifier = 1.5 tooltip = productivity_growth_modifier_tt }
+			newline = yes
 			set_temp_variable = { temp_opinion = 20 }
 			change_landowners_opinion = yes
 			set_temp_variable = { temp_opinion = 20 }
@@ -9830,6 +10077,7 @@ focus_tree = {
 			set_temp_variable = { temp_opinion = 20 }
 			change_international_bankers_opinion = yes
 		}
+
 		ai_will_do = {
 			base = 10
 			modifier = {
@@ -9847,23 +10095,26 @@ focus_tree = {
 		id = POL_sily_zbrojne_rzeczypospolitej_polskiej
 		icon = Sily_Zbrojne_Rzeczypospolitej_Polskiej
 
-		x = 108
-		y = 10
+		x = 175
+		y = 0
 		offset = {
-			x = -38
+			x = -53
 			trigger = {
+				has_game_rule = { rule = obsolete_focus_branches_visibility option = HIDE }
 				has_completed_focus = POL_stay_on_track
 			}
 		}
 		offset = {
-			x = -12
+			x = -15
 			trigger = {
+				has_game_rule = { rule = obsolete_focus_branches_visibility option = HIDE }
 				has_completed_focus = POL_red_dream
 			}
 		}
 		offset = {
-			x = -20
+			x = -37
 			trigger = {
+				has_game_rule = { rule = obsolete_focus_branches_visibility option = HIDE }
 				has_completed_focus = POL_falanga
 			}
 		}
@@ -10158,7 +10409,7 @@ focus_tree = {
 				name = POL_javelin
 				bonus = 0.35
 				uses = 1
-				technology = Anti_tank_4
+				technology = anti_tank_4
 				ahead_reduction = 4
 			}
 			set_temp_variable = { treasury_change = -10 }
@@ -10270,9 +10521,7 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_bwp_borsuk"
 			if = {
-				limit = {
-					has_dlc = "No Step Back"
-				}
+				limit = { has_dlc = "No Step Back" }
 				add_tech_bonus = {
 					name = POL_bwp_borsuk
 					bonus = 0.35
@@ -10403,9 +10652,7 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_kto_rosomak"
 			if = {
-				limit = {
-					has_dlc = "No Step Back"
-				}
+				limit = { has_dlc = "No Step Back" }
 				add_tech_bonus = {
 					name = POL_kto_rosomak
 					bonus = 0.25
@@ -10452,9 +10699,7 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_rosomak_l"
 			if = {
-				limit = {
-					has_dlc = "No Step Back"
-				}
+				limit = { has_dlc = "No Step Back" }
 				add_tech_bonus = {
 					name = POL_rosomak_l
 					bonus = 0.15
@@ -10537,9 +10782,7 @@ focus_tree = {
 			}
 			add_ideas = POL_modernization_of_armored_forces_idea
 			if = {
-				limit = {
-					has_dlc = "Arms Against Tyranny"
-				}
+				limit = { has_dlc = "Arms Against Tyranny" }
 				mio:POL_bumar_tank_manufacturer = {
 					add_mio_funds = 250
 					add_mio_funds_gain_factor = 0.03
@@ -10632,9 +10875,7 @@ focus_tree = {
 		available = {
 			USA = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 		}
 
@@ -10823,9 +11064,7 @@ focus_tree = {
 				category = CAT_tanks
 			}
 			if = {
-				limit = {
-					has_dlc = "No Step Back"
-				}
+				limit = { has_dlc = "No Step Back" }
 				add_tech_bonus = {
 					name = POL_economic_cooperation_with_south_korea
 					bonus = 0.2
@@ -10885,9 +11124,7 @@ focus_tree = {
 		available = {
 			KOR = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 		}
 
@@ -10969,9 +11206,7 @@ focus_tree = {
 						special_type_slot_4 = tank_battlestation_4
 						special_type_slot_6 = reactive_armor_gen2
 					}
-					upgrades = {
-						tank_nsb_armor_upgrade = 10
-					}
+					upgrades = { tank_nsb_armor_upgrade = 10 }
 					icon = "GFX_KOR_MBT_4"
 				}
 			}
@@ -10995,9 +11230,7 @@ focus_tree = {
 						special_type_slot_4 = tank_battlestation_4
 						special_type_slot_6 = reactive_armor_gen2
 					}
-					upgrades = {
-						tank_nsb_armor_upgrade = 8
-					}
+					upgrades = { tank_nsb_armor_upgrade = 8 }
 					icon = "GFX_KOR_MBT_3"
 				}
 			}
@@ -11160,9 +11393,7 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_cooperation_with_germany_in_the_modernization_of_armored_forces"
 			if = {
-				limit = {
-					has_dlc = "No Step Back"
-				}
+				limit = { has_dlc = "No Step Back" }
 				add_tech_bonus = {
 					name = POL_cooperation_with_germany_in_the_modernization_of_armored_forces
 					bonus = 0.25
@@ -11222,9 +11453,7 @@ focus_tree = {
 		available = {
 			GER = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 		}
 
@@ -11338,9 +11567,7 @@ focus_tree = {
 				add_idea = POL_modernization_of_armored_forces_GER_4_idea
 			}
 			if = {
-				limit = {
-					has_dlc = "No Step Back"
-				}
+				limit = { has_dlc = "No Step Back" }
 				add_tech_bonus = {
 					name = POL_modernization_of_apc_vehicles
 					bonus = 0.20
@@ -11434,9 +11661,7 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_military_cooperation_with_russia"
 			if = {
-				limit = {
-					has_dlc = "No Step Back"
-				}
+				limit = { has_dlc = "No Step Back" }
 				add_tech_bonus = {
 					name = POL_military_cooperation_with_russia
 					bonus = 0.25
@@ -11496,9 +11721,7 @@ focus_tree = {
 		available = {
 			SOV = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 		}
 
@@ -11565,9 +11788,7 @@ focus_tree = {
 				category = CAT_tanks
 			}
 			if = {
-				limit = {
-					has_dlc = "No Step Back"
-				}
+				limit = { has_dlc = "No Step Back" }
 				add_tech_bonus = {
 					name = POL_commencement_of_t_80_tanks_mass_production_at_zm_bumar_labedy
 					bonus = 0.2
@@ -11618,9 +11839,7 @@ focus_tree = {
 				add_idea = POL_modernization_of_armored_forces_SOV_4_idea
 			}
 			if = {
-				limit = {
-					has_dlc = "No Step Back"
-				}
+				limit = { has_dlc = "No Step Back" }
 				add_tech_bonus = {
 					name = POL_works_with_the_russian_army_on_a_new_tank_generation
 					bonus = 0.30
@@ -11828,9 +12047,7 @@ focus_tree = {
 		available = {
 			USA = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 		}
 
@@ -11873,9 +12090,7 @@ focus_tree = {
 		available = {
 			KOR = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 		}
 
@@ -12000,9 +12215,7 @@ focus_tree = {
 		available = {
 			SOV = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 		}
 
@@ -12464,9 +12677,7 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_31_and_32_baza_lotnictwa_taktycznego"
 			if = {
-				limit = {
-					has_dlc = "Arms Against Tyranny"
-				}
+				limit = { has_dlc = "Arms Against Tyranny" }
 				mio:POL_polskie_zaklady_lotnicze_swidnik_manufacturer = {
 					add_mio_funds = 250
 					add_mio_funds_gain_factor = 0.03
@@ -12509,9 +12720,7 @@ focus_tree = {
 		available = {
 			SWE = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 		}
 
@@ -12594,9 +12803,7 @@ focus_tree = {
 		available = {
 			USA = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 		}
 
@@ -12679,9 +12886,7 @@ focus_tree = {
 		available = {
 			FRA = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 		}
 
@@ -12794,9 +12999,7 @@ focus_tree = {
 		available = {
 			USA = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 		}
 
@@ -12862,9 +13065,7 @@ focus_tree = {
 		available = {
 			SOV = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 		}
 
@@ -12930,9 +13131,7 @@ focus_tree = {
 		available = {
 			ITA = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 		}
 
@@ -12998,9 +13197,7 @@ focus_tree = {
 					has_dlc = "By Blood Alone"
 					USA = {
 						exists = yes
-						NOT = {
-							has_war_with = POL
-						}
+						NOT = { has_war_with = POL }
 						has_opinion = { target = POL value > 49 }
 					}
 				}
@@ -13027,9 +13224,7 @@ focus_tree = {
 				}
 			}
 			else_if = {
-				limit = {
-					has_dlc = "By Blood Alone"
-				}
+				limit = { has_dlc = "By Blood Alone" }
 				add_tech_bonus = {
 					name = POL_c_130_hercules
 					bonus = 0.25
@@ -13115,9 +13310,7 @@ focus_tree = {
 		available = {
 			USA = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 		}
 
@@ -13204,9 +13397,7 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_baltic_air_policing"
 			if = {
-				limit = {
-					has_dlc = "Arms Against Tyranny"
-				}
+				limit = { has_dlc = "Arms Against Tyranny" }
 				mio:POL_polskie_zaklady_lotnicze_swidnik_manufacturer = {
 					add_mio_funds = 200
 					add_mio_funds_gain_factor = 0.03
@@ -13251,9 +13442,7 @@ focus_tree = {
 			set_temp_variable = { skip_payment = 1 }
 			one_random_arms_factory = yes
 			if = {
-				limit = {
-					has_dlc = "By Blood Alone"
-				}
+				limit = { has_dlc = "By Blood Alone" }
 				add_tech_bonus = {
 					name = POL_f_35_lightning_ii
 					bonus = 0.30
@@ -13315,9 +13504,7 @@ focus_tree = {
 			set_temp_variable = { skip_payment = 1 }
 			two_random_arms_factory = yes
 			if = {
-				limit = {
-					has_dlc = "By Blood Alone"
-				}
+				limit = { has_dlc = "By Blood Alone" }
 				add_tech_bonus = {
 					name = POL_kf_21_boramae
 					bonus = 0.30
@@ -13377,9 +13564,7 @@ focus_tree = {
 		available = {
 			SOV = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 				has_opinion = { target = POL value > 84 }
 			}
 		}
@@ -13387,9 +13572,7 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_extend_mig29_fleet"
 			if = {
-				limit = {
-					has_dlc = "By Blood Alone"
-				}
+				limit = { has_dlc = "By Blood Alone" }
 				add_tech_bonus = {
 					name = POL_extend_mig29_fleet
 					bonus = 0.1
@@ -13447,9 +13630,7 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_next_generation_cas"
 			if = {
-				limit = {
-					has_dlc = "By Blood Alone"
-				}
+				limit = { has_dlc = "By Blood Alone" }
 				add_tech_bonus = {
 					name = POL_next_generation_cas
 					bonus = 0.3
@@ -13497,9 +13678,7 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_pzl_mlelec"
 			if = {
-				limit = {
-					has_dlc = "Arms Against Tyranny"
-				}
+				limit = { has_dlc = "Arms Against Tyranny" }
 				if = {
 					limit = { has_country_flag = POL_pzl_mielec_sikorsky }
 					mio:POL_pzl_mielec_sikorsky_manufacturer = {
@@ -13696,30 +13875,20 @@ focus_tree = {
 			if = {
 				limit = {
 					has_dlc = "By Blood Alone"
-					NOT = {
-						has_tech = drone_1
-					}
+					NOT = { has_tech = drone_1 }
 				}
-				set_technology = {
-					drone_1 = 1
-				}
+				set_technology = { drone_1 = 1 }
 			}
 			else_if = {
 				limit = {
 					has_dlc = "By Blood Alone"
-					NOT = {
-						has_tech = drone_2
-					}
+					NOT = { has_tech = drone_2 }
 					has_tech = awacs_2
 				}
-				set_technology = {
-					drone_2 = 1
-				}
+				set_technology = { drone_2 = 1 }
 			}
 			else_if = {
-				limit = {
-					has_dlc = "By Blood Alone"
-				}
+				limit = { has_dlc = "By Blood Alone" }
 				add_tech_bonus = {
 					name = POL_wb_warmate
 					bonus = 0.25
@@ -13728,25 +13897,15 @@ focus_tree = {
 				}
 			}
 			else_if = {
-				limit = {
-					NOT = {
-						has_tech = Air_UAV1
-					}
-				}
-				set_technology = {
-					Air_UAV1 = 1
-				}
+				limit = { NOT = { has_tech = Air_UAV1 } }
+				set_technology = { Air_UAV1 = 1 }
 			}
 			else_if = {
 				limit = {
-					NOT = {
-						has_tech = Air_UAV2
-					}
+					NOT = { has_tech = Air_UAV2 }
 					has_tech = Air_UAV1
 				}
-				set_technology = {
-					Air_UAV2 = 1
-				}
+				set_technology = { Air_UAV2 = 1 }
 			}
 			else = {
 				add_tech_bonus = {
@@ -13826,9 +13985,7 @@ focus_tree = {
 				}
 			}
 			if = {
-				limit = {
-					has_dlc = "Arms Against Tyranny"
-				}
+				limit = { has_dlc = "Arms Against Tyranny" }
 				mio:POL_gdansk_shipyard_naval_manufacturer = {
 					add_mio_funds = 250
 					add_mio_funds_gain_factor = 0.03
@@ -13875,9 +14032,7 @@ focus_tree = {
 				category = naval_doctrine
 			}
 			if = {
-				limit = {
-					has_dlc = "Arms Against Tyranny"
-				}
+				limit = { has_dlc = "Arms Against Tyranny" }
 				mio:POL_pgz_war_shipyard_naval_manufacturer = {
 					add_mio_funds = 250
 					add_mio_funds_gain_factor = 0.03
@@ -13957,9 +14112,7 @@ focus_tree = {
 				category = CAT_naval_modules
 			}
 			if = {
-				limit = {
-					has_dlc = "Arms Against Tyranny"
-				}
+				limit = { has_dlc = "Arms Against Tyranny" }
 				mio:POL_gdansk_shipyard_naval_manufacturer = {
 					add_mio_funds = 250
 					add_mio_funds_gain_factor = 0.03
@@ -14107,9 +14260,7 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_expansion_of_the_naval_port_in_kolobrzeg"
 			navy_experience = 30
-			474 = {
-				one_state_dockyard = yes
-			}
+			474 = { one_state_dockyard = yes }
 		}
 
 		ai_will_do = {
@@ -14192,9 +14343,7 @@ focus_tree = {
 			}
 			sre_navy_reforming = yes
 			if = {
-				limit = {
-					has_dlc = "Arms Against Tyranny"
-				}
+				limit = { has_dlc = "Arms Against Tyranny" }
 				mio:POL_pgz_war_shipyard_naval_manufacturer = {
 					add_mio_funds = 350
 					add_mio_funds_gain_factor = 0.03
@@ -14232,9 +14381,7 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_polish_board_jet_program"
 			if = {
-				limit = {
-					has_dlc = "By Blood Alone"
-				}
+				limit = { has_dlc = "By Blood Alone" }
 				add_tech_bonus = {
 					name = POL_polish_board_jet_program
 					bonus = 0.2
@@ -14540,9 +14687,7 @@ focus_tree = {
 		available = {
 			USA = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 		}
 
@@ -14598,9 +14743,7 @@ focus_tree = {
 		available = {
 			KOR = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 		}
 
@@ -14674,21 +14817,26 @@ focus_tree = {
 		id = POL_begin_contruction_of_space_company
 		icon = POL_polsa_building
 
-		x = 66
-		y = 10
+		x = 132
+		y = 0
 		offset = {
-			x = -38
-			trigger = { has_completed_focus = POL_stay_on_track }
+			x = -53
+			trigger = {
+				has_game_rule = { rule = obsolete_focus_branches_visibility option = HIDE }
+				has_completed_focus = POL_stay_on_track
+			}
 		}
 		offset = {
-			x = -12
+			x = -15
 			trigger = {
+				has_game_rule = { rule = obsolete_focus_branches_visibility option = HIDE }
 				has_completed_focus = POL_red_dream
 			}
 		}
 		offset = {
-			x = -20
+			x = -37
 			trigger = {
+				has_game_rule = { rule = obsolete_focus_branches_visibility option = HIDE }
 				has_completed_focus = POL_falanga
 			}
 		}
@@ -14835,24 +14983,14 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_killsat_development"
 			if = {
-				limit = {
-					NOT = {
-						FROM = {
-							is_special_project_completed = sp:sp_space_program
-						}
-					}
-				}
+				limit = { NOT = { FROM = { is_special_project_completed = sp:sp_space_program } } }
 				add_breakthrough_progress = {
 					specialization = specialization_nuclear
 					value = 2
 				}
 			}
 			else_if = {
-				limit = {
-					NOT = {
-						has_tech = KILLSAT1
-					}
-				}
+				limit = { NOT = { has_tech = KILLSAT1 } }
 				add_tech_bonus = {
 					name = POL_killsat_development
 					bonus = 0.12
@@ -14861,11 +14999,7 @@ focus_tree = {
 				}
 			}
 			else_if = {
-				limit = {
-					NOT = {
-						has_tech = KILLSAT2
-					}
-				}
+				limit = { NOT = { has_tech = KILLSAT2 } }
 				add_tech_bonus = {
 					name = POL_killsat_development
 					bonus = 0.12
@@ -14874,11 +15008,7 @@ focus_tree = {
 				}
 			}
 			else_if = {
-				limit = {
-					NOT = {
-						has_tech = KILLSAT3
-					}
-				}
+				limit = { NOT = { has_tech = KILLSAT3 } }
 				add_tech_bonus = {
 					name = POL_killsat_development
 					bonus = 0.12
@@ -14887,11 +15017,7 @@ focus_tree = {
 				}
 			}
 			else_if = {
-				limit = {
-					NOT = {
-						has_tech = KILLSAT4
-					}
-				}
+				limit = { NOT = { has_tech = KILLSAT4 } }
 				add_tech_bonus = {
 					name = POL_killsat_development
 					bonus = 0.12
@@ -14900,11 +15026,7 @@ focus_tree = {
 				}
 			}
 			else_if = {
-				limit = {
-					NOT = {
-						has_tech = KILLSAT5
-					}
-				}
+				limit = { NOT = { has_tech = KILLSAT5 } }
 				add_tech_bonus = {
 					name = POL_killsat_development
 					bonus = 0.12
@@ -14913,11 +15035,7 @@ focus_tree = {
 				}
 			}
 			else_if = {
-				limit = {
-					NOT = {
-						has_tech = KILLSAT6
-					}
-				}
+				limit = { NOT = { has_tech = KILLSAT6 } }
 				add_tech_bonus = {
 					name = POL_killsat_development
 					bonus = 0.12
@@ -15015,9 +15133,7 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_spy_on_the_enemies"
 			if = {
-				limit = {
-					has_idea = NATO_member
-				}
+				limit = { has_idea = NATO_member }
 				add_intel = {
 					target = SOV
 					civilian_intel = 10
@@ -15041,9 +15157,7 @@ focus_tree = {
 				}
 			}
 			else_if = {
-				limit = {
-					has_idea = CSTO_member
-				}
+				limit = { has_idea = CSTO_member }
 				add_intel = {
 					target = FRA
 					civilian_intel = 10
@@ -15849,9 +15963,7 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_creotech_quantum_inspire"
 			if = {
-				limit = {
-					has_completed_focus = POL_support_creotech_industries
-				}
+				limit = { has_completed_focus = POL_support_creotech_industries }
 				swap_ideas = {
 					remove_idea = POL_quantum_computers7_idea
 					add_idea = POL_quantum_computers9_idea
@@ -15963,21 +16075,26 @@ focus_tree = {
 		id = POL_missile_company
 		icon = construct_factory
 
-		x = 68
-		y = 10
+		x = 134
+		y = 0
 		offset = {
-			x = -38
-			trigger = { has_completed_focus = POL_stay_on_track }
+			x = -53
+			trigger = {
+				has_game_rule = { rule = obsolete_focus_branches_visibility option = HIDE }
+				has_completed_focus = POL_stay_on_track
+			}
 		}
 		offset = {
-			x = -12
+			x = -15
 			trigger = {
+				has_game_rule = { rule = obsolete_focus_branches_visibility option = HIDE }
 				has_completed_focus = POL_red_dream
 			}
 		}
 		offset = {
-			x = -20
+			x = -37
 			trigger = {
+				has_game_rule = { rule = obsolete_focus_branches_visibility option = HIDE }
 				has_completed_focus = POL_falanga
 			}
 		}
@@ -16171,9 +16288,7 @@ focus_tree = {
 		search_filters = { FOCUS_FILTER_RESEARCH }
 
 		available = {
-			NOT = {
-				has_idea = POL_perun_design_idea
-			}
+			NOT = { has_idea = POL_perun_design_idea }
 			has_tech = OLV6
 			custom_trigger_tooltip = {
 				tooltip = POL_perun_launch_comsat_TT
@@ -16512,11 +16627,7 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_polish_maglev"
 			if = {
-				limit = {
-					NOT = {
-						has_tech = railway_system_08
-					}
-				}
+				limit = { NOT = { has_tech = railway_system_08 } }
 				add_tech_bonus = {
 					name = POL_polish_maglev
 					bonus = 0.1
@@ -16979,7 +17090,12 @@ focus_tree = {
 
 		cost = 1
 
-		allow_branch = { NOT = { OR = { date > 2005.10.1 has_completed_focus = POL_change_of_path } } }
+		allow_branch = {
+			if = {
+				limit = { has_game_rule = { rule = obsolete_focus_branches_visibility option = HIDE } }
+				NOT = { OR = { date > 2005.10.1 has_completed_focus = POL_change_of_path } }
+			}
+		}
 
 		prerequisite = { focus = POL_finish_social_program }
 
@@ -16992,9 +17108,7 @@ focus_tree = {
 				western_liberals_are_in_power = yes
 				western_social_democrats_are_in_power = yes
 			}
-			NOT = {
-				has_completed_focus = POL_conservatives_win
-			}
+			NOT = { has_completed_focus = POL_conservatives_win }
 		}
 
 		completion_reward = {
@@ -17586,9 +17700,12 @@ focus_tree = {
 			for_each_scope_loop = {
 				array = global.EU_member
 				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				set_temp_variable = { percent_change = 3 }
-				set_temp_variable = { influence_target = THIS }
-				change_influence_percentage = yes
+				if = {
+					limit = { NOT = { tag = ROOT } }
+					set_temp_variable = { percent_change = 3 }
+					set_temp_variable = { influence_target = THIS }
+					change_influence_percentage = yes
+				}
 			}
 		}
 
@@ -17628,10 +17745,13 @@ focus_tree = {
 			for_each_scope_loop = {
 				array = global.EU_member
 				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				set_temp_variable = { percent_change = 3 }
-				set_temp_variable = { influence_target = THIS }
-				change_influence_percentage = yes
-				add_opinion_modifier = { target = ROOT modifier = POL_connections_to_eu }
+				if = {
+					limit = { NOT = { tag = ROOT } }
+					set_temp_variable = { percent_change = 3 }
+					set_temp_variable = { influence_target = THIS }
+					change_influence_percentage = yes
+					add_opinion_modifier = { target = ROOT modifier = POL_connections_to_eu }
+				}
 			}
 		}
 
@@ -17740,7 +17860,12 @@ focus_tree = {
 
 		cost = 1
 
-		allow_branch = { NOT = { OR = { date > 2005.10.1 has_completed_focus = POL_change_of_path } } }
+		allow_branch = {
+			if = {
+				limit = { has_game_rule = { rule = obsolete_focus_branches_visibility option = HIDE } }
+				NOT = { OR = { date > 2005.10.1 has_completed_focus = POL_change_of_path } }
+			}
+		}
 
 		prerequisite = { focus = POL_finish_social_program }
 
@@ -17754,9 +17879,7 @@ focus_tree = {
 				western_autocrats_are_in_power = yes
 				emerging_reactionaries_are_in_power = yes
 			}
-			NOT = {
-				has_completed_focus = POL_socialists_win
-			}
+			NOT = { has_completed_focus = POL_socialists_win }
 		}
 
 		completion_reward = {
@@ -18143,15 +18266,9 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_focus_on_internal_matters"
-			114 = {
-				add_extra_state_shared_building_slots = 1
-			}
-			111 = {
-				add_extra_state_shared_building_slots = 1
-			}
-			433 = {
-				add_extra_state_shared_building_slots = 1
-			}
+			114 = { add_extra_state_shared_building_slots = 1 }
+			111 = { add_extra_state_shared_building_slots = 1 }
+			433 = { add_extra_state_shared_building_slots = 1 }
 			add_resource = {
 				type = steel
 				amount = 4
@@ -18514,9 +18631,7 @@ focus_tree = {
 			}
 			SOV = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 		}
 
@@ -18632,10 +18747,8 @@ focus_tree = {
 		offset = {
 			y = -12
 			trigger = {
-				OR = {
-					date > 2005.10.1
-					has_completed_focus = POL_change_of_path
-				}
+				has_game_rule = { rule = obsolete_focus_branches_visibility option = HIDE }
+				OR = { date > 2005.10.1 has_completed_focus = POL_change_of_path }
 			}
 		}
 
@@ -19206,10 +19319,13 @@ focus_tree = {
 			for_each_scope_loop = {
 				array = global.EU_member
 				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				set_temp_variable = { percent_change = 2 }
-				set_temp_variable = { influence_target = THIS }
-				change_influence_percentage = yes
-				add_opinion_modifier = { target = ROOT modifier = POL_Eurozone_acceptation }
+				if = {
+					limit = { NOT = { tag = ROOT } }
+					set_temp_variable = { percent_change = 2 }
+					set_temp_variable = { influence_target = THIS }
+					change_influence_percentage = yes
+					add_opinion_modifier = { target = ROOT modifier = POL_Eurozone_acceptation }
+				}
 			}
 			add_political_power = 100
 			set_temp_variable = { modify_europeanism = 0.05 }
@@ -19287,11 +19403,7 @@ focus_tree = {
 					emerging_anarchist_communism_are_in_power = yes
 				}
 			}
-			all_neighbor_country = {
-				NOT = {
-					has_war_with = POL
-				}
-			}
+			all_neighbor_country = { NOT = { has_war_with = POL } }
 		}
 
 		completion_reward = {
@@ -19617,14 +19729,10 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_funding_nfz"
 			if = {
-				limit = {
-					has_completed_focus = POL_privatize_nfz
-				}
+				limit = { has_completed_focus = POL_privatize_nfz }
 				add_to_variable = { healthcare_effective_gdpc = 10 }
 			}
-			else = {
-				increase_healthcare_budget = yes
-			}
+			else = { increase_healthcare_budget = yes }
 			add_stability = 0.1
 			add_ideas = POL_renewed_hospitals
 			add_tech_bonus = {
@@ -19674,15 +19782,11 @@ focus_tree = {
 			}
 			BLR = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 			UKR = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 		}
 
@@ -19906,9 +20010,7 @@ focus_tree = {
 					emerging_anarchist_communism_are_in_power = yes
 				}
 			}
-			NOT = {
-				has_idea = POL_fourth_rp
-			}
+			NOT = { has_idea = POL_fourth_rp }
 		}
 
 		completion_reward = { log = "[GetDateText]: [Root.GetTag]: Focus POL_truly_eu_state" add_ideas = { POL_eu_state } }
@@ -19930,10 +20032,8 @@ focus_tree = {
 		offset = {
 			y = -12
 			trigger = {
-				OR = {
-					date > 2005.10.1
-					has_completed_focus = POL_change_of_path
-				}
+				has_game_rule = { rule = obsolete_focus_branches_visibility option = HIDE }
+				OR = { date > 2005.10.1 has_completed_focus = POL_change_of_path }
 			}
 		}
 
@@ -19948,9 +20048,7 @@ focus_tree = {
 		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_FOREIGN_POLICY }
 
 		available = {
-			NOT = {
-				SOV = { has_government = democratic }
-			}
+			NOT = { SOV = { has_government = democratic } }
 			OR = {
 				western_conservatism_are_in_power = yes
 				western_autocrats_are_in_power = yes
@@ -20055,9 +20153,7 @@ focus_tree = {
 			}
 			GER = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 		}
 
@@ -20112,9 +20208,7 @@ focus_tree = {
 			}
 			GER = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 		}
 
@@ -20265,9 +20359,7 @@ focus_tree = {
 			}
 			USA = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 		}
 
@@ -20354,9 +20446,7 @@ focus_tree = {
 			}
 			USA = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 		}
 
@@ -20447,10 +20537,8 @@ focus_tree = {
 		offset = {
 			y = -12
 			trigger = {
-				OR = {
-					date > 2005.10.1
-					has_completed_focus = POL_change_of_path
-				}
+				has_game_rule = { rule = obsolete_focus_branches_visibility option = HIDE }
+				OR = { date > 2005.10.1 has_completed_focus = POL_change_of_path }
 			}
 		}
 
@@ -20478,9 +20566,7 @@ focus_tree = {
 				western_liberals_are_in_power = yes
 				western_social_democrats_are_in_power = yes
 			}
-			NOT = {
-				emerging_anarchist_communism_are_in_power = yes
-			}
+			NOT = { emerging_anarchist_communism_are_in_power = yes }
 		}
 
 		completion_reward = {
@@ -20572,9 +20658,7 @@ focus_tree = {
 			}
 			SOV = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 		}
 
@@ -20639,9 +20723,7 @@ focus_tree = {
 			}
 			SOV = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 		}
 
@@ -20766,10 +20848,8 @@ focus_tree = {
 		offset = {
 			y = -12
 			trigger = {
-				OR = {
-					date > 2005.10.1
-					has_completed_focus = POL_change_of_path
-				}
+				has_game_rule = { rule = obsolete_focus_branches_visibility option = HIDE }
+				OR = { date > 2005.10.1 has_completed_focus = POL_change_of_path }
 			}
 		}
 
@@ -20877,12 +20957,8 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_fight_regional_inequality"
 			set_temp_variable = { skip_payment = 1 }
-			628 = {
-				one_state_industrial_complex = yes
-			}
-			1014 = {
-				one_state_industrial_complex = yes
-			}
+			628 = { one_state_industrial_complex = yes }
+			1014 = { one_state_industrial_complex = yes }
 			set_temp_variable = { treasury_change = -15 }
 			modify_treasury_effect = yes
 			set_temp_variable = { temp_opinion = -5 }
@@ -20936,12 +21012,8 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_eastern_infrastructure"
 			set_temp_variable = { skip_payment = 1 }
-			628 = {
-				two_state_infrastructure = yes
-			}
-			1014 = {
-				two_state_infrastructure = yes
-			}
+			628 = { two_state_infrastructure = yes }
+			1014 = { two_state_infrastructure = yes }
 			set_temp_variable = { treasury_change = -14 }
 			modify_treasury_effect = yes
 		}
@@ -20990,19 +21062,20 @@ focus_tree = {
 			for_each_scope_loop = {
 				array = global.EU_member
 				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				set_temp_variable = { percent_change = -2 }
-				set_temp_variable = { influence_target = THIS }
-				change_influence_percentage = yes
-				add_opinion_modifier = { target = ROOT modifier = POL_Eurozone_denied }
+				if = {
+					limit = { NOT = { tag = ROOT } }
+					set_temp_variable = { percent_change = -2 }
+					set_temp_variable = { influence_target = THIS }
+					change_influence_percentage = yes
+					add_opinion_modifier = { target = ROOT modifier = POL_Eurozone_denied }
+				}
 			}
 			set_temp_variable = { temp_opinion = -5 }
 			change_international_bankers_opinion = yes
 			set_temp_variable = { modify_europeanism = -0.05 }
 			set_temp_variable = { modify_europeanism_target = ROOT }
 			europeanism_change = yes
-			hidden_effect = {
-				news_event = poland_news.5
-			}
+			hidden_effect = { news_event = poland_news.5 }
 			if = {
 				limit = { has_idea = euro }
 				remove_ideas = euro
@@ -21126,10 +21199,13 @@ focus_tree = {
 			for_each_scope_loop = {
 				array = global.EU_member
 				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				set_temp_variable = { percent_change = -3 }
-				set_temp_variable = { influence_target = THIS }
-				change_influence_percentage = yes
-				add_opinion_modifier = { target = ROOT modifier = POL_refusing_immigrants }
+				if = {
+					limit = { NOT = { tag = ROOT } }
+					set_temp_variable = { percent_change = -3 }
+					set_temp_variable = { influence_target = THIS }
+					change_influence_percentage = yes
+					add_opinion_modifier = { target = ROOT modifier = POL_refusing_immigrants }
+				}
 			}
 		}
 
@@ -21353,18 +21429,14 @@ focus_tree = {
 			}
 			GER = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_demand_full_war_reparations_from_germany"
 			add_political_power = 150
-			GER = {
-				country_event = poland.16
-			}
+			GER = { country_event = poland.16 }
 			custom_effect_tooltip = TT_IF_THEY_ACCEPT
 			effect_tooltip = {
 				add_opinion_modifier = { target = GER modifier = POL_germany_accepts }
@@ -22399,9 +22471,7 @@ focus_tree = {
 		relative_position_id = POL_proclaim_forth_rp
 		offset = {
 			x = -1
-			trigger = {
-				date > 2005.10.1
-			}
+			trigger = { date > 2005.10.1 }
 		}
 
 		cost = 10
@@ -22419,19 +22489,13 @@ focus_tree = {
 				}
 				exists = yes
 			}
-			NOT = {
-				has_completed_focus = POL_department_of_foreign_influence
-			}
+			NOT = { has_completed_focus = POL_department_of_foreign_influence }
 		}
 
 		bypass = {
 			OR = {
-				CZE = {
-					is_subject_of = POL
-				}
-				any_occupied_country = {
-					tag = CZE
-				}
+				CZE = { is_subject_of = POL }
+				any_occupied_country = { tag = CZE }
 			}
 		}
 
@@ -22495,26 +22559,16 @@ focus_tree = {
 				exists = yes
 			}
 			OR = {
-				CZE = {
-					is_subject_of = POL
-				}
-				any_occupied_country = {
-					tag = CZE
-				}
+				CZE = { is_subject_of = POL }
+				any_occupied_country = { tag = CZE }
 			}
-			NOT = {
-				has_completed_focus = POL_department_of_foreign_influence
-			}
+			NOT = { has_completed_focus = POL_department_of_foreign_influence }
 		}
 
 		bypass = {
 			OR = {
-				SLO = {
-					is_subject_of = POL
-				}
-				any_occupied_country = {
-					tag = SLO
-				}
+				SLO = { is_subject_of = POL }
+				any_occupied_country = { tag = SLO }
 			}
 		}
 
@@ -22556,34 +22610,20 @@ focus_tree = {
 				exists = yes
 			}
 			OR = {
-				CZE = {
-					is_subject_of = POL
-				}
-				any_occupied_country = {
-					tag = CZE
-				}
+				CZE = { is_subject_of = POL }
+				any_occupied_country = { tag = CZE }
 			}
 			OR = {
-				SLO = {
-					is_subject_of = POL
-				}
-				any_occupied_country = {
-					tag = SLO
-				}
+				SLO = { is_subject_of = POL }
+				any_occupied_country = { tag = SLO }
 			}
-			NOT = {
-				has_completed_focus = POL_department_of_foreign_influence
-			}
+			NOT = { has_completed_focus = POL_department_of_foreign_influence }
 		}
 
 		bypass = {
 			OR = {
-				HUN = {
-					is_subject_of = POL
-				}
-				any_occupied_country = {
-					tag = HUN
-				}
+				HUN = { is_subject_of = POL }
+				any_occupied_country = { tag = HUN }
 			}
 		}
 
@@ -22616,46 +22656,28 @@ focus_tree = {
 
 		available = {
 			OR = {
-				CZE = {
-					is_subject_of = POL
-				}
-				any_occupied_country = {
-					tag = CZE
-				}
+				CZE = { is_subject_of = POL }
+				any_occupied_country = { tag = CZE }
 			}
 			OR = {
-				SLO = {
-					is_subject_of = POL
-				}
-				any_occupied_country = {
-					tag = SLO
-				}
+				SLO = { is_subject_of = POL }
+				any_occupied_country = { tag = SLO }
 			}
 			OR = {
-				HUN = {
-					is_subject_of = POL
-				}
-				any_occupied_country = {
-					tag = HUN
-				}
+				HUN = { is_subject_of = POL }
+				any_occupied_country = { tag = HUN }
 			}
 		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_quadruple_alliance"
 			if = {
-				limit = {
-					has_cosmetic_tag = POL_LIT
-				}
-				hidden_effect = {
-					set_cosmetic_tag = POL_LIT_QUAD
-				}
+				limit = { has_cosmetic_tag = POL_LIT }
+				hidden_effect = { set_cosmetic_tag = POL_LIT_QUAD }
 				custom_effect_tooltip = POL_commonwealth3_TT
 			}
 			else = {
-				hidden_effect = {
-					set_cosmetic_tag = POL_QUAD
-				}
+				hidden_effect = { set_cosmetic_tag = POL_QUAD }
 				custom_effect_tooltip = POL_quad_TT
 			}
 			CZE = {
@@ -22668,9 +22690,7 @@ focus_tree = {
 					air_ratio = 1
 				}
 			}
-			annex_country = {
-				target = CZE
-			}
+			annex_country = { target = CZE }
 			SLO = {
 				transfer_units_fraction = {
 					target = POL
@@ -22681,9 +22701,7 @@ focus_tree = {
 					air_ratio = 1
 				}
 			}
-			annex_country = {
-				target = SLO
-			}
+			annex_country = { target = SLO }
 			HUN = {
 				transfer_units_fraction = {
 					target = POL
@@ -22694,9 +22712,7 @@ focus_tree = {
 					air_ratio = 1
 				}
 			}
-			annex_country = {
-				target = HUN
-			}
+			annex_country = { target = HUN }
 			add_ideas = POL_united_visehgrad_idea
 			if = {
 				limit = { has_idea = POL_country_of_peace1_idea }
@@ -22755,16 +22771,12 @@ focus_tree = {
 					has_cosmetic_tag = POL_LIT_QUAD
 				}
 			}
-			NOT = {
-				has_completed_focus = POL_permanent_friendship
-			}
+			NOT = { has_completed_focus = POL_permanent_friendship }
 		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_new_car_factory_in_transdanubia"
-			123 = {
-				one_state_industrial_complex = yes
-			}
+			123 = { one_state_industrial_complex = yes }
 			add_to_variable = { THIS.CZEunhappy = 20 }
 			add_to_variable = { THIS.SLOunhappy = 20 }
 			add_to_variable = { THIS.HUNunhappy = -10 }
@@ -22822,9 +22834,7 @@ focus_tree = {
 					has_cosmetic_tag = POL_LIT_QUAD
 				}
 			}
-			NOT = {
-				has_completed_focus = POL_permanent_friendship
-			}
+			NOT = { has_completed_focus = POL_permanent_friendship }
 		}
 
 		completion_reward = {
@@ -22896,9 +22906,7 @@ focus_tree = {
 					has_cosmetic_tag = POL_LIT_QUAD
 				}
 			}
-			NOT = {
-				has_completed_focus = POL_permanent_friendship
-			}
+			NOT = { has_completed_focus = POL_permanent_friendship }
 		}
 
 		completion_reward = {
@@ -22962,16 +22970,12 @@ focus_tree = {
 				has_cosmetic_tag = POL_QUAD
 				has_cosmetic_tag = POL_LIT_QUAD
 			}
-			NOT = {
-				has_completed_focus = POL_permanent_friendship
-			}
+			NOT = { has_completed_focus = POL_permanent_friendship }
 		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_refineries_in_Hungary"
-			122 = {
-				two_state_renewable_energy_infra = yes
-			}
+			122 = { two_state_renewable_energy_infra = yes }
 			add_to_variable = { THIS.CZEunhappy = 20 }
 			add_to_variable = { THIS.SLOunhappy = 20 }
 			add_to_variable = { THIS.HUNunhappy = -10 }
@@ -23025,9 +23029,7 @@ focus_tree = {
 					has_cosmetic_tag = POL_LIT_QUAD
 				}
 			}
-			NOT = {
-				has_completed_focus = POL_permanent_friendship
-			}
+			NOT = { has_completed_focus = POL_permanent_friendship }
 		}
 
 		completion_reward = {
@@ -23104,9 +23106,7 @@ focus_tree = {
 					has_cosmetic_tag = POL_LIT_QUAD
 				}
 			}
-			NOT = {
-				has_completed_focus = POL_permanent_friendship
-			}
+			NOT = { has_completed_focus = POL_permanent_friendship }
 		}
 
 		completion_reward = {
@@ -23165,9 +23165,7 @@ focus_tree = {
 					has_cosmetic_tag = POL_LIT_QUAD
 				}
 			}
-			NOT = {
-				has_completed_focus = POL_permanent_friendship
-			}
+			NOT = { has_completed_focus = POL_permanent_friendship }
 		}
 
 		completion_reward = {
@@ -23240,9 +23238,7 @@ focus_tree = {
 					has_cosmetic_tag = POL_LIT_QUAD
 				}
 			}
-			NOT = {
-				has_completed_focus = POL_permanent_friendship
-			}
+			NOT = { has_completed_focus = POL_permanent_friendship }
 		}
 
 		bypass = { all_controlled_state = { free_building_slots = { building = infrastructure size < 2 } } }
@@ -23303,9 +23299,7 @@ focus_tree = {
 					has_cosmetic_tag = POL_LIT_QUAD
 				}
 			}
-			NOT = {
-				has_completed_focus = POL_permanent_friendship
-			}
+			NOT = { has_completed_focus = POL_permanent_friendship }
 		}
 
 		completion_reward = {
@@ -23367,9 +23361,7 @@ focus_tree = {
 					has_cosmetic_tag = POL_LIT_QUAD
 				}
 			}
-			NOT = {
-				has_completed_focus = POL_permanent_friendship
-			}
+			NOT = { has_completed_focus = POL_permanent_friendship }
 		}
 
 		completion_reward = {
@@ -23430,9 +23422,7 @@ focus_tree = {
 					has_cosmetic_tag = POL_LIT_QUAD
 				}
 			}
-			NOT = {
-				has_completed_focus = POL_permanent_friendship
-			}
+			NOT = { has_completed_focus = POL_permanent_friendship }
 		}
 
 		completion_reward = {
@@ -23584,21 +23574,15 @@ focus_tree = {
 		available = {
 			LIT = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 			LAT = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 			EST = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 		}
 
@@ -23652,15 +23636,11 @@ focus_tree = {
 		available = {
 			BLR = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 			UKR = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 		}
 
@@ -23697,15 +23677,11 @@ focus_tree = {
 		available = {
 			GER = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 			SOV = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 		}
 
@@ -23747,9 +23723,7 @@ focus_tree = {
 		available = {
 			SOV = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 		}
 
@@ -23781,15 +23755,11 @@ focus_tree = {
 		available = {
 			SOV = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 			BLR = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 		}
 
@@ -23943,9 +23913,7 @@ focus_tree = {
 		available = {
 			GER = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 		}
 
@@ -23988,9 +23956,7 @@ focus_tree = {
 		available = {
 			UKR = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 		}
 
@@ -24260,9 +24226,7 @@ focus_tree = {
 		available = {
 			UKR = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 		}
 
@@ -24311,12 +24275,13 @@ focus_tree = {
 		id = POL_falanga
 		icon = POL_oboz
 
-		x = 17
+		x = 14
 		y = 1
 		relative_position_id = POL_change_of_path
 		offset = {
-			x = -20
+			x = -14
 			trigger = {
+				has_game_rule = { rule = obsolete_focus_branches_visibility option = HIDE }
 				has_completed_focus = POL_falanga
 			}
 		}
@@ -24324,11 +24289,9 @@ focus_tree = {
 		cost = 5
 
 		allow_branch = {
-			NOT = {
-				OR = {
-					has_completed_focus = POL_red_dream
-					has_completed_focus = POL_stay_on_track
-				}
+			if = {
+				limit = { has_game_rule = { rule = obsolete_focus_branches_visibility option = HIDE } }
+				NOT = { OR = { has_completed_focus = POL_red_dream has_completed_focus = POL_stay_on_track } }
 			}
 		}
 
@@ -24796,17 +24759,16 @@ focus_tree = {
 		cost = 1
 
 		allow_branch = {
-			NOT = {
-				OR = {
-					has_completed_focus = POL_red_dream
-					has_completed_focus = POL_stay_on_track
-				}
+			if = {
+				limit = { has_game_rule = { rule = obsolete_focus_branches_visibility option = HIDE } }
+				NOT = { OR = { has_completed_focus = POL_red_dream has_completed_focus = POL_stay_on_track } }
 			}
 		}
 
 		search_filters = { FOCUS_FILTER_POLITICAL }
 
 		available = {
+			NOT = { OR = { has_completed_focus = POL_red_dream has_completed_focus = POL_stay_on_track } }
 			NOT = { has_completed_focus = POL_day_of_Phalanga }
 			OR = {
 				nationalist_right_wing_populists_are_in_power = yes
@@ -24970,11 +24932,7 @@ focus_tree = {
 				nationalist_right_wing_populists_are_in_power = yes
 				nationalist_fascist_are_in_power = yes
 			}
-			all_neighbor_country = {
-				NOT = {
-					has_war_with = POL
-				}
-			}
+			all_neighbor_country = { NOT = { has_war_with = POL } }
 		}
 
 		completion_reward = {
@@ -25071,9 +25029,7 @@ focus_tree = {
 			}
 			CZE = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 		}
 
@@ -25084,9 +25040,7 @@ focus_tree = {
 				set_temp_variable = { party_popularity_increase = 0.05 }
 				change_relative_party_popularity = yes
 				if = {
-					limit = {
-						has_idea = medium_far_right_movement
-					}
+					limit = { has_idea = medium_far_right_movement }
 					swap_ideas = {
 						remove_idea = medium_far_right_movement
 						add_idea = large_far_right_movement
@@ -25159,9 +25113,7 @@ focus_tree = {
 			}
 			SOV = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 		}
 
@@ -25265,9 +25217,7 @@ focus_tree = {
 			one_random_infrastructure = yes
 			set_temp_variable = { skip_payment = 0 }
 			every_other_country = {
-				limit = {
-					is_in_faction_with = POL
-				}
+				limit = { is_in_faction_with = POL }
 				set_temp_variable = { percent_change = 5 }
 				set_temp_variable = { influence_target = THIS }
 				change_influence_percentage = yes
@@ -25320,9 +25270,7 @@ focus_tree = {
 			one_random_industrial_complex = yes
 			set_temp_variable = { skip_payment = 0 }
 			every_other_country = {
-				limit = {
-					is_in_faction_with = POL
-				}
+				limit = { is_in_faction_with = POL }
 				set_temp_variable = { percent_change = 5 }
 				set_temp_variable = { influence_target = THIS }
 				change_influence_percentage = yes
@@ -25382,26 +25330,14 @@ focus_tree = {
 			if = {
 				limit = { num_faction_members < 4 }
 				add_ideas = { POL_nationalist_research_small }
-				every_other_country = {
-					limit = { is_in_faction_with = POL }
-					add_ideas = { POL_nationalist_research_small }
-				}
+				every_other_country = { limit = { is_in_faction_with = POL } add_ideas = { POL_nationalist_research_small } }
 			}
 			else_if = {
 				limit = { num_faction_members < 6 }
 				add_ideas = { POL_nationalist_research_medium }
-				every_other_country = {
-					limit = { is_in_faction_with = POL }
-					add_ideas = { POL_nationalist_research_medium }
-				}
+				every_other_country = { limit = { is_in_faction_with = POL } add_ideas = { POL_nationalist_research_medium } }
 			}
-			else = {
-				add_ideas = { POL_nationalist_research_large }
-				every_other_country = {
-					limit = { is_in_faction_with = POL }
-					add_ideas = { POL_nationalist_research_large }
-				}
-			}
+			else = { add_ideas = { POL_nationalist_research_large } every_other_country = { limit = { is_in_faction_with = POL } add_ideas = { POL_nationalist_research_large } } }
 		}
 
 		ai_will_do = {
@@ -25672,9 +25608,7 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_full_social_support"
 			if = {
-				limit = {
-					NOT = { has_idea = health_06 }
-				}
+				limit = { NOT = { has_idea = health_06 } }
 				increase_healthcare_budget = yes
 			}
 			add_timed_idea = {
@@ -26270,10 +26204,8 @@ focus_tree = {
 		offset = {
 			y = -12
 			trigger = {
-				OR = {
-					date > 2005.10.1
-					has_completed_focus = POL_change_of_path
-				}
+				has_game_rule = { rule = obsolete_focus_branches_visibility option = HIDE }
+				OR = { date > 2005.10.1 has_completed_focus = POL_change_of_path }
 			}
 		}
 
@@ -26383,10 +26315,8 @@ focus_tree = {
 		offset = {
 			y = -12
 			trigger = {
-				OR = {
-					date > 2005.10.1
-					has_completed_focus = POL_change_of_path
-				}
+				has_game_rule = { rule = obsolete_focus_branches_visibility option = HIDE }
+				OR = { date > 2005.10.1 has_completed_focus = POL_change_of_path }
 			}
 		}
 
@@ -26500,10 +26430,8 @@ focus_tree = {
 		offset = {
 			y = -12
 			trigger = {
-				OR = {
-					date > 2005.10.1
-					has_completed_focus = POL_change_of_path
-				}
+				has_game_rule = { rule = obsolete_focus_branches_visibility option = HIDE }
+				OR = { date > 2005.10.1 has_completed_focus = POL_change_of_path }
 			}
 		}
 
@@ -26563,9 +26491,7 @@ focus_tree = {
 				is_subject = no
 				exists = yes
 			}
-			NOT = {
-				has_completed_focus = POL_mutual_independence_guarantee
-			}
+			NOT = { has_completed_focus = POL_mutual_independence_guarantee }
 			has_country_leader = {
 				name = "Janusz Korwin-Mikke"
 				ruling_only = yes
@@ -26615,9 +26541,7 @@ focus_tree = {
 				is_subject = no
 				exists = yes
 			}
-			NOT = {
-				has_completed_focus = POL_mutual_independence_guarantee
-			}
+			NOT = { has_completed_focus = POL_mutual_independence_guarantee }
 			has_country_leader = {
 				name = "Janusz Korwin-Mikke"
 				ruling_only = yes
@@ -26671,9 +26595,7 @@ focus_tree = {
 				is_subject = no
 				exists = yes
 			}
-			NOT = {
-				has_completed_focus = POL_mutual_independence_guarantee
-			}
+			NOT = { has_completed_focus = POL_mutual_independence_guarantee }
 			has_country_leader = {
 				name = "Janusz Korwin-Mikke"
 				ruling_only = yes
@@ -26733,9 +26655,7 @@ focus_tree = {
 				is_subject = no
 				exists = yes
 			}
-			NOT = {
-				has_completed_focus = POL_mutual_independence_guarantee
-			}
+			NOT = { has_completed_focus = POL_mutual_independence_guarantee }
 			has_country_leader = {
 				name = "Janusz Korwin-Mikke"
 				ruling_only = yes
@@ -26786,9 +26706,7 @@ focus_tree = {
 				exists = yes
 			}
 			has_war = no
-			NOT = {
-				has_completed_focus = POL_seek_further_cooperation
-			}
+			NOT = { has_completed_focus = POL_seek_further_cooperation }
 			has_country_leader = {
 				name = "Janusz Korwin-Mikke"
 				ruling_only = yes
@@ -26796,18 +26714,10 @@ focus_tree = {
 		}
 
 		bypass = {
-			700 = {
-				is_fully_controlled_by = POL
-			}
-			1247 = {
-				is_fully_controlled_by = POL
-			}
-			1111 = {
-				is_fully_controlled_by = POL
-			}
-			701 = {
-				is_fully_controlled_by = POL
-			}
+			700 = { is_fully_controlled_by = POL }
+			1247 = { is_fully_controlled_by = POL }
+			1111 = { is_fully_controlled_by = POL }
+			701 = { is_fully_controlled_by = POL }
 		}
 
 		completion_reward = {
@@ -26818,9 +26728,7 @@ focus_tree = {
 				value = -0.15
 				tooltip_side = POL_korwin_win_bop_left_side
 			}
-			UKR = {
-				country_event = poland.26
-			}
+			UKR = { country_event = poland.26 }
 			custom_effect_tooltip = TT_IF_THEY_ACCEPT
 			effect_tooltip = {
 				add_political_power = 75
@@ -26865,18 +26773,10 @@ focus_tree = {
 		available = {
 			nationalist_monarchists_are_in_power = yes
 			has_country_flag = POL_korwin_wins
-			700 = {
-				is_fully_controlled_by = POL
-			}
-			1247 = {
-				is_fully_controlled_by = POL
-			}
-			1111 = {
-				is_fully_controlled_by = POL
-			}
-			701 = {
-				is_fully_controlled_by = POL
-			}
+			700 = { is_fully_controlled_by = POL }
+			1247 = { is_fully_controlled_by = POL }
+			1111 = { is_fully_controlled_by = POL }
+			701 = { is_fully_controlled_by = POL }
 			has_country_leader = {
 				name = "Janusz Korwin-Mikke"
 				ruling_only = yes
@@ -26886,18 +26786,10 @@ focus_tree = {
 
 		bypass = {
 			nationalist_monarchists_are_in_power = yes
-			699 = {
-				is_fully_controlled_by = POL
-			}
-			1250 = {
-				is_fully_controlled_by = POL
-			}
-			695 = {
-				is_fully_controlled_by = POL
-			}
-			333 = {
-				is_fully_controlled_by = POL
-			}
+			699 = { is_fully_controlled_by = POL }
+			1250 = { is_fully_controlled_by = POL }
+			695 = { is_fully_controlled_by = POL }
+			333 = { is_fully_controlled_by = POL }
 		}
 
 		completion_reward = {
@@ -26907,9 +26799,7 @@ focus_tree = {
 				value = -0.15
 				tooltip_side = POL_korwin_win_bop_left_side
 			}
-			UKR = {
-				country_event = poland.28
-			}
+			UKR = { country_event = poland.28 }
 			custom_effect_tooltip = TT_IF_THEY_ACCEPT
 			effect_tooltip = {
 				add_political_power = 75
@@ -26973,9 +26863,7 @@ focus_tree = {
 				reverse_add_opinion_modifier = { target = POL modifier = POL_aggressive_neighbor }
 			}
 			if = {
-				limit = {
-					has_dlc = "La Resistance"
-				}
+				limit = { has_dlc = "La Resistance" }
 				add_intel = {
 					target = UKR
 					civilian_intel = 10
@@ -27026,9 +26914,7 @@ focus_tree = {
 			UKR = {
 				OR = {
 					is_subject_of = POL
-					all_state = {
-						is_controlled_by = POL
-					}
+					all_state = { is_controlled_by = POL }
 				}
 			}
 		}
@@ -27047,13 +26933,9 @@ focus_tree = {
 				value = -0.25
 				tooltip_side = POL_korwin_win_bop_left_side
 			}
-			UKR = {
-				country_event = poland.30
-			}
+			UKR = { country_event = poland.30 }
 			custom_effect_tooltip = TT_IF_THEY_ACCEPT
-			effect_tooltip = {
-				puppet = UKR
-			}
+			effect_tooltip = { puppet = UKR }
 			sre_foreign_influence_spirit = yes
 		}
 
@@ -27085,9 +26967,7 @@ focus_tree = {
 				is_subject = no
 				exists = yes
 			}
-			NOT = {
-				has_completed_focus = POL_demand_lwow
-			}
+			NOT = { has_completed_focus = POL_demand_lwow }
 			has_country_leader = {
 				name = "Janusz Korwin-Mikke"
 				ruling_only = yes
@@ -27141,9 +27021,7 @@ focus_tree = {
 				is_subject = no
 				exists = yes
 			}
-			NOT = {
-				has_completed_focus = POL_demand_lwow
-			}
+			NOT = { has_completed_focus = POL_demand_lwow }
 			has_country_leader = {
 				name = "Janusz Korwin-Mikke"
 				ruling_only = yes
@@ -27157,12 +27035,8 @@ focus_tree = {
 				value = 0.05
 				tooltip_side = POL_korwin_win_bop_right_side
 			}
-			UKR = {
-				country_event = poland.47
-			}
-			SOV = {
-				country_event = poland.47
-			}
+			UKR = { country_event = poland.47 }
+			SOV = { country_event = poland.47 }
 			custom_effect_tooltip = TT_EFFECTS_FROM_EVENT
 			effect_tooltip = {
 				UKR = {
@@ -27206,17 +27080,13 @@ focus_tree = {
 				exists = yes
 			}
 			OR = {
-				NOT = {
-					has_country_flag = POL_ukraine_disapproval
-				}
+				NOT = { has_country_flag = POL_ukraine_disapproval }
 				has_country_flag = {
 					flag = POL_ukraine_disapproval
 					days > 365
 				}
 			}
-			NOT = {
-				has_completed_focus = POL_demand_lwow
-			}
+			NOT = { has_completed_focus = POL_demand_lwow }
 			has_country_leader = {
 				name = "Janusz Korwin-Mikke"
 				ruling_only = yes
@@ -27240,17 +27110,11 @@ focus_tree = {
 				target = UKR
 				modifier = POL_trade_poland_seeks_cooperation
 			}
-			UKR = {
-				country_event = poland.48
-			}
+			UKR = { country_event = poland.48 }
 			custom_effect_tooltip = TT_IF_THEY_ACCEPT
-			effect_tooltip = {
-				add_political_power = 50
-			}
+			effect_tooltip = { add_political_power = 50 }
 			custom_effect_tooltip = TT_IF_THEY_REJECT
-			effect_tooltip = {
-				add_political_power = -50
-			}
+			effect_tooltip = { add_political_power = -50 }
 			custom_effect_tooltip = POL_warning_ukraine_TT
 		}
 
@@ -27365,22 +27229,12 @@ focus_tree = {
 				unlock_decision_category_tooltip = POL_ukraine_in_nato
 			}
 			else_if = {
-				limit = {
-					is_faction_leader = yes
-				}
-				UKR = {
-					country_event = poland.52
-				}
+				limit = { is_faction_leader = yes }
+				UKR = { country_event = poland.52 }
 			}
-			else = {
-				UKR = {
-					country_event = poland.54
-				}
-			}
+			else = { UKR = { country_event = poland.54 } }
 			custom_effect_tooltip = TT_IF_THEY_ACCEPT
-			effect_tooltip = {
-				add_to_faction = UKR
-			}
+			effect_tooltip = { add_to_faction = UKR }
 			custom_effect_tooltip = TT_IF_THEY_REJECT
 			effect_tooltip = {
 				add_opinion_modifier = { target = UKR modifier = POL_ukraine_rejected_alliance }
@@ -27813,13 +27667,9 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_reform_polish_lithuanian_commonwealth"
-			LIT = {
-				country_event = poland.56
-			}
+			LIT = { country_event = poland.56 }
 			custom_effect_tooltip = TT_IF_THEY_ACCEPT
-			effect_tooltip = {
-				puppet = LIT
-			}
+			effect_tooltip = { puppet = LIT }
 			custom_effect_tooltip = POL_commonwealth_TT
 		}
 
@@ -27860,35 +27710,21 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_make_two_nations_one_again"
 			unlock_decision_category_tooltip = POL_kaliningrad_problem
-			1044 = {
-				add_core_of = POL
-			}
-			1043 = {
-				add_core_of = POL
-			}
-			109 = {
-				add_core_of = POL
-			}
-			110 = {
-				add_core_of = POL
-			}
+			1044 = { add_core_of = POL }
+			1043 = { add_core_of = POL }
+			109 = { add_core_of = POL }
+			110 = { add_core_of = POL }
 			annex_country = {
 				target = LIT
 				transfer_troops = yes
 			}
 			if = {
-				limit = {
-					has_cosmetic_tag = POL_QUAD
-				}
-				hidden_effect = {
-					set_cosmetic_tag = POL_LIT_QUAD
-				}
+				limit = { has_cosmetic_tag = POL_QUAD }
+				hidden_effect = { set_cosmetic_tag = POL_LIT_QUAD }
 				custom_effect_tooltip = POL_commonwealth3_TT
 			}
 			else = {
-				hidden_effect = {
-					set_cosmetic_tag = POL_LIT
-				}
+				hidden_effect = { set_cosmetic_tag = POL_LIT }
 				custom_effect_tooltip = POL_commonwealth2_TT
 			}
 		}
@@ -27927,9 +27763,7 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_withdrawal_from_the_EU"
 			if = {
-				limit = {
-					has_idea = EU_member
-				}
+				limit = { has_idea = EU_member }
 				add_stability = -0.1
 				add_power_balance_value = {
 					id = POL_korwin_win_bop
@@ -27987,9 +27821,7 @@ focus_tree = {
 			}
 			custom_effect_tooltip = POL_one_party_TT
 			add_ideas = POL_one_party_rule_idea
-			remove_power_balance = {
-				id = POL_korwin_win_bop
-			}
+			remove_power_balance = { id = POL_korwin_win_bop }
 		}
 
 		ai_will_do = {
@@ -28070,9 +27902,7 @@ focus_tree = {
 				is_subject = no
 				exists = yes
 			}
-			NOT = {
-				has_completed_focus = POL_recognition_of_the_greatness_of_the_CSTO
-			}
+			NOT = { has_completed_focus = POL_recognition_of_the_greatness_of_the_CSTO }
 			has_country_leader = {
 				name = "Janusz Korwin-Mikke"
 				ruling_only = yes
@@ -28177,9 +28007,7 @@ focus_tree = {
 				is_subject = no
 				exists = yes
 			}
-			NOT = {
-				has_completed_focus = POL_recognition_of_the_greatness_of_the_CSTO
-			}
+			NOT = { has_completed_focus = POL_recognition_of_the_greatness_of_the_CSTO }
 			has_country_leader = {
 				name = "Janusz Korwin-Mikke"
 				ruling_only = yes
@@ -28255,9 +28083,7 @@ focus_tree = {
 				is_subject = no
 				exists = yes
 			}
-			NOT = {
-				has_completed_focus = POL_recognition_of_the_greatness_of_the_CSTO
-			}
+			NOT = { has_completed_focus = POL_recognition_of_the_greatness_of_the_CSTO }
 			has_country_leader = {
 				name = "Janusz Korwin-Mikke"
 				ruling_only = yes
@@ -28456,12 +28282,8 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_expansion_of_the_east_stream"
 			one_random_industrial_complex = yes
-			BLR = {
-				one_random_industrial_complex = yes
-			}
-			SOV = {
-				one_random_industrial_complex = yes
-			}
+			BLR = { one_random_industrial_complex = yes }
+			SOV = { one_random_industrial_complex = yes }
 		}
 
 		ai_will_do = {
@@ -28569,9 +28391,7 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_trust"
-			SOV = {
-				country_event = poland.61
-			}
+			SOV = { country_event = poland.61 }
 			custom_effect_tooltip = TT_IF_THEY_ACCEPT
 			effect_tooltip = {
 				SOV = { give_guarantee = POL }
@@ -28724,9 +28544,7 @@ focus_tree = {
 				exists = yes
 				has_idea = CSTO_member
 			}
-			NOT = {
-				has_idea = NATO_member
-			}
+			NOT = { has_idea = NATO_member }
 			has_country_leader = {
 				name = "Janusz Korwin-Mikke"
 				ruling_only = yes
@@ -28746,16 +28564,10 @@ focus_tree = {
 			custom_effect_tooltip = POL_one_party_TT
 			add_ideas = POL_one_party_rule_idea
 			set_rule = { can_declare_war_on_same_ideology = yes }
-			remove_power_balance = {
-				id = POL_korwin_win_bop
-			}
-			SOV = {
-				country_event = poland.64
-			}
+			remove_power_balance = { id = POL_korwin_win_bop }
+			SOV = { country_event = poland.64 }
 			custom_effect_tooltip = TT_IF_THEY_ACCEPT
-			effect_tooltip = {
-				CSTO_join = yes
-			}
+			effect_tooltip = { CSTO_join = yes }
 		}
 
 		ai_will_do = {
@@ -28775,10 +28587,8 @@ focus_tree = {
 		offset = {
 			y = -12
 			trigger = {
-				OR = {
-					date > 2005.10.1
-					has_completed_focus = POL_change_of_path
-				}
+				has_game_rule = { rule = obsolete_focus_branches_visibility option = HIDE }
+				OR = { date > 2005.10.1 has_completed_focus = POL_change_of_path }
 			}
 		}
 
@@ -28789,9 +28599,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -28829,9 +28637,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -28899,9 +28705,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -28939,9 +28743,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -28950,9 +28752,7 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_private_ownerships"
-			random_controlled_state = {
-				add_extra_state_shared_building_slots = 1
-			}
+			random_controlled_state = { add_extra_state_shared_building_slots = 1 }
 			one_random_industrial_complex = yes
 			set_temp_variable = { temp_opinion = -5 }
 			change_international_bankers_opinion = yes
@@ -28990,9 +28790,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -29035,9 +28833,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			OR = {
 				has_idea = corruption_level_10
 				has_idea = corruption_level_09
@@ -29091,9 +28887,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -29131,9 +28925,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -29170,9 +28962,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -29216,9 +29006,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -29238,9 +29026,7 @@ focus_tree = {
 				ban_party_scripted_call = yes
 			}
 			if = {
-				limit = {
-					country_exists = CHI
-				}
+				limit = { country_exists = CHI }
 				reverse_add_opinion_modifier = {
 					target = CHI
 					modifier = POL_poland_banned_communism
@@ -29277,9 +29063,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -29327,18 +29111,14 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
 			}
 			SAF = {
 				exists = yes
-				NOt = {
-					has_war_with = POL
-				}
+				NOt = { has_war_with = POL }
 			}
 		}
 
@@ -29400,9 +29180,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -29461,18 +29239,14 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
 			}
 			IND = {
 				exists = yes
-				NOt = {
-					has_war_with = POL
-				}
+				NOt = { has_war_with = POL }
 			}
 		}
 
@@ -29534,9 +29308,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -29589,9 +29361,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -29647,9 +29417,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -29696,9 +29464,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -29754,9 +29520,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -29800,9 +29564,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -29859,9 +29621,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -29901,9 +29661,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -29923,9 +29681,7 @@ focus_tree = {
 				modifier = POL_trade_poland_continues_import
 			}
 			if = {
-				limit = {
-					country_exists = USA
-				}
+				limit = { country_exists = USA }
 				reverse_add_opinion_modifier = {
 					target = USA
 					modifier = POL_poland_continues_import_with_russia
@@ -29958,9 +29714,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -29997,9 +29751,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -30039,9 +29791,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -30103,9 +29853,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -30141,9 +29889,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -30158,9 +29904,12 @@ focus_tree = {
 			for_each_scope_loop = {
 				array = global.EU_member
 				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				set_temp_variable = { percent_change = 4 }
-				set_temp_variable = { influence_target = THIS }
-				change_influence_percentage = yes
+				if = {
+					limit = { NOT = { tag = ROOT } }
+					set_temp_variable = { percent_change = 4 }
+					set_temp_variable = { influence_target = THIS }
+					change_influence_percentage = yes
+				}
 			}
 			reverse_add_opinion_modifier = {
 				target = BEL
@@ -30200,9 +29949,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -30270,9 +30017,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -30316,9 +30061,7 @@ focus_tree = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
 			has_idea = EU_member
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -30367,9 +30110,7 @@ focus_tree = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
 			has_idea = EU_member
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -30389,9 +30130,7 @@ focus_tree = {
 			europeanism_change = yes
 			newline = yes
 			joining_the_euro = yes
-			hidden_effect = {
-				news_event = poland_news.4
-			}
+			hidden_effect = { news_event = poland_news.4 }
 		}
 
 		ai_will_do = {
@@ -30420,9 +30159,7 @@ focus_tree = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
 			has_idea = EU_member
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -30434,19 +30171,20 @@ focus_tree = {
 			for_each_scope_loop = {
 				array = global.EU_member
 				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				set_temp_variable = { percent_change = -3 }
-				set_temp_variable = { influence_target = THIS }
-				change_influence_percentage = yes
-				add_opinion_modifier = { target = ROOT modifier = POL_Eurozone_denied }
+				if = {
+					limit = { NOT = { tag = ROOT } }
+					set_temp_variable = { percent_change = -3 }
+					set_temp_variable = { influence_target = THIS }
+					change_influence_percentage = yes
+					add_opinion_modifier = { target = ROOT modifier = POL_Eurozone_denied }
+				}
 			}
 			set_temp_variable = { temp_opinion = -5 }
 			change_international_bankers_opinion = yes
 			set_temp_variable = { modify_europeanism = -0.05 }
 			set_temp_variable = { modify_europeanism_target = ROOT }
 			europeanism_change = yes
-			hidden_effect = {
-				news_event = poland_news.5
-			}
+			hidden_effect = { news_event = poland_news.5 }
 			if = {
 				limit = { has_idea = euro }
 				remove_ideas = euro
@@ -30479,9 +30217,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -30518,9 +30254,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -30565,9 +30299,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -30616,9 +30348,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -30655,9 +30385,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -30697,24 +30425,18 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
 			}
 			SOV = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 			GER = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 		}
 
@@ -30723,12 +30445,8 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_demand_overdue_war_reparations_from_russia_and_germany"
 			add_political_power = 150
-			GER = {
-				country_event = poland.16
-			}
-			SOV = {
-				country_event = poland.170
-			}
+			GER = { country_event = poland.16 }
+			SOV = { country_event = poland.170 }
 			custom_effect_tooltip = TT_IF_THEY_ACCEPT
 			effect_tooltip = {
 				add_opinion_modifier = { target = GER modifier = POL_germany_accepts }
@@ -30768,9 +30486,7 @@ focus_tree = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
 			has_country_flag = POL_choose_aggressive_way
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -30810,9 +30526,7 @@ focus_tree = {
 				exists = yes
 				is_in_faction_with = SOV
 			}
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -30859,9 +30573,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -30898,9 +30610,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -30940,9 +30650,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -30979,24 +30687,18 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
 			}
 			SOV = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 			BLR = {
 				exists = yes
-				NOT = {
-					has_war_with = POL
-				}
+				NOT = { has_war_with = POL }
 			}
 		}
 
@@ -31045,9 +30747,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -31087,9 +30787,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -31156,9 +30854,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -31195,9 +30891,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -31243,9 +30937,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -31286,9 +30978,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -31326,9 +31016,7 @@ focus_tree = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
 			has_country_flag = POL_choose_democratic_way
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -31397,9 +31085,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -31408,18 +31094,10 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus POL_stop_eastern_trade"
-			UKR = {
-				country_event = poland.71
-			}
-			FIN = {
-				country_event = poland.71
-			}
-			NRY = {
-				country_event = poland.71
-			}
-			TUR = {
-				country_event = poland.71
-			}
+			UKR = { country_event = poland.71 }
+			FIN = { country_event = poland.71 }
+			NRY = { country_event = poland.71 }
+			TUR = { country_event = poland.71 }
 			custom_effect_tooltip = TT_IF_THEY_ACCEPT
 			effect_tooltip = {
 				if = {
@@ -31460,9 +31138,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -31503,9 +31179,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -31545,16 +31219,10 @@ focus_tree = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
 			OR = {
-				SOV = {
-					has_government = communism
-				}
-				SOV = {
-					has_government = fascism
-				}
+				SOV = { has_government = communism }
+				SOV = { has_government = fascism }
 			}
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -31630,9 +31298,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -31684,9 +31350,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes
@@ -31739,9 +31403,7 @@ focus_tree = {
 		available = {
 			neutrality_neutral_conservatism_are_in_power = yes
 			has_country_flag = POL_walesa_wins
-			NOT = {
-				has_idea = POL_unstable_government_idea
-			}
+			NOT = { has_idea = POL_unstable_government_idea }
 			has_country_leader = {
 				name = "Lech Wałęsa"
 				ruling_only = yes

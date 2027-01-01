@@ -44,11 +44,18 @@ sv_buy_license = {
 			set_temp_variable = { sv_access = sv_model }
 			set_temp_variable = { treasury_change = 3 }
 			modify_treasury_effect = yes
-			add_to_variable = { sv_influence^sv_rightsholder = 4 }
+			set_temp_variable = { sv_admin = sv_rightsholder }
+			if = { limit = { check_variable = { sv_parent^sv_admin > 0 } } set_temp_variable = { sv_admin = sv_parent^sv_admin } }
+			add_to_variable = { sv_influence^sv_admin = 4 }
+			set_temp_variable = { sv_issuer = sv_admin }
+			set_temp_variable = { sv_edition = sv_release }
 			sv_refresh = yes
 		}
 		set_variable = { sv_rights = sv_access }
-		add_to_variable = { sv_use = 3 }
+		set_variable = { sv_licensed_firm = sv_issuer }
+		set_variable = { sv_licensed_release = sv_edition }
+		set_variable = { sv_license_end = { value = global.num_days add = 730 } }
+		sv_access_update = yes
 		sv_refresh = yes
 	}
 }
@@ -78,6 +85,7 @@ sv_year_research = {
 			limit = { NOT = { check_variable = { sv_lab > 0 } } }
 			set_variable = { sv_lab = sv_platform_lead }
 		}
+		if = { limit = { NOT = { check_variable = { sv_lab > 0 } } } set_variable = { sv_lab = sv_winner } }
 		set_variable = { sv_model_owner = sv_lab }
 		if = {
 			limit = { check_variable = { sv_parent^sv_lab > 0 } }
@@ -123,6 +131,7 @@ sv_year_research = {
 				min = 100
 			}
 		}
+		sv_domestic_trial = yes
 		if = {
 			limit = {
 				check_variable = { sv_trial > 20 }
@@ -133,7 +142,18 @@ sv_year_research = {
 			set_variable = { sv_creator = sv_team }
 			set_variable = { sv_trained = sv_compute_country }
 			set_variable = { sv_rightsholder = sv_model_owner }
-			var:sv_team = { add_to_variable = { sv_research = 3 } }
+			set_temp_variable = { sv_result = sv_trial }
+			var:sv_team = {
+				add_to_variable = { sv_research = 3 }
+				set_variable = { sv_domestic_model = { value = sv_result multiply = 0.35 max = sv_domestic_model } }
+				sv_access_update = yes
+				sv_refresh = yes
+			}
+			var:sv_compute_country = {
+				add_to_variable = { sv_network = 1 }
+				sv_refresh = yes
+			}
+			sv_access_update = yes
 			add_to_variable = { sv_influence^sv_model_owner = 6 }
 			add_to_variable = { sv_use = 2 }
 			if = {
@@ -197,4 +217,48 @@ sv_partnership_tick = {
 			}
 		}
 	}
+}
+
+sv_access_update = {
+	set_variable = { sv_available_model = { value = sv_model max = sv_domestic_model max = sv_joint_model } }
+	clear_variable = sv_license_days
+	if = {
+		limit = { sv_valid_license = yes }
+		set_temp_variable = { sv_current_admin = sv_licensed_firm }
+		var:sv_licensor = {
+			if = {
+				limit = { check_variable = { sv_parent^sv_current_admin > 0 } }
+				set_temp_variable = { sv_current_admin = sv_parent^sv_current_admin }
+			}
+		}
+		set_variable = { sv_administrator = sv_current_admin }
+		set_variable = { sv_available_model = { value = sv_available_model max = sv_rights } }
+		set_variable = { sv_license_days = { value = sv_license_end subtract = global.num_days max = 0 } }
+	}
+	set_variable = { sv_access_gain = { value = sv_available_model subtract = sv_domestic_model multiply = 0.1 clamp = { min = 0 max = 5 } } }
+}
+
+sv_domestic_trial = {
+	# Measure a domestic run independently of whether the commercial record improved.
+	set_temp_variable = {
+		sv_local_run = {
+			value = sv_sales^sv_lab
+			multiply = 0.35
+			add = { value = ai_race_stage multiply = 12 }
+			add = { value = sv_sales^sv_platform_lead multiply = 0.1 }
+			add = { value = sv_research min = 12 }
+			multiply = ai_race_current_readiness
+			min = 100
+		}
+	}
+	if = {
+		limit = { check_variable = { ai_race_demand_microchips > 0 } }
+		set_temp_variable = { sv_local_chips = { value = resource_produced@microchips divide = { value = ai_race_demand_microchips max = 1 } clamp = { min = 0 max = 1 } } }
+		multiply_temp_variable = { sv_local_run = { value = sv_local_chips multiply = 0.5 add = 0.5 } }
+	}
+	if = {
+		limit = { check_variable = { sv_local_run > 20 } }
+		set_variable = { sv_domestic_model = { value = sv_domestic_model max = sv_local_run } }
+	}
+	sv_access_update = yes
 }

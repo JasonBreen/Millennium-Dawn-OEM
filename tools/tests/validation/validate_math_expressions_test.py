@@ -163,18 +163,36 @@ def test_effect_level_check_variable_comparators_are_clean():
     assert scan_text(script) == []
 
 
-def test_check_variable_inside_expression_limit_is_not_judged():
+# case: (expression limit, categories)
+_EXPRESSION_LIMITS = {
+    "math comparison": ("value = test equals = 0", []),
+    "trigger": (
+        "check_variable = { var = test value = 0 compare = equals }",
+        ["math-limit-trigger"],
+    ),
+    "comparison without a value statement": (
+        "value_gained > 1",
+        ["math-limit-trigger"],
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    "limit,expected", _EXPRESSION_LIMITS.values(), ids=_EXPRESSION_LIMITS
+)
+def test_expression_limit_must_be_an_expression(limit, expected):
     script = (
         "set_temp_variable = {\n"
         "\tX = {\n"
         "\t\tvalue = 1\n"
-        "\t\tif = { limit = { check_variable = { test = 0 compare = equals } } "
-        "add = 2 }\n"
+        f"\t\tif = {{ limit = {{ {limit} }} add = 2 }}\n"
         "\t}\n"
         "}\n"
     )
 
-    assert scan_text(script) == []
+    assert [(line, category) for line, category, _ in scan_text(script)] == [
+        (4, category) for category in expected
+    ]
 
 
 def test_from_read_in_expression_is_flagged():
@@ -327,19 +345,30 @@ def test_validator_reports_file_and_line(tmp_path):
     assert all(i.severity == "error" for i in v._issues)
 
 
-def test_validator_reports_math_from_read_as_error(tmp_path):
+# case: (expression, category)
+_EXPRESSION_ERRORS = {
+    "FROM read": ("value = FROM.debt_bailout", "math-from-read"),
+    "trigger limit": (
+        "value = 1 if = { limit = { always = yes } add = 1 }",
+        "math-limit-trigger",
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    "expression,category", _EXPRESSION_ERRORS.values(), ids=_EXPRESSION_ERRORS
+)
+def test_validator_reports_expression_traps_as_errors(tmp_path, expression, category):
     _write(
         tmp_path,
-        "common/scripted_effects/from_read.txt",
-        "set_temp_variable = {\n\tchange = {\n\t\tvalue = FROM.debt_bailout\n\t}\n}\n",
+        "common/scripted_effects/traps.txt",
+        f"set_temp_variable = {{ change = {{ {expression} }} }}\n",
     )
 
     v = _validator(tmp_path)
     v.run_validations()
 
-    assert [(i.severity, i.category) for i in v._issues] == [
-        ("error", "math-from-read")
-    ]
+    assert [(i.severity, i.category) for i in v._issues] == [("error", category)]
 
 
 _ZERO = "math-divisor-zero"
@@ -542,6 +571,138 @@ _DIVISORS = {
     ),
     "unsupported math": ("$", "{ value = x sin = yes }", [_UNKNOWN]),
     "outside expression": ("# $", _RATE, []),
+    "array count plus one": ("$", "{ value = items^num add = 1 }", []),
+    "bare array count": ("$", "items^num", [_ZERO]),
+    "array filled above": ("add_to_array = { items = 1 } $", "items^num", []),
+    "array cleared after fill": (
+        "add_to_array = { items = 1 } clear_array = items $",
+        "items^num",
+        [_ZERO],
+    ),
+    "array removal after fill": (
+        "add_to_array = { items = 1 } remove_from_array = { items = 1 } $",
+        "items^num",
+        [_ZERO],
+    ),
+    "else above a lower bound": (
+        "if = { limit = { check_variable = { rate < 1.3 } } } else = { $ }",
+        "rate",
+        [],
+    ),
+    "else above zero bound only": (
+        "if = { limit = { check_variable = { rate < 0 } } } else = { $ }",
+        "rate",
+        [_ZERO],
+    ),
+    "lower bound stays in its else": (
+        "if = { limit = { check_variable = { rate < 1 } } } else = { } $",
+        "rate",
+        [_ZERO],
+    ),
+    "every arm assigns": (
+        "if = { limit = { a = yes } set_variable = { rate = 5 } } "
+        "else_if = { limit = { b = yes } set_variable = { rate = 6 } } "
+        "else = { set_variable = { rate = 7 } } $",
+        "rate",
+        [],
+    ),
+    "one arm assigns nothing": (
+        "if = { limit = { a = yes } set_variable = { rate = 5 } } else = { } $",
+        "rate",
+        [_ZERO],
+    ),
+    "arms without else": (
+        "if = { limit = { a = yes } set_variable = { rate = 5 } } $",
+        "rate",
+        [_ZERO],
+    ),
+    "arm assigns then rewrites": (
+        "if = { limit = { a = yes } set_variable = { rate = 5 } } "
+        "else = { set_variable = { rate = 7 } set_variable = { rate = x } } $",
+        "rate",
+        [_ZERO],
+    ),
+    "floor survives a loop": (
+        "clamp_variable = { var = rate min = 1 } "
+        "for_each_loop = { array = items value = v add_to_variable = { sum = v } } $",
+        "rate",
+        [],
+    ),
+    "floor reaches into a loop": (
+        "clamp_variable = { var = rate min = 1 } for_each_loop = { array = items $ }",
+        "rate",
+        [],
+    ),
+    "loop writes the divisor later": (
+        "clamp_variable = { var = rate min = 1 } "
+        "for_each_loop = { array = items $ set_variable = { rate = 0 } }",
+        "rate",
+        [_ZERO],
+    ),
+    "loop calls an effect": (
+        "clamp_variable = { var = rate min = 1 } "
+        "for_each_loop = { array = items reset_rate = yes } $",
+        "rate",
+        [_ZERO],
+    ),
+    "loop output overwrites": (
+        "clamp_variable = { var = v min = 1 } "
+        "for_each_loop = { array = items value = v } $",
+        "v",
+        [_ZERO],
+    ),
+    "for_each_loop writes v by default": (
+        "set_temp_variable = { v = 5 } for_each_loop = { array = items } $",
+        "v",
+        [_ZERO],
+    ),
+    "for_each_loop writes i by default": (
+        "set_temp_variable = { i = 5 } for_each_loop = { array = items } $",
+        "i",
+        [_ZERO],
+    ),
+    "for_loop_effect writes v by default": (
+        "set_temp_variable = { v = 5 } for_loop_effect = { end = 3 $ }",
+        "v",
+        [_ZERO],
+    ),
+    "global floor crosses scope": (
+        "clamp_variable = { var = global.rate min = 1 } every_country = { $ }",
+        _RATE,
+        [],
+    ),
+    "temp floor crosses scope": (
+        "set_temp_variable = { rate = 5 } ROOT = { $ }",
+        "rate",
+        [],
+    ),
+    "local floor stays in its scope": (
+        "set_variable = { rate = 5 } ROOT = { $ }",
+        "rate",
+        [_ZERO],
+    ),
+    "temp write in another scope": (
+        "set_temp_variable = { rate = 5 } "
+        "ROOT = { set_temp_variable = { rate = 0 } } $",
+        "rate",
+        [_ZERO],
+    ),
+    "write in an earlier if": (
+        "set_temp_variable = { rate = 5 } "
+        "if = { limit = { a = yes } set_temp_variable = { rate = 0 } } $",
+        "rate",
+        [_ZERO],
+    ),
+    "meta effect drops floors": (
+        "clamp_variable = { var = rate min = 1 } meta_effect = { text = { } } $",
+        "rate",
+        [_ZERO],
+    ),
+    "rounding drops a floor": (
+        "set_variable = { rate = 0.2 } round_variable = rate $",
+        "rate",
+        [_ZERO],
+    ),
 }
 
 
