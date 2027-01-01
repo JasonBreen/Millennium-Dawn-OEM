@@ -81,6 +81,8 @@ venture_list_company = {
 		set_temp_variable = { venture_demand = 1.5 }
 	}
 	venture_use_anchor = yes
+	# Carry the issuer's share count across the foreign partner scope change.
+	set_temp_variable = { venture_issued = venture_shares^venture_c }
 	set_variable = {
 		venture_price^venture_c = {
 			value = global.world_market_pressure^market_venue
@@ -133,13 +135,19 @@ venture_list_company = {
 # - venture_f: fund slot, starting at 1.
 # - venture_cost: what the fund paid, in millions of US dollars.
 # - venture_held: shares in millions.
+# - venture_issued (set by venture_list_company): total issuer shares in millions.
 # - venture_quote: listing price per share.
 # - venture_label: name token of the company.
 # - market_venue (set by venture_find_venue): exchange index.
 venture_add_listing = {
 	set_temp_variable = { venture_unlock = { value = global.num_days add = @venture_lockup_days } }
+	# Saves from before open source have no ownership rows for older listings.
+	if = {
+		limit = { check_variable = { venture_listed_share^num < venture_listed_name^num } }
+		resize_array = { array = venture_listed_share size = venture_listed_name^num value = 0 }
+	}
 	add_to_array = { venture_listed_name = venture_label }
-	set_temp_variable = { os_listing_share = { value = venture_held divide = { value = venture_shares^venture_c max = 0.01 } multiply = 100 } }
+	set_temp_variable = { os_listing_share = { value = venture_held multiply = 100 divide = { value = venture_issued max = 0.01 } } }
 	add_to_array = { venture_listed_share = os_listing_share }
 	add_to_array = { venture_listed_fund = venture_f }
 	add_to_array = { venture_listed_units = venture_held }
@@ -202,11 +210,28 @@ venture_sell_listing = {
 			os_match_company = yes
 			if = {
 				limit = { check_variable = { os_business_id > 0 } }
-				subtract_from_variable = { os_equity^os_business_id = venture_listed_share^venture_row }
-				clamp_variable = { var = os_equity^os_business_id min = 0 max = 100 }
+				# Rebuild from remaining funds so rounding cannot leave votes after the last sale.
+				os_prepare = yes
+				set_variable = { os_equity^os_business_id = 0 }
+				for_each_loop = {
+					array = venture_listed_share
+					index = os_holding
+					value = os_percentage
+					if = {
+						limit = {
+							NOT = { check_variable = { os_holding = venture_row } }
+							check_variable = { venture_listed_name^os_holding = os_v_token }
+						}
+						add_to_variable = { os_equity^os_business_id = os_percentage }
+					}
+				}
+				sv_refresh = yes
 			}
 		}
-		remove_from_array = { array = venture_listed_share index = venture_row }
+		if = {
+			limit = { check_variable = { venture_row < venture_listed_share^num } }
+			remove_from_array = { array = venture_listed_share index = venture_row }
+		}
 		remove_from_array = { array = venture_listed_name index = venture_row }
 		remove_from_array = { array = venture_listed_fund index = venture_row }
 		remove_from_array = { array = venture_listed_units index = venture_row }

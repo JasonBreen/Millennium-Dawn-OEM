@@ -10,23 +10,43 @@ os_prepare = {
 	}
 }
 
+# Keep permanent gains separate so repeal removes only the effective migration bonus.
+os_update_adoption = {
+	clamp_variable = { var = os_base_adoption min = 0 max = 100 }
+	set_variable = { os_adoption = { value = os_base_adoption add = { value = os_law_11 multiply = 5 } min = 100 } }
+}
+
 os_adopt = {
+	if = {
+		limit = { check_variable = { os_law_10 = 1 } }
+		add_political_power = -2
+	}
+	else = { add_political_power = -5 }
 	set_variable = { os_adopted^os_pick = 1 }
 	add_to_variable = { global.os_users^os_pick = 1 }
-	add_to_variable = { os_adoption = { value = global.os_progress^os_pick multiply = 0.03 add = 1 add = global.os_reuse^os_pick } }
+	add_to_variable = { os_base_adoption = { value = global.os_progress^os_pick multiply = 0.03 add = 1 add = global.os_reuse^os_pick } }
 	if = {
 		limit = { check_variable = { os_law_7 = 1 } }
 		add_to_variable = { os_talent = 2 }
 	}
 	if = {
 		limit = { check_variable = { os_law_4 = 1 } }
-		add_to_variable = { os_adoption = 1 }
+		add_to_variable = { os_base_adoption = 1 }
+		set_temp_variable = { os_provider = global.os_business^os_pick }
+		if = {
+			limit = {
+				check_variable = { os_provider > 0 }
+				check_variable = { var = global.year value = global.os_firm_year^os_pick compare = greater_than_or_equals }
+				NOT = { check_variable = { global.os_status^os_provider = 3 } }
+			}
+			add_to_variable = { global.os_demand^os_provider = 1 }
+		}
 	}
 	if = {
 		limit = { check_variable = { global.os_weights^os_pick > 0 } }
 		set_variable = { os_access = { value = os_access max = global.os_weights^os_pick } }
 	}
-	clamp_variable = { var = os_adoption min = 0 max = 100 }
+	os_update_adoption = yes
 	clamp_variable = { var = os_talent min = 0 max = 100 }
 }
 
@@ -81,7 +101,7 @@ os_complete = {
 	add_to_variable = { os_talent = 1 }
 	if = { limit = { check_variable = { os_term_0 = 1 } } add_to_temp_variable = { os_gain = 3 } }
 	if = { limit = { check_variable = { os_term_1 = 1 } } add_to_variable = { os_talent = 2 } }
-	if = { limit = { check_variable = { os_term_3 = 1 } } add_to_variable = { os_adoption = 2 } }
+	if = { limit = { check_variable = { os_term_3 = 1 } } add_to_variable = { os_base_adoption = 2 } }
 	if = { limit = { check_variable = { os_law_5 = 1 } } add_to_variable = { os_talent = 2 } }
 	if = { limit = { check_variable = { os_law_6 = 1 } } add_to_variable = { os_talent = 3 } }
 	if = { limit = { check_variable = { os_law_8 = 1 } } add_to_temp_variable = { os_gain = 3 } }
@@ -97,7 +117,7 @@ os_complete = {
 	add_to_variable = { global.os_progress^os_signed = os_gain }
 	clamp_variable = { var = global.os_progress^os_signed min = 0 max = 100 }
 	clamp_variable = { var = os_talent min = 0 max = 100 }
-	clamp_variable = { var = os_adoption min = 0 max = 100 }
+	os_update_adoption = yes
 	if = {
 		limit = {
 			check_variable = { os_term_2 = 1 }
@@ -158,9 +178,18 @@ os_country_tick = {
 					os_ai_policy = yes
 				}
 				set_variable = { os_pick = os_candidate }
-				if = { limit = { check_variable = { os_adopted^os_pick = 0 } } os_adopt = yes }
 				if = {
-					limit = { check_variable = { os_spent < 41 } }
+					limit = {
+						check_variable = { os_adopted^os_pick = 0 }
+						OR = {
+							has_political_power > 4
+							AND = { check_variable = { os_law_10 = 1 } has_political_power > 1 }
+						}
+					}
+					os_adopt = yes
+				}
+				if = {
+					limit = { check_variable = { os_left > 9 } }
 					set_variable = { os_foundation = 0 }
 					set_variable = { os_price = 10 }
 					os_award = yes
@@ -189,7 +218,7 @@ os_project_tick = {
 		}
 	}
 	if = {
-		limit = { check_variable = { global.os_maintenance^os_i > global.os_clock } }
+		limit = { check_variable = { var = global.os_maintenance^os_i value = global.os_clock compare = greater_than_or_equals } }
 		add_to_temp_variable = { os_rate = 0.1 }
 	}
 	add_to_variable = { global.os_progress^os_i = { value = os_rate multiply = os_elapsed } }
@@ -209,7 +238,7 @@ os_monthly = {
 				OR = {
 					check_variable = { os_quarter = 0 }
 					check_variable = { global.os_activity^os_i > 0 }
-					check_variable = { global.os_maintenance^os_i > global.os_clock }
+					check_variable = { var = global.os_maintenance^os_i value = global.os_clock compare = greater_than_or_equals }
 					check_variable = { global.os_users^os_i > 3 }
 				}
 			}
@@ -274,15 +303,34 @@ os_balance = {
 	set_variable = { os_left = { value = os_budget subtract = os_spent } }
 }
 
+# Effect: os_refresh_equity
+# Purpose: Recalculate voting stakes after new shares are issued or cancelled.
+# Parameters:
+# - venture_c: company slot on the issuing country's books.
 os_refresh_equity = {
-	os_prepare = yes
-	set_variable = { os_equity^os_business_id = 0 }
-	for_loop_effect = {
-		start = 1
-		end = venture_sector^num
-		value = os_manager
-		set_temp_variable = { os_offset = { value = os_manager multiply = 7 add = venture_c } }
-		add_to_variable = { os_equity^os_business_id = { value = venture_units^os_offset divide = { value = venture_shares^venture_c max = 0.01 } multiply = 100 } }
+	os_venture_lookup = yes
+	if = {
+		limit = { check_variable = { os_business_id > 0 } }
+		os_prepare = yes
+		set_temp_variable = { os_local_units = 0 }
+		for_loop_effect = {
+			start = 1
+			end = venture_sector^num
+			value = os_manager
+			set_temp_variable = { os_offset = { value = os_manager multiply = 7 add = venture_c } }
+			add_to_temp_variable = { os_local_units = venture_units^os_offset }
+		}
+		set_variable = { os_equity^os_business_id = { value = os_local_units multiply = 100 divide = { value = venture_shares^venture_c max = 0.01 } } }
+		sv_refresh = yes
+		if = {
+			limit = { check_variable = { venture_partner_units^venture_c > 0 } }
+			set_temp_variable = { os_partner_pct = { value = venture_partner_units^venture_c multiply = 100 divide = { value = venture_shares^venture_c max = 0.01 } } }
+			var:venture_partner^venture_c = {
+				os_prepare = yes
+				set_variable = { os_equity^os_business_id = os_partner_pct }
+				sv_refresh = yes
+			}
+		}
 	}
 }
 
@@ -374,28 +422,67 @@ os_settlement = {
 			set_variable = { global.os_status^os_business_id = os_outcome }
 		}
 		if = {
-			limit = { check_variable = { os_business_id = 31 } check_variable = { os_outcome > 1 } }
-			set_variable = { global.os_sv_closed^109 = 1 }
-			remove_from_array = { sv_firms = 109 }
-			set_variable = { sv_sales^109 = 0 }
+			limit = { check_variable = { os_outcome > 1 } }
+			for_each_loop = {
+				array = global.os_sv_map
+				index = os_closed_firm
+				value = os_affiliate_id
+				if = {
+					limit = { check_variable = { os_affiliate_id = os_business_id } }
+					os_retire_firm = yes
+				}
+			}
 		}
+		sv_refresh = yes
+	}
+}
+
+# Effect: os_retire_firm
+# Purpose: Retire a sold or failed venture from the current and future industry rosters.
+# Parameters:
+# - os_closed_firm (set by os_settlement): Silicon Valley company ID.
+os_retire_firm = {
+	set_variable = { global.os_sv_closed^os_closed_firm = 1 }
+	if = {
+		limit = { check_variable = { os_closed_firm < sv_sales^num } }
+		set_variable = { sv_sales^os_closed_firm = 0 }
+	}
+	if = {
+		limit = { check_variable = { sv_flagship = os_closed_firm } }
+		clear_variable = sv_flagship
+		clear_variable = sv_budget
+	}
+	if = {
+		limit = { check_variable = { sv_target = os_closed_firm } }
+		clear_variable = sv_target
+	}
+	set_temp_variable = { os_removed_index = -1 }
+	for_each_loop = {
+		array = sv_firms
+		index = os_roster_index
+		value = os_member
 		if = {
-			limit = { check_variable = { os_business_id = 15 } check_variable = { os_outcome > 1 } }
-			set_variable = { global.os_sv_closed^40 = 1 }
-			remove_from_array = { sv_firms = 40 }
-			set_variable = { sv_sales^40 = 0 }
+			limit = { check_variable = { os_member = os_closed_firm } }
+			set_temp_variable = { os_removed_index = os_roster_index }
 		}
+	}
+	if = {
+		limit = { check_variable = { os_removed_index > -1 } }
+		remove_from_array = { array = sv_firms index = os_removed_index }
 		if = {
-			limit = { check_variable = { os_business_id = 29 } check_variable = { os_outcome > 1 } }
-			set_variable = { global.os_sv_closed^19 = 1 }
-			remove_from_array = { sv_firms = 19 }
-			set_variable = { sv_sales^19 = 0 }
+			limit = { check_variable = { sv_cursor > os_removed_index } }
+			subtract_from_variable = { sv_cursor = 1 }
 		}
+	}
+	if = {
+		limit = { check_variable = { sv_selected = os_closed_firm } }
 		if = {
-			limit = { check_variable = { os_business_id = 20 } check_variable = { os_outcome > 1 } }
-			set_variable = { global.os_sv_closed^4 = 1 }
-			remove_from_array = { sv_firms = 4 }
-			set_variable = { sv_sales^4 = 0 }
+			limit = { check_variable = { sv_firms^num > 0 } }
+			sv_choose_firm = yes
+		}
+		else = {
+			set_variable = { sv_cursor = 0 }
+			clear_variable = sv_selected
 		}
 	}
 }
@@ -614,14 +701,11 @@ os_vote_11 = {
 	if = {
 		limit = { check_variable = { os_law_11 = 1 } }
 		set_variable = { os_law_11 = 0 }
-		add_to_variable = { os_adoption = -5 }
-		clamp_variable = { var = os_adoption min = 0 max = 100 }
 	}
 	else = {
 		set_variable = { os_law_11 = 1 }
 		set_temp_variable = { treasury_change = -0.025 }
 		modify_treasury_effect = yes
-		add_to_variable = { os_adoption = 5 }
-		clamp_variable = { var = os_adoption min = 0 max = 100 }
 	}
+	os_update_adoption = yes
 }

@@ -398,14 +398,6 @@ venture_finance_round = {
 		}
 		set_variable = { venture_pitch^venture_c = 0 }
 		add_to_variable = { venture_stage^venture_c = 1 }
-		if = {
-			limit = { sv_full = yes }
-			os_venture_lookup = yes
-			if = {
-				limit = { check_variable = { os_business_id > 0 } }
-				os_refresh_equity = yes
-			}
-		}
 		# News 1 to 3 would clash with the buyback at stage 3, so growth has its own line.
 		set_variable = { venture_news^venture_c = venture_stage^venture_c }
 		if = {
@@ -414,6 +406,10 @@ venture_finance_round = {
 			venture_ask_order = yes
 		}
 		venture_close_partner = yes
+		if = {
+			limit = { sv_full = yes }
+			os_refresh_equity = yes
+		}
 		log = "[GetDateText]: [This.GetName] Venture company [?venture_c] stage [?venture_stage^venture_c] raised [?venture_target] lead [?venture_lead_amount] price [?venture_price^venture_c] shares [?venture_shares^venture_c]"
 	}
 }

@@ -105,12 +105,8 @@ scripted_gui = {
 
 			os_use_click = {
 				os_prepare = yes
-				if = {
-					limit = { check_variable = { os_law_10 = 1 } }
-					add_political_power = -2
-				}
-				else = { add_political_power = -5 }
 				os_adopt = yes
+				if = { limit = { check_variable = { os_access > 0 } } sv_access_update = yes }
 				os_balance = yes
 				sv_refresh = yes
 			}
@@ -118,12 +114,14 @@ scripted_gui = {
 			os_upgrade_click = {
 				os_prepare = yes
 				set_variable = { os_access = global.os_weights^os_pick }
+				sv_access_update = yes
 				os_balance = yes
 				sv_refresh = yes
 			}
 
 			os_vote_click = {
 				os_prepare = yes
+				add_political_power = -5
 				add_to_variable = { global.os_pressure^os_company = { value = os_equity^os_company multiply = -0.5 } }
 				clamp_variable = { var = global.os_pressure^os_company min = 0 max = 100 }
 				set_variable = { os_votes^os_company = global.os_clock }
@@ -479,47 +477,51 @@ scripted_gui = {
 		}
 
 		triggers = {
-			os_public_visible = { check_variable = { os_page = 0 } check_variable = { global.os_public_version > 0 } }
+			os_public_visible = { os_visible = yes check_variable = { os_page = 0 } check_variable = { global.os_public_version > 0 } }
 			os_public_click_enabled = { check_variable = { global.os_public_model > os_access } }
-			os_classic_visible = { os_visible = no }
-			os_desk_visible = { os_visible = yes }
+			sv_ui_head_visible = { os_visible = no }
+			os_title_visible = { os_visible = yes }
+			os_page0_visible = { os_visible = yes }
+			os_page1_visible = { os_visible = yes }
+			os_page2_visible = { os_visible = yes }
+			os_page3_visible = { os_visible = yes }
 			os_enter_visible = {
 				os_visible = no
 			}
 
-			os_back_visible = {
+			os_back_visible = { os_visible = yes
 				os_legacy = yes
 			}
 
-			os_overview_visible = {
+			os_overview_visible = { os_visible = yes
 				check_variable = { os_page = 0 }
 			}
 
-			os_detail_visible = {
+			os_detail_visible = { os_visible = yes
 				check_variable = { os_page = 1 } os_available = yes
 			}
 
-			os_future_visible = {
+			os_future_visible = { os_visible = yes
 				check_variable = { os_page = 1 } os_available = no
 			}
 
-			os_nav0_visible = {
+			os_nav0_visible = { os_visible = yes
 				check_variable = { os_page = 1 }
 			}
 
-			os_nav1_visible = {
+			os_nav1_visible = { os_visible = yes
 				check_variable = { os_page = 1 }
 			}
 
-			os_nav2_visible = {
+			os_nav2_visible = { os_visible = yes
 				check_variable = { os_page = 1 }
 			}
 
-			os_nav3_visible = {
+			os_nav3_visible = { os_visible = yes
 				check_variable = { os_page = 1 }
 			}
 
-			os_use_visible = {
+			os_use_visible = { os_visible = yes
 				check_variable = { os_page = 1 }
 			}
 
@@ -527,7 +529,7 @@ scripted_gui = {
 				os_available = yes NOT = { check_variable = { os_adopted^os_pick = 1 } } OR = { has_political_power > 4 AND = { check_variable = { os_law_10 = 1 } has_political_power > 1 } }
 			}
 
-			os_upgrade_visible = {
+			os_upgrade_visible = { os_visible = yes
 				check_variable = { os_page = 1 }
 			}
 
@@ -535,7 +537,7 @@ scripted_gui = {
 				check_variable = { os_adopted^os_pick = 1 } check_variable = { global.os_weights^os_pick > os_access }
 			}
 
-			os_vote_visible = {
+			os_vote_visible = { os_visible = yes
 				check_variable = { os_page = 1 }
 			}
 
@@ -543,7 +545,7 @@ scripted_gui = {
 				os_live_firm = yes has_political_power > 4 check_variable = { os_equity^os_company > 0 } check_variable = { global.os_pressure^os_company > 0 } check_variable = { global.os_clock > os_votes^os_company }
 			}
 
-			os_finance_visible = {
+			os_finance_visible = { os_visible = yes
 				check_variable = { os_page = 1 }
 			}
 
@@ -551,11 +553,11 @@ scripted_gui = {
 				os_available = yes
 			}
 
-			os_ledger_visible = {
+			os_ledger_visible = { os_visible = yes
 				check_variable = { os_page = 2 }
 			}
 
-			os_up_visible = {
+			os_up_visible = { os_visible = yes
 				check_variable = { os_page = 2 }
 			}
 
@@ -563,7 +565,7 @@ scripted_gui = {
 				check_variable = { os_budget < 500 }
 			}
 
-			os_down_visible = {
+			os_down_visible = { os_visible = yes
 				check_variable = { os_page = 2 }
 			}
 
@@ -571,7 +573,7 @@ scripted_gui = {
 				check_variable = { os_budget > 25 } check_variable = { os_left > 24 }
 			}
 
-			os_pay0_visible = {
+			os_pay0_visible = { os_visible = yes
 				check_variable = { os_page = 2 }
 			}
 
@@ -579,7 +581,7 @@ scripted_gui = {
 				os_free = yes check_variable = { os_left > 9 } check_variable = { var = treasury value = 0.01 compare = greater_than_or_equals }
 			}
 
-			os_pay1_visible = {
+			os_pay1_visible = { os_visible = yes
 				check_variable = { os_page = 2 }
 			}
 
@@ -587,7 +589,7 @@ scripted_gui = {
 				os_free = yes check_variable = { os_left > 19 } check_variable = { var = treasury value = 0.02 compare = greater_than_or_equals } check_variable = { global.os_charity^os_pick > 0 } check_variable = { var = global.year value = global.os_foundation_year^os_pick compare = greater_than_or_equals }
 			}
 
-			os_pay2_visible = {
+			os_pay2_visible = { os_visible = yes
 				check_variable = { os_page = 2 }
 			}
 
@@ -595,7 +597,7 @@ scripted_gui = {
 				os_free = yes check_variable = { os_left > 29 } check_variable = { var = treasury value = 0.03 compare = greater_than_or_equals }
 			}
 
-			os_amend0_visible = {
+			os_amend0_visible = { os_visible = yes
 				check_variable = { os_page = 2 }
 			}
 
@@ -603,7 +605,7 @@ scripted_gui = {
 				has_political_power > 14 check_variable = { os_remaining > 0 } check_variable = { os_offer = 0 } OR = { NOT = { check_variable = { os_law_0 = os_term_0 } } NOT = { check_variable = { os_law_1 = os_term_1 } } NOT = { check_variable = { os_law_2 = os_term_2 } } NOT = { check_variable = { os_law_3 = os_term_3 } } }
 			}
 
-			os_amend1_visible = {
+			os_amend1_visible = { os_visible = yes
 				check_variable = { os_page = 2 }
 			}
 
@@ -611,15 +613,15 @@ scripted_gui = {
 				os_solvent = yes check_variable = { treasury > 0.004 } check_variable = { os_remaining > 0 } check_variable = { os_offer = 0 } OR = { NOT = { check_variable = { os_law_0 = os_term_0 } } NOT = { check_variable = { os_law_1 = os_term_1 } } NOT = { check_variable = { os_law_2 = os_term_2 } } NOT = { check_variable = { os_law_3 = os_term_3 } } }
 			}
 
-			os_laws_visible = {
+			os_laws_visible = { os_visible = yes
 				check_variable = { os_page = 3 }
 			}
 
-			os_law_title0_visible = {
+			os_law_title0_visible = { os_visible = yes
 				check_variable = { os_page = 3 }
 			}
 
-			os_law_vote0_visible = {
+			os_law_vote0_visible = { os_visible = yes
 				check_variable = { os_page = 3 }
 			}
 
@@ -627,11 +629,11 @@ scripted_gui = {
 				has_political_power > 9 OR = { check_variable = { os_law_0 = 1 } AND = { os_solvent = yes check_variable = { treasury > 0.0 } } }
 			}
 
-			os_law_title1_visible = {
+			os_law_title1_visible = { os_visible = yes
 				check_variable = { os_page = 3 }
 			}
 
-			os_law_vote1_visible = {
+			os_law_vote1_visible = { os_visible = yes
 				check_variable = { os_page = 3 }
 			}
 
@@ -639,11 +641,11 @@ scripted_gui = {
 				has_political_power > 14 OR = { check_variable = { os_law_1 = 1 } AND = { os_solvent = yes check_variable = { treasury > 0.001 } } }
 			}
 
-			os_law_title2_visible = {
+			os_law_title2_visible = { os_visible = yes
 				check_variable = { os_page = 3 }
 			}
 
-			os_law_vote2_visible = {
+			os_law_vote2_visible = { os_visible = yes
 				check_variable = { os_page = 3 }
 			}
 
@@ -651,11 +653,11 @@ scripted_gui = {
 				has_political_power > 19 OR = { check_variable = { os_law_2 = 1 } AND = { os_solvent = yes check_variable = { treasury > 0.002 } } }
 			}
 
-			os_law_title3_visible = {
+			os_law_title3_visible = { os_visible = yes
 				check_variable = { os_page = 3 }
 			}
 
-			os_law_vote3_visible = {
+			os_law_vote3_visible = { os_visible = yes
 				check_variable = { os_page = 3 }
 			}
 
@@ -663,11 +665,11 @@ scripted_gui = {
 				has_political_power > 24 OR = { check_variable = { os_law_3 = 1 } AND = { os_solvent = yes check_variable = { treasury > 0.003 } } }
 			}
 
-			os_law_title4_visible = {
+			os_law_title4_visible = { os_visible = yes
 				check_variable = { os_page = 3 }
 			}
 
-			os_law_vote4_visible = {
+			os_law_vote4_visible = { os_visible = yes
 				check_variable = { os_page = 3 }
 			}
 
@@ -675,11 +677,11 @@ scripted_gui = {
 				has_political_power > 9 OR = { check_variable = { os_law_4 = 1 } AND = { os_solvent = yes check_variable = { treasury > 0.004 } } }
 			}
 
-			os_law_title5_visible = {
+			os_law_title5_visible = { os_visible = yes
 				check_variable = { os_page = 3 }
 			}
 
-			os_law_vote5_visible = {
+			os_law_vote5_visible = { os_visible = yes
 				check_variable = { os_page = 3 }
 			}
 
@@ -687,11 +689,11 @@ scripted_gui = {
 				has_political_power > 14 OR = { check_variable = { os_law_5 = 1 } AND = { os_solvent = yes check_variable = { treasury > 0.005 } } }
 			}
 
-			os_law_title6_visible = {
+			os_law_title6_visible = { os_visible = yes
 				check_variable = { os_page = 3 }
 			}
 
-			os_law_vote6_visible = {
+			os_law_vote6_visible = { os_visible = yes
 				check_variable = { os_page = 3 }
 			}
 
@@ -699,11 +701,11 @@ scripted_gui = {
 				has_political_power > 19 OR = { check_variable = { os_law_6 = 1 } AND = { os_solvent = yes check_variable = { treasury > 0.006 } } }
 			}
 
-			os_law_title7_visible = {
+			os_law_title7_visible = { os_visible = yes
 				check_variable = { os_page = 3 }
 			}
 
-			os_law_vote7_visible = {
+			os_law_vote7_visible = { os_visible = yes
 				check_variable = { os_page = 3 }
 			}
 
@@ -711,11 +713,11 @@ scripted_gui = {
 				has_political_power > 24 OR = { check_variable = { os_law_7 = 1 } AND = { os_solvent = yes check_variable = { treasury > 0.007 } } }
 			}
 
-			os_law_title8_visible = {
+			os_law_title8_visible = { os_visible = yes
 				check_variable = { os_page = 3 }
 			}
 
-			os_law_vote8_visible = {
+			os_law_vote8_visible = { os_visible = yes
 				check_variable = { os_page = 3 }
 			}
 
@@ -723,11 +725,11 @@ scripted_gui = {
 				has_political_power > 9 OR = { check_variable = { os_law_8 = 1 } AND = { os_solvent = yes check_variable = { treasury > 0.008 } } }
 			}
 
-			os_law_title9_visible = {
+			os_law_title9_visible = { os_visible = yes
 				check_variable = { os_page = 3 }
 			}
 
-			os_law_vote9_visible = {
+			os_law_vote9_visible = { os_visible = yes
 				check_variable = { os_page = 3 }
 			}
 
@@ -735,11 +737,11 @@ scripted_gui = {
 				has_political_power > 14 OR = { check_variable = { os_law_9 = 1 } AND = { os_solvent = yes check_variable = { treasury > 0.009 } } }
 			}
 
-			os_law_title10_visible = {
+			os_law_title10_visible = { os_visible = yes
 				check_variable = { os_page = 3 }
 			}
 
-			os_law_vote10_visible = {
+			os_law_vote10_visible = { os_visible = yes
 				check_variable = { os_page = 3 }
 			}
 
@@ -747,11 +749,11 @@ scripted_gui = {
 				has_political_power > 19 OR = { check_variable = { os_law_10 = 1 } AND = { os_solvent = yes check_variable = { treasury > 0.01 } } }
 			}
 
-			os_law_title11_visible = {
+			os_law_title11_visible = { os_visible = yes
 				check_variable = { os_page = 3 }
 			}
 
-			os_law_vote11_visible = {
+			os_law_vote11_visible = { os_visible = yes
 				check_variable = { os_page = 3 }
 			}
 
@@ -759,135 +761,135 @@ scripted_gui = {
 				has_political_power > 24 OR = { check_variable = { os_law_11 = 1 } AND = { os_solvent = yes check_variable = { treasury > 0.024 } } }
 			}
 
-			os_amount_visible = {
+			os_amount_visible = { os_visible = yes
 				check_variable = { os_page = 2 }
 			}
 
 
-			sv_btn_replace_visible = { sv_pacific_buyer = yes check_variable = { sv_tab = 4 } sv_delivery_blocked = yes }
+			sv_btn_replace_visible = { os_visible = no sv_pacific_buyer = yes check_variable = { sv_tab = 4 } sv_delivery_blocked = yes }
 			sv_btn_replace_click_enabled = { sv_can_replace = yes }
-			sv_btn_equity_visible = { sv_home = yes check_variable = { sv_tab = 5 } }
+			sv_btn_equity_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 5 } }
 			sv_btn_equity_click_enabled = { NOT = { OR = { has_variable = sv_project_lead has_variable = sv_project_share } } }
-			sv_btn_chain_visible = { sv_home = yes }
-			sv_btn_project_visible = { sv_home = yes check_variable = { sv_tab = 3 } }
-			sv_btn_project2_visible = { sv_home = yes check_variable = { sv_tab = 4 } }
-			sv_ui_fab_head_visible = { sv_home = yes check_variable = { sv_tab = 4 } }
-			sv_ui_fab_line_visible = { sv_home = yes check_variable = { sv_tab = 4 } }
-			sv_ui_fab_books_visible = { sv_home = yes check_variable = { sv_tab = 4 } }
-			sv_btn_priority0_visible = { sv_home = yes check_variable = { sv_tab = 4 } tag = TAI }
+			sv_btn_chain_visible = { os_visible = no sv_home = yes }
+			sv_btn_project_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 3 } }
+			sv_btn_project2_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 4 } }
+			sv_ui_fab_head_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 4 } }
+			sv_ui_fab_line_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 4 } }
+			sv_ui_fab_books_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 4 } }
+			sv_btn_priority0_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 4 } tag = TAI }
 			sv_btn_priority0_click_enabled = { sv_can_prioritize = yes }
-			sv_btn_priority1_visible = { sv_home = yes check_variable = { sv_tab = 4 } tag = TAI }
+			sv_btn_priority1_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 4 } tag = TAI }
 			sv_btn_priority1_click_enabled = { sv_can_prioritize = yes }
-			sv_btn_priority2_visible = { sv_home = yes check_variable = { sv_tab = 4 } tag = TAI }
+			sv_btn_priority2_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 4 } tag = TAI }
 			sv_btn_priority2_click_enabled = { sv_can_prioritize = yes }
-			sv_btn_priority3_visible = { sv_home = yes check_variable = { sv_tab = 4 } tag = TAI }
+			sv_btn_priority3_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 4 } tag = TAI }
 			sv_btn_priority3_click_enabled = { sv_can_prioritize = yes }
-			sv_btn_premium_visible = { sv_home = yes check_variable = { sv_tab = 4 } sv_pacific_buyer = yes }
+			sv_btn_premium_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 4 } sv_pacific_buyer = yes }
 			sv_btn_premium_click_enabled = { sv_can_order = yes sv_taiwan_access = yes }
-			sv_btn_local_visible = { sv_home = yes check_variable = { sv_tab = 4 } sv_pacific_buyer = yes }
+			sv_btn_local_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 4 } sv_pacific_buyer = yes }
 			sv_btn_local_click_enabled = { sv_can_order = yes }
-			sv_btn_divert_visible = { sv_home = yes check_variable = { sv_tab = 4 } tag = TAI }
+			sv_btn_divert_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 4 } tag = TAI }
 			sv_btn_divert_click_enabled = { sv_can_divert = yes }
-			sv_ui_fab_capex_visible = { sv_home = yes check_variable = { sv_tab = 4 } tag = TAI }
-			sv_btn_invest_pack_visible = { sv_home = yes check_variable = { sv_tab = 4 } tag = TAI }
+			sv_ui_fab_capex_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 4 } tag = TAI }
+			sv_btn_invest_pack_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 4 } tag = TAI }
 			sv_btn_invest_pack_click_enabled = { sv_can_upgrade = yes check_variable = { sv_pack_build < 4 } }
-			sv_btn_invest_memory_visible = { sv_home = yes check_variable = { sv_tab = 4 } tag = TAI }
+			sv_btn_invest_memory_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 4 } tag = TAI }
 			sv_btn_invest_memory_click_enabled = { sv_can_upgrade = yes check_variable = { sv_memory_build < 4 } }
-			sv_btn_invest_tool_visible = { sv_home = yes check_variable = { sv_tab = 4 } tag = TAI }
+			sv_btn_invest_tool_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 4 } tag = TAI }
 			sv_btn_invest_tool_click_enabled = { sv_can_upgrade = yes NOT = { OR = { has_variable = sv_tool_until has_war_with = HOL } } country_exists = HOL check_variable = { sv_tool_build < 4 } }
-			sv_btn_invest_design_visible = { sv_home = yes check_variable = { sv_tab = 4 } tag = TAI }
+			sv_btn_invest_design_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 4 } tag = TAI }
 			sv_btn_invest_design_click_enabled = { sv_can_upgrade = yes check_variable = { sv_design_build < 4 } }
-			sv_ui_industry_visible = { sv_home = yes check_variable = { sv_tab = 4 } NOT = { tag = TAI } }
-			sv_btn_industry_home_visible = { sv_home = yes check_variable = { sv_tab = 4 } NOT = { tag = TAI } }
+			sv_ui_industry_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 4 } NOT = { tag = TAI } }
+			sv_btn_industry_home_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 4 } NOT = { tag = TAI } }
 			sv_btn_industry_home_click_enabled = { sv_can_direct = yes }
-			sv_btn_industry_export_visible = { sv_home = yes check_variable = { sv_tab = 4 } NOT = { tag = TAI } }
+			sv_btn_industry_export_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 4 } NOT = { tag = TAI } }
 			sv_btn_industry_export_click_enabled = { sv_can_direct = yes }
-			sv_ui_pool_head_visible = { sv_home = yes check_variable = { sv_tab = 5 } }
-			sv_ui_pool_access_visible = { sv_home = yes check_variable = { sv_tab = 5 } }
-			sv_ui_pool_deal_visible = { sv_home = yes check_variable = { sv_tab = 5 } }
-			sv_btn_pool_cycle_visible = { sv_home = yes check_variable = { sv_tab = 5 } }
+			sv_ui_pool_head_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 5 } }
+			sv_ui_pool_access_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 5 } }
+			sv_ui_pool_deal_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 5 } }
+			sv_btn_pool_cycle_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 5 } }
 			sv_btn_pool_cycle_click_enabled = { ai_race_full_mode = yes ai_race_active = yes check_variable = { global.ai_race_participants^num > 1 } }
-			sv_btn_terms_visible = { sv_home = yes check_variable = { sv_tab = 5 } }
+			sv_btn_terms_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 5 } }
 			sv_btn_terms_click_enabled = { NOT = { OR = { has_variable = sv_project_lead has_variable = sv_project_share } } }
-			sv_btn_invite_visible = { sv_home = yes check_variable = { sv_tab = 5 } }
+			sv_btn_invite_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 5 } }
 			sv_btn_invite_click_enabled = { OR = { sv_can_invite = yes sv_can_add_third = yes } }
-			sv_btn_leave_visible = { sv_home = yes check_variable = { sv_tab = 5 } }
+			sv_btn_leave_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 5 } }
 			sv_btn_leave_click_enabled = { has_variable = sv_project_lead }
-			sv_ui_pool_help_visible = { sv_home = yes check_variable = { sv_tab = 5 } }
-			sv_ui_politics2_visible = { sv_home = yes check_variable = { sv_tab = 1 } NOT = { OR = { tag = USA tag = CHI } } }
-			sv_ui_new_firm_visible = { sv_home = yes NOT = { OR = { tag = USA tag = CHI } } check_variable = { sv_tab = 0 } }
-			sv_ui_new_chair_visible = { sv_home = yes NOT = { OR = { tag = USA tag = CHI } } check_variable = { sv_tab = 1 } }
-			sv_btn_firm_visible = { sv_home = yes }
-			sv_btn_power_visible = { sv_home = yes }
-			sv_btn_bid_visible = { sv_home = yes }
-			sv_btn_foreign_visible = { sv_home = yes }
-			sv_mark_firm_visible = { sv_home = yes OR = { tag = USA tag = CHI } check_variable = { sv_tab = 0 } }
-			sv_ui_issuer_visible = { sv_home = yes check_variable = { sv_tab = 0 } }
-			sv_ui_team_visible = { sv_home = yes check_variable = { sv_tab = 0 } }
-			sv_ui_product_visible = { sv_home = yes check_variable = { sv_tab = 0 } }
-			sv_ui_stats_visible = { sv_home = yes check_variable = { sv_tab = 0 } }
-			sv_btn_prev_visible = { sv_home = yes check_variable = { sv_tab = 0 } }
-			sv_btn_next_visible = { sv_home = yes check_variable = { sv_tab = 0 } }
-			sv_btn_pick_visible = { sv_home = yes check_variable = { sv_tab = 0 } }
+			sv_ui_pool_help_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 5 } }
+			sv_ui_politics2_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 1 } NOT = { OR = { tag = USA tag = CHI } } }
+			sv_ui_new_firm_visible = { os_visible = no sv_home = yes NOT = { OR = { tag = USA tag = CHI } } check_variable = { sv_tab = 0 } }
+			sv_ui_new_chair_visible = { os_visible = no sv_home = yes NOT = { OR = { tag = USA tag = CHI } } check_variable = { sv_tab = 1 } }
+			sv_btn_firm_visible = { os_visible = no sv_home = yes }
+			sv_btn_power_visible = { os_visible = no sv_home = yes }
+			sv_btn_bid_visible = { os_visible = no sv_home = yes }
+			sv_btn_foreign_visible = { os_visible = no sv_home = yes }
+			sv_mark_firm_visible = { os_visible = no sv_home = yes OR = { tag = USA tag = CHI } check_variable = { sv_tab = 0 } }
+			sv_ui_issuer_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 0 } }
+			sv_ui_team_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 0 } }
+			sv_ui_product_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 0 } }
+			sv_ui_stats_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 0 } }
+			sv_btn_prev_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 0 } }
+			sv_btn_next_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 0 } }
+			sv_btn_pick_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 0 } }
 			sv_btn_pick_click_enabled = { sv_can_back = yes }
-			sv_btn_raise_visible = { sv_home = yes check_variable = { sv_tab = 0 } }
+			sv_btn_raise_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 0 } }
 			sv_btn_raise_click_enabled = { sv_can_expand = yes }
-			sv_ui_instructions_visible = { sv_home = yes check_variable = { sv_tab = 0 } }
-			sv_ui_priority_visible = { sv_home = yes check_variable = { sv_tab = 0 } }
-			sv_btn_quality_visible = { sv_home = yes check_variable = { sv_tab = 0 } }
+			sv_ui_instructions_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 0 } }
+			sv_ui_priority_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 0 } }
+			sv_btn_quality_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 0 } }
 			sv_btn_quality_click_enabled = { sv_managing = yes }
-			sv_btn_cost_visible = { sv_home = yes check_variable = { sv_tab = 0 } }
+			sv_btn_cost_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 0 } }
 			sv_btn_cost_click_enabled = { sv_managing = yes }
-			sv_btn_home_visible = { sv_home = yes check_variable = { sv_tab = 0 } }
+			sv_btn_home_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 0 } }
 			sv_btn_home_click_enabled = { sv_managing = yes }
-			sv_btn_away_visible = { sv_home = yes check_variable = { sv_tab = 0 } }
+			sv_btn_away_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 0 } }
 			sv_btn_away_click_enabled = { sv_managing = yes }
-			sv_ui_results_visible = { sv_home = yes check_variable = { sv_tab = 0 } }
-			sv_ui_results2_visible = { sv_home = yes check_variable = { sv_tab = 0 } }
-			sv_mark_chair_visible = { sv_home = yes OR = { tag = USA tag = CHI } check_variable = { sv_tab = 1 } }
-			sv_ui_chair_visible = { sv_home = yes check_variable = { sv_tab = 1 } }
-			sv_ui_alignment_visible = { sv_home = yes check_variable = { sv_tab = 1 } }
-			sv_ui_motion_visible = { sv_home = yes check_variable = { sv_tab = 1 } }
-			sv_btn_chair_visible = { sv_home = yes check_variable = { sv_tab = 1 } }
+			sv_ui_results_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 0 } }
+			sv_ui_results2_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 0 } }
+			sv_mark_chair_visible = { os_visible = no sv_home = yes OR = { tag = USA tag = CHI } check_variable = { sv_tab = 1 } }
+			sv_ui_chair_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 1 } }
+			sv_ui_alignment_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 1 } }
+			sv_ui_motion_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 1 } }
+			sv_btn_chair_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 1 } }
 			sv_btn_chair_click_enabled = { sv_lobby_active = yes }
-			sv_btn_rival_visible = { sv_home = yes check_variable = { sv_tab = 1 } }
+			sv_btn_rival_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 1 } }
 			sv_btn_rival_click_enabled = { sv_lobby_active = yes }
-			sv_btn_refresh_visible = { sv_home = yes check_variable = { sv_tab = 1 } }
-			sv_ui_pc_visible = { sv_home = yes OR = { tag = USA tag = CHI } check_variable = { sv_tab = 1 } }
-			sv_ui_terms_visible = { sv_home = yes OR = { tag = USA tag = CHI } check_variable = { sv_tab = 1 } }
-			sv_btn_propose_visible = { sv_home = yes OR = { tag = USA tag = CHI } check_variable = { sv_tab = 1 } }
+			sv_btn_refresh_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 1 } }
+			sv_ui_pc_visible = { os_visible = no sv_home = yes OR = { tag = USA tag = CHI } check_variable = { sv_tab = 1 } }
+			sv_ui_terms_visible = { os_visible = no sv_home = yes OR = { tag = USA tag = CHI } check_variable = { sv_tab = 1 } }
+			sv_btn_propose_visible = { os_visible = no sv_home = yes OR = { tag = USA tag = CHI } check_variable = { sv_tab = 1 } }
 			sv_btn_propose_click_enabled = { sv_pc_review = yes date > 2004.12.31 }
-			sv_btn_sign_visible = { sv_home = yes OR = { tag = USA tag = CHI } check_variable = { sv_tab = 1 } }
+			sv_btn_sign_visible = { os_visible = no sv_home = yes OR = { tag = USA tag = CHI } check_variable = { sv_tab = 1 } }
 			sv_btn_sign_click_enabled = { OR = { sv_pc_counter = yes sv_pc_reply = yes } sv_pc_funded = yes }
-			sv_btn_counter_visible = { sv_home = yes OR = { tag = USA tag = CHI } check_variable = { sv_tab = 1 } }
+			sv_btn_counter_visible = { os_visible = no sv_home = yes OR = { tag = USA tag = CHI } check_variable = { sv_tab = 1 } }
 			sv_btn_counter_click_enabled = { sv_pc_reply = yes }
-			sv_btn_deny_visible = { sv_home = yes OR = { tag = USA tag = CHI } check_variable = { sv_tab = 1 } }
+			sv_btn_deny_visible = { os_visible = no sv_home = yes OR = { tag = USA tag = CHI } check_variable = { sv_tab = 1 } }
 			sv_btn_deny_click_enabled = { sv_pc_live = yes OR = { sv_pc_review = yes sv_pc_reply = yes sv_pc_counter = yes } }
-			sv_ui_contract_visible = { sv_home = yes check_variable = { sv_tab = 2 } }
-			sv_ui_shortlist_visible = { sv_home = yes check_variable = { sv_tab = 2 } }
-			sv_ui_award_visible = { sv_home = yes check_variable = { sv_tab = 2 } }
-			sv_btn_rapid_visible = { sv_home = yes check_variable = { sv_tab = 2 } }
+			sv_ui_contract_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 2 } }
+			sv_ui_shortlist_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 2 } }
+			sv_ui_award_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 2 } }
+			sv_btn_rapid_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 2 } }
 			sv_btn_rapid_click_enabled = { sv_pay_a = yes }
-			sv_btn_standard_visible = { sv_home = yes check_variable = { sv_tab = 2 } }
+			sv_btn_standard_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 2 } }
 			sv_btn_standard_click_enabled = { sv_pay_b = yes }
-			sv_ui_source_visible = { sv_home = yes check_variable = { sv_tab = 2 } }
-			sv_ui_terms2_visible = { sv_home = yes check_variable = { sv_tab = 2 } }
-			sv_ui_partner_title_visible = { OR = { sv_home = no check_variable = { sv_tab = 3 } } }
-			sv_ui_export_visible = { OR = { sv_home = no check_variable = { sv_tab = 3 } } }
-			sv_btn_cycle_visible = { OR = { sv_home = no check_variable = { sv_tab = 3 } } }
+			sv_ui_source_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 2 } }
+			sv_ui_terms2_visible = { os_visible = no sv_home = yes check_variable = { sv_tab = 2 } }
+			sv_ui_partner_title_visible = { os_visible = no OR = { sv_home = no check_variable = { sv_tab = 3 } } }
+			sv_ui_export_visible = { os_visible = no OR = { sv_home = no check_variable = { sv_tab = 3 } } }
+			sv_btn_cycle_visible = { os_visible = no OR = { sv_home = no check_variable = { sv_tab = 3 } } }
 			sv_btn_cycle_click_enabled = { ai_race_full_mode = yes ai_race_active = yes check_variable = { global.ai_race_participants^num > 1 } }
-			sv_btn_host_visible = { OR = { sv_home = no check_variable = { sv_tab = 3 } } }
+			sv_btn_host_visible = { os_visible = no OR = { sv_home = no check_variable = { sv_tab = 3 } } }
 			sv_btn_host_click_enabled = { sv_can_host = yes }
-			sv_btn_buy_visible = { OR = { sv_home = no check_variable = { sv_tab = 3 } } }
+			sv_btn_buy_visible = { os_visible = no OR = { sv_home = no check_variable = { sv_tab = 3 } } }
 			sv_btn_buy_click_enabled = { sv_can_license = yes }
-			sv_btn_sell_visible = { OR = { sv_home = no check_variable = { sv_tab = 3 } } }
+			sv_btn_sell_visible = { os_visible = no OR = { sv_home = no check_variable = { sv_tab = 3 } } }
 			sv_btn_sell_click_enabled = { sv_can_supply = yes }
-			sv_ui_contracts_visible = { OR = { sv_home = no check_variable = { sv_tab = 3 } } }
-			sv_ui_lab_visible = { OR = { sv_home = no check_variable = { sv_tab = 3 } } }
-			sv_ui_model_visible = { OR = { sv_home = no check_variable = { sv_tab = 3 } } }
-			sv_btn_lease_visible = { OR = { sv_home = no check_variable = { sv_tab = 3 } } }
+			sv_ui_contracts_visible = { os_visible = no OR = { sv_home = no check_variable = { sv_tab = 3 } } }
+			sv_ui_lab_visible = { os_visible = no OR = { sv_home = no check_variable = { sv_tab = 3 } } }
+			sv_ui_model_visible = { os_visible = no OR = { sv_home = no check_variable = { sv_tab = 3 } } }
+			sv_btn_lease_visible = { os_visible = no OR = { sv_home = no check_variable = { sv_tab = 3 } } }
 			sv_btn_lease_click_enabled = { sv_can_rent = yes }
-			sv_btn_policy_visible = { OR = { sv_home = no check_variable = { sv_tab = 3 } } }
+			sv_btn_policy_visible = { os_visible = no OR = { sv_home = no check_variable = { sv_tab = 3 } } }
 			sv_btn_policy_click_enabled = { sv_home = yes ai_race_full_mode = yes ai_race_active = yes }
 		}
 	}
