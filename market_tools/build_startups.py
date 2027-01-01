@@ -65,6 +65,8 @@ CAMPAIGN_START = 2000
 TOKENS = ROOT / "common/synchronized_dynamic_tokens/MD_tokens.txt"
 TOKEN_NOTE = "# Venture startups, written by market_tools/build_startups.py"
 TOKEN = re.compile(r"[a-z0-9_]+")
+# How a real company left private hands. Invented companies are 0.
+KINDS = {"listed": 1, "acquired": 2, "bankrupt": 3, "private": 4}
 
 
 def load():
@@ -81,6 +83,8 @@ def load():
         until = date.fromisoformat(row["until"]) if row["until"] else None
         if not TOKEN.fullmatch(row["key"]) or not row["source"]:
             raise ValueError(f"Invalid startup row: {row['name']}")
+        if row["until_kind"] not in KINDS or (row["until_kind"] == "private") == bool(until):
+            raise ValueError(f"{row['name']} needs an end date, or none if still private")
         if until and until.year <= int(row["founded"]):
             raise ValueError(f"{row['name']} left private hands before it could be funded")
         real.append((len(names), row, until))
@@ -156,12 +160,16 @@ def write_tokens(tokens):
 
 def build():
     names, real = load()
+    kinds = [0] * len(names)
+    for company, row, _ in real:
+        kinds[company] = KINDS[row["until_kind"]]
     load_firms = block(
         "venture_load_firms",
         [
             f"add_to_array = {{ global.venture_firms = token:{token} }}"
             for token, _ in names
-        ],
+        ]
+        + [f"add_to_array = {{ global.venture_firm_kind = {kind} }}" for kind in kinds],
     )
     header = "\n".join(
         [

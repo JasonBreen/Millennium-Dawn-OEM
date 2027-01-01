@@ -7,6 +7,47 @@
 @venture_medium_market = 1.5
 @venture_large_gdp = 2000
 @venture_large_market = 2
+# Points a real company's later history adds to its failure risk and to its growth rolls.
+@venture_listed_risk = -4
+@venture_listed_tilt = 8
+@venture_acquired_risk = -4
+@venture_acquired_tilt = -8
+@venture_bankrupt_risk = 10
+@venture_bankrupt_tilt = -12
+@venture_private_risk = -6
+@venture_private_tilt = 4
+
+# Effect: venture_firm_record
+# Purpose: Reads how the company in a slot fared in history.
+# Parameters:
+# - venture_c (set by venture_review_portfolio): company slot from 0 to 6.
+# Output: venture_record_risk in points of failure risk and venture_record_tilt in points on the growth rolls.
+venture_firm_record = {
+	set_temp_variable = { venture_record_risk = 0 }
+	set_temp_variable = { venture_record_tilt = 0 }
+	set_temp_variable = { venture_record_firm = venture_firm^venture_c }
+	# 1 listed, 2 acquired, 3 bankrupt, 4 still private. Invented companies are 0.
+	if = {
+		limit = { check_variable = { global.venture_firm_kind^venture_record_firm = 1 } }
+		set_temp_variable = { venture_record_risk = @venture_listed_risk }
+		set_temp_variable = { venture_record_tilt = @venture_listed_tilt }
+	}
+	else_if = {
+		limit = { check_variable = { global.venture_firm_kind^venture_record_firm = 2 } }
+		set_temp_variable = { venture_record_risk = @venture_acquired_risk }
+		set_temp_variable = { venture_record_tilt = @venture_acquired_tilt }
+	}
+	else_if = {
+		limit = { check_variable = { global.venture_firm_kind^venture_record_firm = 3 } }
+		set_temp_variable = { venture_record_risk = @venture_bankrupt_risk }
+		set_temp_variable = { venture_record_tilt = @venture_bankrupt_tilt }
+	}
+	else_if = {
+		limit = { check_variable = { global.venture_firm_kind^venture_record_firm = 4 } }
+		set_temp_variable = { venture_record_risk = @venture_private_risk }
+		set_temp_variable = { venture_record_tilt = @venture_private_tilt }
+	}
+}
 
 # Sets venture_scale, the multiple of a 2000 round that this country's rounds and fund sizes run at.
 # venture_year_scale is left as a temp variable for callers that already size by GDP.
@@ -129,7 +170,8 @@ venture_assess_project = {
 	set_variable = { venture_minimum^venture_c = venture_floor }
 	set_variable = { venture_need^venture_c = { value = venture_base subtract = { value = venture_fit divide = 3 round = yes } multiply = venture_scale round = yes max = venture_floor } }
 	set_variable = { venture_duration^venture_c = { value = 1 subtract = { value = venture_fit multiply = 0.04 } multiply = venture_days round = yes } }
-	set_variable = { venture_risk^venture_c = { value = venture_odds subtract = venture_fit } }
+	venture_firm_record = yes
+	set_variable = { venture_risk^venture_c = { value = venture_odds subtract = venture_fit add = venture_record_risk max = 1 } }
 }
 
 # Effect: venture_open_round
