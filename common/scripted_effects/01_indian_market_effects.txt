@@ -334,7 +334,7 @@ indian_market_publish_quote = {
 	set_variable = {
 		global.indian_market_quotes^market_asset = {
 			value = global.indian_market_inr^market_asset
-			divide = market_inr_per_usd
+			divide = { value = market_inr_per_usd max = 0.01 }
 			multiply = 100
 			round = yes
 			divide = 100
@@ -1042,7 +1042,7 @@ indian_market_fill_order = {
 # - market_order_m (set by indian_market_fill_order): order size in millions of US dollars.
 world_market_buy = {
 	set_temp_variable = { market_cash_bn = { value = market_order_m divide = 1000 } }
-	set_temp_variable = { market_shares_k = { value = market_order_m multiply = 1000 divide = market_price divide = @world_market_buy_factor } }
+	set_temp_variable = { market_shares_k = { value = market_order_m multiply = 1000 divide = { value = market_price max = 0.01 } divide = @world_market_buy_factor } }
 	set_temp_variable = { market_impact_side = 1 }
 	world_market_order_impact = yes
 	set_temp_variable = { market_shares_k = { value = market_order_m multiply = 1000 divide = { value = market_price max = 0.01 } divide = @world_market_buy_factor } }
@@ -1109,7 +1109,7 @@ world_market_sell = {
 		set_temp_variable = { market_shares_k = market_held_k }
 		if = {
 			limit = { check_variable = { market_order_m < -1 } }
-			set_temp_variable = { market_shares_k = { value = market_order_m multiply = -1000 divide = market_price min = market_held_k } }
+			set_temp_variable = { market_shares_k = { value = market_order_m multiply = -1000 divide = { value = market_price max = 0.01 } min = market_held_k } }
 		}
 		set_temp_variable = { market_impact_side = -1 }
 		world_market_order_impact = yes
@@ -1127,7 +1127,7 @@ world_market_sell = {
 # - market_held_k (set by indian_market_fill_order): current holding in thousands of shares, above 0.
 # - market_shares_k: thousands of shares to sell, at most the holding.
 world_market_sell_shares = {
-	set_variable = { world_market_cost_m^market_asset = { value = market_held_k subtract = market_shares_k divide = market_held_k multiply = world_market_cost_m^market_asset } }
+	set_variable = { world_market_cost_m^market_asset = { value = market_held_k subtract = market_shares_k divide = { value = market_held_k max = 0.001 } multiply = world_market_cost_m^market_asset } }
 	subtract_from_variable = { indian_market_positions^market_asset = market_shares_k }
 	set_temp_variable = { market_price = { value = market_price multiply = @world_market_sell_factor } }
 	world_market_value_shares = yes
@@ -1346,7 +1346,7 @@ indian_market_archive_week = {
 					value = global.indian_market_inr^market_asset
 					subtract = global.indian_market_prior^market_asset
 					multiply = 100
-					divide = global.indian_market_prior^market_asset
+					divide = { value = global.indian_market_prior^market_asset max = 0.01 }
 				}
 			}
 		}
