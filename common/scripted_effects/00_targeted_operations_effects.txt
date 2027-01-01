@@ -259,6 +259,8 @@ TOP_take_custody = {
 	add_to_array = { TOP_custody_dates = global.date }
 	add_to_array = { TOP_custody_sequences = TOP_case_sequence }
 	add_to_array = { TOP_custody_interrogated = 0 }
+	set_temp_variable = { top_first_review = { value = global.num_days add = 28 } }
+	add_to_array = { TOP_custody_review = top_first_review }
 }
 
 # Reads TOP_custody_index, an array position from 0, in the custodian country.
@@ -278,6 +280,7 @@ TOP_remove_custody_row = {
 	remove_from_array = { array = TOP_custody_dates index = TOP_custody_index }
 	remove_from_array = { array = TOP_custody_sequences index = TOP_custody_index }
 	remove_from_array = { array = TOP_custody_interrogated index = TOP_custody_index }
+	remove_from_array = { array = TOP_custody_review index = TOP_custody_index }
 	clear_variable = TOP_selected_custody
 }
 
@@ -420,5 +423,38 @@ TOP_advance_exchange = {
 		remove_from_array = { array = TOP_inbox_captor index = 0 }
 		remove_from_array = { array = TOP_inbox_ticket index = 0 }
 		if = { limit = { check_variable = { TOP_inbox_captor^num > 0 } } TOP_show_exchange = yes }
+	}
+}
+
+TOP_review_custody = {
+	if = {
+		limit = { has_variable = TOP_exchange_sequence }
+		if = {
+			limit = { OR = { NOT = { var:TOP_exchange_recipient = { exists = yes } } has_war_with = var:TOP_exchange_recipient } }
+			var:TOP_exchange_recipient = { clear_variable = TOP_exchange_offer@PREV }
+			clear_variable = TOP_exchange_sequence
+			clear_variable = TOP_exchange_recipient
+		}
+	}
+	if = {
+		limit = {
+			check_variable = { TOP_custody_review^num > 0 }
+			NOT = { has_variable = TOP_exchange_sequence }
+			OR = { is_ai = yes AND = { check_variable = { TOP_management = 2 } check_variable = { TOP_permit_exchange = 1 } } }
+		}
+		for_loop_effect = {
+			start = 0
+			end = TOP_custody_review^num
+			value = top_cell_cursor
+			if = {
+				limit = { NOT = { check_variable = { TOP_custody_review^top_cell_cursor > global.num_days } } }
+				set_variable = { TOP_selected_custody = top_cell_cursor }
+				set_variable = { TOP_custody_review^top_cell_cursor = { value = global.num_days add = 90 } }
+				if = { limit = { TOP_can_offer_exchange = yes } TOP_offer_detainee_exchange = yes }
+				else_if = { limit = { is_ai = yes TOP_can_interrogate_detainee = yes } TOP_interrogate_detainee = yes }
+				clear_variable = TOP_selected_custody
+				set_temp_variable = { break = 1 }
+			}
+		}
 	}
 }

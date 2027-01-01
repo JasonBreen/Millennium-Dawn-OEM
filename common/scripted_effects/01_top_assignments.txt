@@ -52,10 +52,17 @@ TOP_register_assignment = {
 	set_temp_variable = { top_duration = TOP_due^TOP_row }
 	set_temp_variable = { top_category = TOP_family^TOP_row }
 	var:top_dest = {
+		set_temp_variable = { top_chance = 42 }
+		if = {
+			limit = { OR = { has_country_flag = TOP_vigilance AND = { has_country_flag = TOP_contract_watch check_variable = { top_category = 6 } } } }
+			multiply_temp_variable = { top_chance = 1.5 }
+		}
+		if = {
+			limit = { is_major_power = yes }
+			multiply_temp_variable = { top_chance = 1.25 }
+		}
 		random = {
-			chance = 42
-			modifier = { factor = 1.5 has_country_flag = TOP_vigilance }
-			modifier = { factor = 1.25 is_major_power = yes }
+			chance = top_chance
 			set_temp_variable = { top_save_row = TOP_row }
 			set_temp_variable = { top_id = top_identity }
 			set_temp_variable = { top_family = top_category }
@@ -208,6 +215,11 @@ TOP_resolve_assignment = {
 			set_temp_variable = { TOP_case_kind = 2 }
 			subtract_from_temp_variable = { TOP_case_method = 2 }
 		}
+		if = {
+			limit = { check_variable = { TOP_case_kind = 3 } has_country_flag = TOP_command_review }
+			clr_country_flag = TOP_command_review
+			add_political_power = 5
+		}
 		TOP_resolve_person_case = yes
 		set_variable = { TOP_verdict^TOP_row = TOP_case_result }
 
@@ -329,12 +341,15 @@ TOP_verify = {
 	}
 }
 TOP_record_hostility = {
+	set_variable = { TOP_recent_contact = TOP_subject^TOP_row }
 	set_temp_variable = { top_when = TOP_act^TOP_row }
 	var:TOP_subject^TOP_row = {
 		if = {
 			limit = { OR = { NOT = { has_variable = TOP_last_hostile@PREV } check_variable = { TOP_last_hostile@PREV < top_when } } }
 			set_variable = { TOP_last_hostile@PREV = top_when }
-			set_variable = { TOP_grievance@PREV = { value = top_when add = 180 } }
+			set_temp_variable = { top_expiry = top_when }
+			add_to_temp_variable = { top_expiry = 180 }
+			set_variable = { TOP_grievance@PREV = top_expiry }
 		}
 	}
 }

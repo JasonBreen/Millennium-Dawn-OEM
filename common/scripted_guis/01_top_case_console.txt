@@ -19,6 +19,46 @@ scripted_gui = {
 			}
 		}
 		triggers = {
+			TOP_ui_exchange_policy_visible = {
+				check_variable = { TOP_page = 6 }
+
+			}
+			TOP_ui_officials_visible = {
+				check_variable = { TOP_page = 6 }
+
+			}
+			TOP_ui_directory_visible = {
+				check_variable = { TOP_page = 1 }
+
+			}
+			TOP_ui_offices_visible = {
+				check_variable = { TOP_page = 8 }
+			}
+			TOP_ui_slate_visible = {
+				check_variable = { TOP_page = 8 }
+
+			}
+			TOP_ui_slate_click_enabled = {
+				has_political_power > 19 NOT = { has_country_flag = TOP_regency } OR = { has_country_flag = TOP_retained_caretakers NOT = { check_variable = { TOP_staff_party = ruling_party } } }
+			}
+			TOP_ui_caretaker_visible = {
+				check_variable = { TOP_page = 8 }
+
+			}
+			TOP_ui_caretaker_click_enabled = {
+				NOT = { has_country_flag = TOP_retained_caretakers }
+			}
+			TOP_ui_return_visible = {
+				check_variable = { TOP_page = 8 }
+
+			}
+			TOP_ui_term_visible = {
+				check_variable = { TOP_page = 8 }
+
+			}
+			TOP_ui_term_click_enabled = {
+				has_country_flag = TOP_regency has_variable = TOP_held_leader check_variable = { TOP_deputy = country_leader }
+			}
 			TOP_ui_challenge_visible = {
 				check_variable = { TOP_page = 4 }
 
@@ -66,16 +106,16 @@ scripted_gui = {
 				NOT = { OR = { check_variable = { TOP_page = 2 } check_variable = { TOP_page = 4 } } } has_country_flag = TOP_archive
 			}
 			TOP_ui_empty_visible = {
-				TOP_has_file = no NOT = { check_variable = { TOP_page = 2 } } NOT = { check_variable = { TOP_page = 6 } } NOT = { check_variable = { TOP_page = 7 } }
+				TOP_has_file = no NOT = { check_variable = { TOP_page = 2 } } NOT = { check_variable = { TOP_page = 6 } } NOT = { check_variable = { TOP_page = 7 } } NOT = { check_variable = { TOP_page = 8 } }
 			}
 			TOP_ui_headline_visible = {
-				TOP_has_file = yes NOT = { check_variable = { TOP_page = 2 } } NOT = { check_variable = { TOP_page = 6 } } NOT = { check_variable = { TOP_page = 7 } }
+				TOP_has_file = yes NOT = { check_variable = { TOP_page = 2 } } NOT = { check_variable = { TOP_page = 6 } } NOT = { check_variable = { TOP_page = 7 } } NOT = { check_variable = { TOP_page = 8 } }
 			}
 			TOP_ui_summary_visible = {
-				TOP_has_file = yes NOT = { check_variable = { TOP_page = 2 } } NOT = { check_variable = { TOP_page = 6 } } NOT = { check_variable = { TOP_page = 7 } }
+				TOP_has_file = yes NOT = { check_variable = { TOP_page = 2 } } NOT = { check_variable = { TOP_page = 6 } } NOT = { check_variable = { TOP_page = 7 } } NOT = { check_variable = { TOP_page = 8 } }
 			}
 			TOP_ui_findings_visible = {
-				TOP_has_file = yes NOT = { check_variable = { TOP_page = 2 } } NOT = { check_variable = { TOP_page = 6 } } NOT = { check_variable = { TOP_page = 7 } } NOT = { check_variable = { TOP_page = 4 } }
+				TOP_has_file = yes NOT = { check_variable = { TOP_page = 2 } } NOT = { check_variable = { TOP_page = 6 } } NOT = { check_variable = { TOP_page = 7 } } NOT = { check_variable = { TOP_page = 8 } } NOT = { check_variable = { TOP_page = 4 } }
 			}
 			TOP_ui_liaison_visible = {
 				check_variable = { TOP_page = 4 } TOP_has_file = yes
@@ -496,6 +536,46 @@ scripted_gui = {
 			}
 		}
 		effects = {
+			TOP_ui_exchange_policy_click = {
+				if = { limit = { check_variable = { TOP_permit_exchange = 1 } } set_variable = { TOP_permit_exchange = 0 } }
+				else = { set_variable = { TOP_permit_exchange = 1 } }
+			}
+			TOP_ui_officials_click = {
+				set_variable = { TOP_page = 8 }
+				TOP_staff_review = yes
+			}
+			TOP_ui_directory_click = {
+				set_variable = { TOP_page = 8 }
+				TOP_staff_review = yes
+			}
+			TOP_ui_slate_click = {
+				if = {
+					limit = { has_political_power > 19 NOT = { has_country_flag = TOP_regency } OR = { has_country_flag = TOP_retained_caretakers NOT = { check_variable = { TOP_staff_party = ruling_party } } } }
+					add_political_power = -20
+					set_variable = { TOP_staff_party = ruling_party }
+					clr_country_flag = TOP_retained_caretakers
+					TOP_staff_review = yes
+				}
+			}
+			TOP_ui_caretaker_click = {
+				if = {
+					limit = { NOT = { has_country_flag = TOP_retained_caretakers } }
+					set_country_flag = TOP_retained_caretakers
+					TOP_install_staff = yes
+				}
+			}
+			TOP_ui_return_click = {
+				set_variable = { TOP_page = 6 }
+			}
+			TOP_ui_term_click = {
+				if = {
+					limit = { has_country_flag = TOP_regency has_variable = TOP_held_leader check_variable = { TOP_deputy = country_leader } }
+					clr_country_flag = TOP_regency
+					add_to_variable = { TOP_current_term = 1 }
+					set_variable = { TOP_term_date = global.date }
+					TOP_install_staff = yes
+				}
+			}
 			TOP_ui_challenge_click = {
 				if = {
 					limit = { TOP_can_challenge = yes }

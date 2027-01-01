@@ -26,6 +26,20 @@ As Peru, investigate Brazil through political intelligence after the funded high
 
 An order against a leader costs 50 political power through the National Service. The person and party must still hold office at resolution. Capture can put a deputy in charge for up to 120 days. Release, exchange or recovery can restore the captive while the appointment is temporary. Elections and permanent succession stand. An outstanding exchange locks the detainee until the offer is answered or withdrawn.
 
+### Keep track of appointments
+
+**Officeholders** shows the ministers for defense and foreign affairs, the intelligence director and the deputy candidate. Their start dates belong to your campaign. The timeline retains the names and appointments that were active when each decision was made. If an inquiry removes an official, a successor cannot be dismissed for the same decision.
+
+The game uses July cabinet snapshots to nominate historical candidates. The first slate uses July 1999. Each new July brings the next available slate through 2025. These dates identify candidate pools. They do not establish exact dates of accession. An intelligence adviser you appoint in the national political system takes precedence. A different ruling party can keep caretakers or seat the current slate. Offices without a named candidate continue to function worldwide. A deputy can take office only when the incumbent and government match the succession rule.
+
+The roster adapts names, portfolios and annual records from Jacob Nyrup and Stuart Bramwell's [WhoGov dataset](https://doi.org/10.18710/OLPOZK), distributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The mod maps national codes, filters officeholders, normalizes names and supplies alternate succession paths. The historical records describe real people. Investigations and decisions in the campaign are fictional. The early American intelligence appointments also draw on the CIA's [directors and tenure table](https://www.cia.gov/static/c050e9d29b6a04b639f050d6555e35c6/The-Work-of-a-Nation.pdf).
+
+### Respond to national events
+
+Hungary can pursue a second look at disputed election records. Sweden can revisit a delayed investigation. German procurement choices and domestic surveillance scandals leave files that can resurface under a new administration. The original events still control their rewards. Offering redress in a raid closes the relevant record without ending a war.
+
+A verified investigation can prompt another government to decide whether to cooperate. For example, Chile answers a Peruvian extradition request and Morocco decides whether to join the Madrid inquiry. A named subject in another country is not proof of state sponsorship. Intelligence agreements and case files preserve the original source when a partner passes on the same report.
+
 ### Handle a crisis
 
 An incident can be genuine while the attribution is wrong. **Cabinet** allows public accusations on unconfirmed intelligence. Allow the accused 28 days to reply. Domestic approval depends on the government. A verified severe incident allows a 35-day emergency window at a cost of 75 political power and 4% stability. Emergency powers trigger a review after 42 days.

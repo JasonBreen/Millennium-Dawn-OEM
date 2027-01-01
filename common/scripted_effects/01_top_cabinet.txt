@@ -18,6 +18,7 @@ TOP_accuse = {
 		TOP_log_decision = yes
 
 		if = { limit = { check_variable = { TOP_certainty^TOP_row = 0 } } add_stability = -0.01 }
+		set_variable = { TOP_recent_contact = TOP_subject^TOP_row }
 		set_temp_variable = { top_home = THIS }
 		set_temp_variable = { top_index = TOP_row }
 		set_temp_variable = { top_ref = TOP_id^TOP_row }
@@ -137,6 +138,7 @@ TOP_use_authority = {
 		}
 		if = {
 			limit = { check_variable = { top_use = 2 } }
+			log = "[GetDateText] [This.GetTag] TOP declaration case [?TOP_id^TOP_row] mandate [?TOP_mandate^TOP_row] roots [?TOP_roots^TOP_row] emergency risk [?TOP_urgent_threat^TOP_row]"
 			declare_war_on = { target = var:TOP_subject^TOP_row type = topple_government }
 		}
 		else = {
@@ -162,11 +164,14 @@ TOP_use_authority = {
 }
 TOP_settle = {
 	set_temp_variable = { top_settled = TOP_id^TOP_row }
-	var:TOP_subject^TOP_row = {
-		if = { limit = { check_variable = { TOP_crisis_case@PREV = top_settled } } clear_variable = TOP_crisis@PREV clear_variable = TOP_crisis_case@PREV }
-		clear_variable = TOP_grievance@PREV
-		clear_variable = TOP_designation@PREV
-		set_variable = { TOP_detente@PREV = { value = global.num_days add = 180 } }
+	if = {
+		limit = { NOT = { check_variable = { TOP_reason^TOP_row = 8 } } }
+		var:TOP_subject^TOP_row = {
+			if = { limit = { check_variable = { TOP_crisis_case@PREV = top_settled } } clear_variable = TOP_crisis@PREV clear_variable = TOP_crisis_case@PREV }
+			clear_variable = TOP_grievance@PREV
+			clear_variable = TOP_designation@PREV
+			set_variable = { TOP_detente@PREV = { value = global.num_days add = 180 } }
+		}
 	}
 	set_temp_variable = { top_action = 16 }
 	TOP_log_decision = yes
@@ -254,12 +259,16 @@ TOP_disclose = {
 			add_stability = -0.04
 			if = {
 				limit = { check_variable = { TOP_appointment^TOP_row = TOP_director_term } }
-				add_to_variable = { TOP_director_term = 1 }
+				set_variable = { TOP_barred_director = TOP_serving_director }
+				set_variable = { TOP_last_censure = global.date }
+				TOP_install_staff = yes
 				set_country_flag = { flag = TOP_director_vacancy days = 90 }
 			}
 			if = {
 				limit = { check_variable = { TOP_cost^TOP_row = TOP_minister_term } }
-				add_to_variable = { TOP_minister_term = 1 }
+				set_variable = { TOP_barred_defense = TOP_serving_defense }
+				set_variable = { TOP_last_censure = global.date }
+				TOP_install_staff = yes
 				add_political_power = -25
 			}
 			if = {
@@ -275,7 +284,19 @@ TOP_disclose = {
 				}
 			}
 		}
-		var:TOP_subject^TOP_row = { add_opinion_modifier = { target = PREV modifier = violated_territorial_sovereignty } }
+		if = {
+			limit = { NOT = { check_variable = { TOP_subject^TOP_row = THIS } } }
+			var:TOP_subject^TOP_row = { add_opinion_modifier = { target = PREV modifier = violated_territorial_sovereignty } }
+		}
+		if = {
+			limit = { has_idea = intelligence_community }
+			set_temp_variable = { temp_opinion = -10 }
+			change_intelligence_community_opinion = yes
+		}
+		if = {
+			limit = { check_variable = { TOP_story^TOP_row = 16 } }
+			set_country_flag = { flag = TOP_contract_watch days = 180 }
+		}
 	}
 	set_temp_variable = { top_action = 20 }
 	TOP_log_decision = yes
@@ -286,7 +307,7 @@ TOP_compensate = {
 	add_political_power = -40
 	add_to_variable = { TOP_spent^TOP_row = 40 }
 
-	var:TOP_subject^TOP_row = { add_political_power = 20 }
+	if = { limit = { NOT = { check_variable = { TOP_subject^TOP_row = THIS } } } var:TOP_subject^TOP_row = { add_political_power = 20 } }
 	set_temp_variable = { top_action = 21 }
 	TOP_log_decision = yes
 

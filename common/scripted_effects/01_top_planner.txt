@@ -13,6 +13,8 @@ TOP_weekly_service = {
 		add_to_variable = { TOP_current_term = 1 }
 	}
 	TOP_check_succession = yes
+	if = { limit = { check_variable = { TOP_custody_sequences^num > 0 } } TOP_review_custody = yes }
+	TOP_staff_if_needed = yes
 	if = {
 		limit = { check_variable = { TOP_active^num > 0 } }
 		# Walk backwards. Removing a resolved row cannot skip another pending file.
@@ -30,11 +32,21 @@ TOP_weekly_service = {
 	}
 	if = {
 		limit = { TOP_can_plan = yes }
+		set_temp_variable = { top_chance = 3 }
+		if = {
+			limit = { is_major_power = yes }
+			multiply_temp_variable = { top_chance = 2 }
+		}
+		if = {
+			limit = { is_historical_focus_on = yes has_war = no }
+			multiply_temp_variable = { top_chance = 0.55 }
+		}
+		if = {
+			limit = { has_variable = TOP_captor }
+			multiply_temp_variable = { top_chance = 5 }
+		}
 		random = {
-			chance = 3
-			modifier = { factor = 2 is_major_power = yes }
-			modifier = { factor = 0.55 is_historical_focus_on = yes has_war = no }
-			modifier = { factor = 5 has_variable = TOP_captor }
+			chance = top_chance
 			TOP_choose_assignment = yes
 		}
 	}
@@ -69,10 +81,17 @@ TOP_progress_record = {
 	}
 	else_if = {
 		limit = { check_variable = { TOP_phase^TOP_row = 9 } }
+		set_temp_variable = { top_chance = 4 }
+		if = {
+			limit = { NOT = { check_variable = { TOP_term^TOP_row = TOP_current_term } } }
+			multiply_temp_variable = { top_chance = 4 }
+		}
+		if = {
+			limit = { NOT = { check_variable = { TOP_joint^TOP_row = 0 } } }
+			multiply_temp_variable = { top_chance = 2 }
+		}
 		random = {
-			chance = 4
-			modifier = { factor = 4 NOT = { check_variable = { TOP_term^TOP_row = TOP_current_term } } }
-			modifier = { factor = 2 NOT = { check_variable = { TOP_joint^TOP_row = 0 } } }
+			chance = top_chance
 			TOP_disclose = yes
 			TOP_alert_desk = yes
 		}
@@ -134,7 +153,6 @@ TOP_progress_record = {
 		else_if = {
 			limit = {
 				is_ai = yes
-				has_global_flag = TOP_ai_escalation_validated
 				TOP_can_request_emergency = yes
 				TOP_ai_ready = yes
 				check_variable = { TOP_urgent_threat^TOP_row = 1 }
@@ -153,10 +171,14 @@ TOP_progress_record = {
 			TOP_authorize = yes
 		}
 		else_if = {
-			limit = { is_ai = yes has_global_flag = TOP_ai_escalation_validated TOP_can_declare = yes TOP_ai_ready = yes }
+			limit = { is_ai = yes TOP_can_declare = yes TOP_ai_ready = yes }
+			set_temp_variable = { top_chance = 8 }
+			if = {
+				limit = { is_historical_focus_on = yes }
+				multiply_temp_variable = { top_chance = 0.2 }
+			}
 			random = {
-				chance = 8
-				modifier = { factor = 0.2 is_historical_focus_on = yes }
+				chance = top_chance
 				set_temp_variable = { top_use = 2 }
 				TOP_use_authority = yes
 			}
@@ -268,18 +290,44 @@ TOP_choose_assignment = {
 	}
 
 	else = {
-		random_neighbor_country = {
-			limit = {
-				exists = yes
-				OR = {
-					has_war_with = PREV
-					TOP_serious_rival = yes
-					has_opinion = { target = PREV value < -20 }
-					has_stability < 0.35
-				}
+		if = {
+			limit = { has_variable = TOP_recent_contact var:TOP_recent_contact = { exists = yes NOT = { tag = ROOT } OR = { TOP_serious_rival = yes check_variable = { TOP_crisis@ROOT > global.num_days } } } }
+			random = {
+				chance = 60
+				set_temp_variable = { top_destination = TOP_recent_contact }
+				set_temp_variable = { top_reason = 1 }
 			}
-			set_temp_variable = { top_destination = THIS }
-			set_temp_variable = { top_reason = 1 }
+		}
+		if = {
+			limit = { has_war = yes check_variable = { top_reason = 0 } }
+			random_enemy_country = {
+				limit = { exists = yes NOT = { PREV = { has_variable = TOP_running@PREV } } }
+				set_temp_variable = { top_destination = THIS }
+				set_temp_variable = { top_reason = 1 }
+			}
+		}
+		if = {
+			limit = { check_variable = { top_reason = 0 } }
+			random = {
+				chance = 45
+				TOP_consider_rivals = yes
+			}
+		}
+		if = {
+			limit = { check_variable = { top_reason = 0 } }
+			random_neighbor_country = {
+				limit = {
+					exists = yes
+					OR = {
+						has_war_with = PREV
+						TOP_serious_rival = yes
+						has_opinion = { target = PREV value < -20 }
+						has_stability < 0.35
+					}
+				}
+				set_temp_variable = { top_destination = THIS }
+				set_temp_variable = { top_reason = 1 }
+			}
 		}
 		if = {
 			limit = { check_variable = { top_reason = 1 } }
@@ -294,14 +342,17 @@ TOP_choose_assignment = {
 			if = {
 				limit = {
 					is_ai = yes
-					has_global_flag = TOP_ai_escalation_validated
 					has_political_power > 149
 					has_stability > 0.49
 					var:top_destination = { TOP_leader_case_target = yes OR = { has_war_with = PREV check_variable = { TOP_crisis@PREV > global.num_days } } }
 				}
+				set_temp_variable = { top_chance = 6 }
+				if = {
+					limit = { is_historical_focus_on = yes }
+					multiply_temp_variable = { top_chance = 0.25 }
+				}
 				random = {
-					chance = 6
-					modifier = { factor = 0.25 is_historical_focus_on = yes }
+					chance = top_chance
 					set_temp_variable = { top_mission = 1 }
 					random_list = {
 						70 = { set_temp_variable = { top_method = 2 } }
@@ -314,5 +365,112 @@ TOP_choose_assignment = {
 	if = {
 		limit = { check_variable = { top_reason > 0 } TOP_can_investigate = yes }
 		TOP_begin_assignment = yes
+	}
+}
+
+TOP_consider_rivals = {
+	set_temp_variable = { top_candidate = 0 }
+	if = {
+		limit = { original_tag = ALB }
+		set_temp_variable = { top_candidate = SER }
+	}
+	else_if = {
+		limit = { original_tag = ARM }
+		set_temp_variable = { top_candidate = AZE }
+	}
+	else_if = {
+		limit = { original_tag = AZE }
+		set_temp_variable = { top_candidate = ARM }
+	}
+	else_if = {
+		limit = { original_tag = CHI }
+		random_list = {
+			1 = { set_temp_variable = { top_candidate = TAI } }
+			1 = { set_temp_variable = { top_candidate = USA } }
+		}
+	}
+	else_if = {
+		limit = { original_tag = GRE }
+		set_temp_variable = { top_candidate = TUR }
+	}
+	else_if = {
+		limit = { original_tag = ISR }
+		set_temp_variable = { top_candidate = PER }
+	}
+	else_if = {
+		limit = { original_tag = JAP }
+		set_temp_variable = { top_candidate = KOR }
+	}
+	else_if = {
+		limit = { original_tag = KOR }
+		random_list = {
+			1 = { set_temp_variable = { top_candidate = JAP } }
+			1 = { set_temp_variable = { top_candidate = NKO } }
+		}
+	}
+	else_if = {
+		limit = { original_tag = KYR }
+		set_temp_variable = { top_candidate = TAJ }
+	}
+	else_if = {
+		limit = { original_tag = NKO }
+		set_temp_variable = { top_candidate = KOR }
+	}
+	else_if = {
+		limit = { original_tag = PAK }
+		set_temp_variable = { top_candidate = RAJ }
+	}
+	else_if = {
+		limit = { original_tag = PER }
+		random_list = {
+			1 = { set_temp_variable = { top_candidate = ISR } }
+			1 = { set_temp_variable = { top_candidate = SAU } }
+		}
+	}
+	else_if = {
+		limit = { original_tag = RAJ }
+		set_temp_variable = { top_candidate = PAK }
+	}
+	else_if = {
+		limit = { original_tag = SAU }
+		set_temp_variable = { top_candidate = PER }
+	}
+	else_if = {
+		limit = { original_tag = SER }
+		set_temp_variable = { top_candidate = ALB }
+	}
+	else_if = {
+		limit = { original_tag = SOV }
+		set_temp_variable = { top_candidate = USA }
+	}
+	else_if = {
+		limit = { original_tag = TAI }
+		set_temp_variable = { top_candidate = CHI }
+	}
+	else_if = {
+		limit = { original_tag = TAJ }
+		set_temp_variable = { top_candidate = KYR }
+	}
+	else_if = {
+		limit = { original_tag = TUR }
+		set_temp_variable = { top_candidate = GRE }
+	}
+	else_if = {
+		limit = { original_tag = USA }
+		random_list = {
+			1 = { set_temp_variable = { top_candidate = CHI } }
+			1 = { set_temp_variable = { top_candidate = SOV } }
+		}
+	}
+
+	if = {
+		limit = {
+			NOT = { check_variable = { top_candidate = 0 } }
+			var:top_candidate = { exists = yes NOT = { tag = ROOT } TOP_serious_rival = yes }
+			NOT = { has_variable = TOP_running@var:top_candidate }
+			NOT = { is_in_faction_with = var:top_candidate }
+		}
+		set_temp_variable = { top_destination = top_candidate }
+		set_temp_variable = { top_reason = 1 }
 	}
 }
