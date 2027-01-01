@@ -1,0 +1,166 @@
+scripted_gui = {
+	venture_desk_gui = {
+		context_type = player_context
+		window_name = "venture_desk"
+		visible = { has_country_flag = venture_desk_open }
+
+		dynamic_lists = {
+			venture_companies = { array = venture_lines entry_container = "venture_company_entry" }
+			venture_deal_list = { array = venture_deals entry_container = "venture_deal_entry" }
+			venture_abroad = { array = venture_abroad_name entry_container = "venture_abroad_entry" }
+			venture_partners = { array = venture_partner_list entry_container = "venture_partner_entry" }
+			venture_listed = { array = venture_listed_name entry_container = "venture_listed_entry" }
+			venture_funds = { array = venture_sector_list entry_container = "venture_fund_entry" }
+		}
+
+		effects = {
+			venture_desk_close_click = { clr_country_flag = venture_desk_open }
+			venture_desk_markets_click = {
+				clr_country_flag = venture_desk_open
+				world_market_open_terminal = yes
+			}
+			venture_tab_0_click = {
+				set_variable = { venture_desk_tab = 0 }
+				venture_refresh_desk = yes
+			}
+			venture_tab_1_click = {
+				set_variable = { venture_desk_tab = 1 }
+				venture_refresh_desk = yes
+				venture_pick_deal = yes
+			}
+			venture_tab_2_click = {
+				set_variable = { venture_desk_tab = 2 }
+				venture_refresh_desk = yes
+			}
+			venture_tab_3_click = {
+				set_variable = { venture_desk_tab = 3 }
+				venture_refresh_desk = yes
+			}
+			venture_row_click = {
+				set_variable = { venture_company = v }
+				set_variable = { venture_ask_result = 0 }
+				venture_refresh_deal = yes
+			}
+			venture_deal_row_click = {
+				set_variable = { venture_company = v }
+				set_variable = { venture_ask_result = 0 }
+				venture_refresh_deal = yes
+			}
+			venture_fund_row_click = {
+				set_variable = { venture_desk_sector = v }
+				venture_refresh_funds = yes
+			}
+			venture_partner_row_click = {
+				set_temp_variable = { venture_c = venture_company }
+				set_temp_variable = { venture_candidate = v }
+				venture_invite_partner = yes
+				venture_refresh_desk = yes
+			}
+			venture_pass_click = {
+				set_temp_variable = { venture_c = venture_company }
+				set_temp_variable = { venture_passed = 1 }
+				venture_decline_round = yes
+				venture_refresh_desk = yes
+				venture_pick_deal = yes
+			}
+			venture_listed_row_click = {
+				set_variable = { venture_listed_pick = i }
+				venture_refresh_listed = yes
+			}
+			venture_sell_click = {
+				set_temp_variable = { venture_row = venture_listed_pick }
+				venture_sell_listing = yes
+				venture_refresh_desk = yes
+			}
+			venture_sell_all_click = {
+				venture_sell_listings = yes
+				venture_refresh_desk = yes
+			}
+			venture_size_10_click = { set_variable = { venture_desk_size = 10 } }
+			venture_size_20_click = { set_variable = { venture_desk_size = 20 } }
+			venture_size_50_click = { set_variable = { venture_desk_size = 50 } }
+			venture_size_100_click = { set_variable = { venture_desk_size = 100 } }
+			venture_open_diverse_click = {
+				set_temp_variable = { venture_kind = venture_desk_sector }
+				set_temp_variable = { venture_budget = venture_desk_size }
+				set_temp_variable = { venture_plan = 0 }
+				venture_open_fund = yes
+				venture_refresh_desk = yes
+			}
+			venture_open_focused_click = {
+				set_temp_variable = { venture_kind = venture_desk_sector }
+				set_temp_variable = { venture_budget = venture_desk_size }
+				set_temp_variable = { venture_plan = 1 }
+				venture_open_fund = yes
+				venture_refresh_desk = yes
+			}
+			venture_add_click = {
+				set_temp_variable = { venture_kind = venture_desk_sector }
+				set_temp_variable = { venture_budget = venture_desk_size }
+				venture_add_capital = yes
+				venture_refresh_desk = yes
+			}
+			venture_priority_next_click = { venture_next_priority = yes }
+			venture_wind_down_click = {
+				set_temp_variable = { venture_kind = venture_desk_sector }
+				venture_return_cash = yes
+				venture_refresh_desk = yes
+			}
+		}
+
+		triggers = {
+			venture_page_0_visible = { NOT = { check_variable = { venture_desk_tab > 0 } } }
+			venture_page_1_visible = { check_variable = { venture_desk_tab = 1 } }
+			venture_page_2_visible = { check_variable = { venture_desk_tab = 2 } }
+			venture_page_3_visible = { check_variable = { venture_desk_tab = 3 } }
+			venture_deal_box_visible = { check_variable = { venture_pitch^venture_company = 1 } }
+			venture_partner_box_visible = { check_variable = { venture_pitch^venture_company = 1 } }
+			venture_deals_empty_visible = { check_variable = { venture_deals^num = 0 } }
+			venture_abroad_empty_visible = { check_variable = { venture_abroad_name^num = 0 } }
+			venture_listed_empty_visible = { check_variable = { venture_listed_name^num = 0 } }
+			venture_desk_markets_click_enabled = { has_global_flag = indian_market_opened }
+			venture_pass_click_enabled = { check_variable = { venture_pitch^venture_company = 1 } }
+			venture_sell_click_enabled = {
+				check_variable = { venture_listed_name^num > 0 }
+				check_variable = { venture_listed_status = 0 }
+			}
+			venture_sell_all_click_enabled = { check_variable = { venture_listed_open > 0 } }
+			venture_open_diverse_click_enabled = {
+				check_variable = { venture_desk_fund = 0 }
+				venture_desk_can_pay = yes
+			}
+			venture_open_focused_click_enabled = {
+				check_variable = { venture_desk_fund = 0 }
+				venture_desk_can_pay = yes
+			}
+			venture_add_click_enabled = {
+				check_variable = { venture_desk_fund > 0 }
+				venture_desk_can_pay = yes
+			}
+			venture_priority_next_click_enabled = { check_variable = { venture_desk_fund > 0 } }
+			venture_wind_down_click_enabled = {
+				check_variable = { venture_desk_fund > 0 }
+				venture_can_return_cash = yes
+			}
+		}
+
+		properties = {
+			venture_tab_0 = { image = "[GetVentureTab0]" }
+			venture_tab_1 = { image = "[GetVentureTab1]" }
+			venture_tab_2 = { image = "[GetVentureTab2]" }
+			venture_tab_3 = { image = "[GetVentureTab3]" }
+			venture_row = { image = "[GetVentureCompanyRow]" }
+			venture_deal_row = { image = "[GetVentureCompanyRow]" }
+			venture_listed_row = { image = "[GetVentureListedRow]" }
+			venture_fund_row = { image = "[GetVentureSectorSprite]" }
+		}
+
+		ai_enabled = { always = no }
+	}
+
+	venture_desk_launch_gui = {
+		context_type = decision_category
+		window_name = "venture_desk_launch"
+		effects = { venture_desk_open_click = { venture_open_desk = yes } }
+	}
+}

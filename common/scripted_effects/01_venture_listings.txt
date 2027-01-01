@@ -1,0 +1,209 @@
+@venture_slots = 7
+@venture_sectors = 5
+@venture_exit_gap = 91
+# Days before listed shares can be sold.
+@venture_lockup_days = 180
+# Listed startups swing harder than the exchange they trade on.
+@venture_listing_beta = 1.3
+# Trade buyers pay less for a company that never got to list.
+@venture_trade_sale_share = 0.8
+
+# Effect: venture_find_venue
+# Purpose: Finds the exchange that lists the scoped country's companies.
+# Output: market_venue is the home exchange, or Nasdaq for countries without one.
+venture_find_venue = {
+	set_temp_variable = { market_venue = 3 }
+	set_temp_variable = { venture_found = 0 }
+	for_each_loop = {
+		array = global.world_market_home
+		index = venture_step
+		value = venture_home
+		break = venture_found
+		if = {
+			limit = { check_variable = { venture_home = THIS.id } }
+			set_temp_variable = { market_venue = venture_step }
+			set_temp_variable = { venture_found = 1 }
+		}
+	}
+}
+
+# Effect: venture_try_listing
+# Purpose: Lists a mature company, waits for a better market, or gives up and finds a buyer.
+# Parameters:
+# - venture_c (set by venture_review_portfolio): company slot from 0 to 6.
+venture_try_listing = {
+	venture_find_venue = yes
+	if = {
+		limit = { venture_window_open = yes }
+		venture_list_company = yes
+	}
+	else_if = {
+		limit = { check_variable = { venture_deadline^venture_c > global.num_days } }
+		set_variable = { venture_news^venture_c = 17 }
+		set_variable = { venture_due^venture_c = { value = global.num_days add = 7 } }
+	}
+	else = {
+		multiply_variable = { venture_price^venture_c = @venture_trade_sale_share }
+		set_variable = { venture_news^venture_c = 18 }
+		set_variable = { venture_stage^venture_c = 4 }
+		set_variable = { venture_due^venture_c = { value = global.num_days add = 28 } }
+	}
+}
+
+# Effect: venture_list_company
+# Purpose: Prices the listing by demand and market mood, then moves every fund's stake to its
+# own listed holding so the company slot is free again.
+# Parameters:
+# - venture_c (set by venture_review_portfolio): company slot from 0 to 6.
+# - market_venue (set by venture_find_venue): exchange index.
+venture_list_company = {
+	set_temp_variable_to_random = { var = venture_roll min = 0 max = 100 integer = yes }
+	set_temp_variable = { venture_demand = 1 }
+	if = {
+		limit = { check_variable = { venture_roll < 20 } }
+		set_temp_variable = { venture_demand = 0.7 }
+	}
+	else_if = {
+		limit = { check_variable = { venture_roll > 89 } }
+		set_temp_variable = { venture_demand = 3 }
+	}
+	else_if = {
+		limit = { check_variable = { venture_roll > 64 } }
+		set_temp_variable = { venture_demand = 1.5 }
+	}
+	set_variable = {
+		venture_price^venture_c = {
+			value = global.world_market_pressure^market_venue
+			multiply = 0.005
+			add = 1
+			multiply = venture_demand
+			multiply = venture_price^venture_c
+		}
+	}
+	clear_temp_array = venture_sector_cost
+	clear_temp_array = venture_sector_gain
+	resize_temp_array = { array = venture_sector_cost size = @venture_sectors value = 0 }
+	resize_temp_array = { array = venture_sector_gain size = @venture_sectors value = 0 }
+	for_loop_effect = {
+		start = 1
+		end = venture_sector^num
+		value = venture_f
+		set_temp_variable = { venture_pos = { value = venture_f multiply = @venture_slots add = venture_c } }
+		if = {
+			limit = { check_variable = { venture_basis^venture_pos > 0 } }
+			set_temp_variable = { venture_cost = venture_basis^venture_pos }
+			set_temp_variable = { venture_sale = { value = venture_units^venture_pos multiply = venture_price^venture_c } }
+			venture_score_exit = yes
+			set_temp_variable = { venture_held = venture_units^venture_pos }
+			set_temp_variable = { venture_quote = venture_price^venture_c }
+			set_temp_variable = { venture_label = venture_name^venture_c }
+			venture_add_listing = yes
+			add_to_variable = { venture_outside^venture_f = venture_cost }
+			set_variable = { venture_round^venture_pos = 0 }
+			set_variable = { venture_basis^venture_pos = 0 }
+			set_variable = { venture_units^venture_pos = 0 }
+		}
+	}
+	venture_score_sectors = yes
+	set_temp_variable = { venture_listed = 1 }
+	venture_settle_partner = yes
+	set_variable = { venture_news^venture_c = 16 }
+	set_variable = { venture_stage^venture_c = 0 }
+	set_variable = { venture_due^venture_c = { value = global.num_days add = @venture_exit_gap } }
+	set_temp_variable = { wire_kind = 11 }
+	set_temp_variable = { wire_asset = market_venue }
+	set_temp_variable = { wire_value = venture_name^venture_c }
+	world_wire_post = yes
+	log = "[GetDateText]: [This.GetName] Venture listing company [?venture_c] exchange [?market_venue] price [?venture_price^venture_c]"
+}
+
+# Effect: venture_add_listing
+# Purpose: Adds a holding of newly listed shares to one of the scoped country's funds.
+# Parameters:
+# - venture_f: fund slot, starting at 1.
+# - venture_cost: what the fund paid, in millions of US dollars.
+# - venture_held: shares in millions.
+# - venture_quote: listing price per share.
+# - venture_label: name token of the company.
+# - market_venue (set by venture_find_venue): exchange index.
+venture_add_listing = {
+	set_temp_variable = { venture_unlock = { value = global.num_days add = @venture_lockup_days } }
+	add_to_array = { venture_listed_name = venture_label }
+	add_to_array = { venture_listed_fund = venture_f }
+	add_to_array = { venture_listed_units = venture_held }
+	add_to_array = { venture_listed_basis = venture_cost }
+	add_to_array = { venture_listed_price = venture_quote }
+	add_to_array = { venture_listed_venue = market_venue }
+	add_to_array = { venture_listed_until = venture_unlock }
+}
+
+# Moves each listed holding with its exchange. Closed exchanges keep last week's price.
+venture_listings_week = {
+	for_each_loop = {
+		array = venture_listed_price
+		index = venture_row
+		value = venture_quote
+		set_temp_variable = { market_venue = venture_listed_venue^venture_row }
+		if = {
+			limit = { check_variable = { global.world_market_closed^market_venue = 0 } }
+			set_temp_variable_to_random = { var = venture_noise min = -8 max = 8 }
+			set_variable = {
+				venture_listed_price^venture_row = {
+					value = global.world_market_change^market_venue
+					multiply = @venture_listing_beta
+					add = venture_noise
+					divide = 100
+					add = 1
+					multiply = venture_quote
+					max = 0.01
+				}
+			}
+		}
+	}
+	if = {
+		limit = { is_ai = yes }
+		venture_sell_listings = yes
+	}
+}
+
+# Effect: venture_sell_listing
+# Purpose: Sells one listed holding at its latest price once its lock-up has ended.
+# Parameters:
+# - venture_row: position in the venture_listed arrays.
+venture_sell_listing = {
+	set_temp_variable = { market_venue = venture_listed_venue^venture_row }
+	if = {
+		limit = {
+			check_variable = { venture_row < venture_listed_name^num }
+			NOT = { check_variable = { venture_listed_until^venture_row > global.num_days } }
+			venture_venue_trading = yes
+			venture_can_return_cash = yes
+		}
+		set_temp_variable = { venture_f = venture_listed_fund^venture_row }
+		set_temp_variable = { venture_cost = venture_listed_basis^venture_row }
+		set_temp_variable = { venture_sale = { value = venture_listed_units^venture_row multiply = venture_listed_price^venture_row } }
+		remove_from_array = { array = venture_listed_name index = venture_row }
+		remove_from_array = { array = venture_listed_fund index = venture_row }
+		remove_from_array = { array = venture_listed_units index = venture_row }
+		remove_from_array = { array = venture_listed_basis index = venture_row }
+		remove_from_array = { array = venture_listed_price index = venture_row }
+		remove_from_array = { array = venture_listed_venue index = venture_row }
+		remove_from_array = { array = venture_listed_until index = venture_row }
+		subtract_from_variable = { venture_outside^venture_f = venture_cost }
+		venture_book_sale = yes
+		log = "[GetDateText]: [This.GetName] Venture sold listed shares, cost [?venture_cost] proceeds [?venture_sale]"
+	}
+}
+
+# Sells every holding that can trade, from the last row up because a sale shifts later rows.
+venture_sell_listings = {
+	set_temp_variable = { venture_rows = venture_listed_name^num }
+	set_temp_variable = { venture_last = { value = venture_rows subtract = 1 } }
+	for_loop_effect = {
+		start = 0
+		end = venture_rows
+		value = venture_step
+		set_temp_variable = { venture_row = { value = venture_last subtract = venture_step } }
+		venture_sell_listing = yes
+	}
+}
