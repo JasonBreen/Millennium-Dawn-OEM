@@ -10,6 +10,8 @@
 @world_market_dividend_rate = 0.005
 @world_market_fire_sale_factor = 0.9
 @world_market_max_shares_k = 2000000
+# Quotes stay well inside the variable range.
+@world_market_quote_ceiling = 1000000
 # No government may hold more than this percentage of a company.
 @world_market_max_stake = 49
 # Weekly venue return in percent after the historical window.
@@ -439,7 +441,7 @@ world_market_simulate_week = {
 			subtract_from_temp_variable = { market_return = market_fade }
 			subtract_from_variable = { global.world_market_displaced^market_asset = market_fade }
 			clamp_temp_variable = { var = market_return min = -35 max = 20 }
-			set_variable = { global.indian_market_quotes^market_asset = { value = market_quote divide = 100 multiply = market_return add = market_quote max = 1 } }
+			set_variable = { global.indian_market_quotes^market_asset = { value = market_quote divide = 100 multiply = market_return add = market_quote clamp = { min = 1 max = @world_market_quote_ceiling } } }
 		}
 		set_variable = { global.world_market_change^market_asset = market_return }
 	}
@@ -1115,7 +1117,7 @@ world_market_order_impact = {
 world_market_move_quote = {
 	if = {
 		limit = { NOT = { check_variable = { market_impact = 0 } } }
-		set_variable = { global.indian_market_quotes^market_asset = { value = market_impact divide = 100 add = 1 multiply = global.indian_market_quotes^market_asset max = 1 } }
+		set_variable = { global.indian_market_quotes^market_asset = { value = market_impact divide = 100 add = 1 multiply = global.indian_market_quotes^market_asset clamp = { min = 1 max = @world_market_quote_ceiling } } }
 		add_to_variable = { global.world_market_displaced^market_asset = market_impact }
 	}
 }

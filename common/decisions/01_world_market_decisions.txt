@@ -4,12 +4,7 @@ world_market_government = {
 		cost = 50
 		visible = {
 			NOT = { has_country_flag = world_market_capital_controls }
-			NOT = {
-				AND = {
-					tag = CHI
-					country_exists = HKG
-				}
-			}
+			is_in_array = { array = global.world_market_home value = THIS.id }
 		}
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision world_market_impose_capital_controls"
@@ -72,11 +67,17 @@ world_market_government = {
 		icon = money_dec
 		days_re_enable = 7
 		visible = { world_market_home_slumped = yes }
-		custom_cost_trigger = { check_variable = { treasury > 4.99 } }
-		custom_cost_text = cost_5_0
+		custom_cost_trigger = {
+			check_expr = {
+				value = gdp_total
+				multiply = 0.005
+				less_than = { value = treasury }
+			}
+		}
+		custom_cost_text = world_market_support_cost
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision world_market_support_exchange"
-			set_temp_variable = { treasury_change = -5 }
+			set_temp_variable = { treasury_change = { value = gdp_total multiply = -0.005 } }
 			modify_treasury_effect = yes
 			custom_effect_tooltip = world_market_support_exchange_tt
 			hidden_effect = {
