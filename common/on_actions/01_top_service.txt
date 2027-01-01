@@ -4,7 +4,22 @@ on_actions = {
 			if = {
 				limit = { TOP_enabled = yes }
 				if = {
-					limit = { OR = { check_variable = { global.month = 7 } NOT = { has_variable = TOP_directory_date } tag = USA } }
+					# MD advances the shared calendar during the first country's monthly tick.
+					# Before that update the July tick still sees June.
+					limit = {
+						OR = {
+							NOT = { has_variable = TOP_directory_date }
+							tag = USA
+							AND = {
+								has_global_flag = on_monthly_done
+								check_variable = { global.month = 7 }
+							}
+							AND = {
+								NOT = { has_global_flag = on_monthly_done }
+								check_variable = { global.month = 6 }
+							}
+						}
+					}
 					TOP_staff_review = yes
 				}
 				else = { TOP_install_staff = yes }
