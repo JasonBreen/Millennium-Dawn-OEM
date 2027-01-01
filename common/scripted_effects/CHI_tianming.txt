@@ -1,0 +1,150 @@
+CHI_tianming_accession = {
+	recruit_character = CHI_tianming
+	if = {
+		limit = { has_government = communism }
+		add_country_leader_role = {
+			character = CHI_tianming
+			promote_leader = yes
+			country_leader = { ideology = communist_state expire = "2200.1.1.1" }
+		}
+	}
+	else_if = {
+		limit = { has_government = democratic }
+		add_country_leader_role = {
+			character = CHI_tianming
+			promote_leader = yes
+			country_leader = { ideology = socialism expire = "2200.1.1.1" }
+		}
+	}
+	else_if = {
+		limit = { has_government = neutrality }
+		add_country_leader_role = {
+			character = CHI_tianming
+			promote_leader = yes
+			country_leader = { ideology = Neutral_Autocracy expire = "2200.1.1.1" }
+		}
+	}
+	else_if = {
+		limit = { has_government = nationalist }
+		add_country_leader_role = {
+			character = CHI_tianming
+			promote_leader = yes
+			country_leader = { ideology = Nat_Autocracy expire = "2200.1.1.1" }
+		}
+	}
+	else_if = {
+		limit = { has_government = fascism }
+		add_country_leader_role = {
+			character = CHI_tianming
+			promote_leader = yes
+			country_leader = { ideology = Kingdom expire = "2200.1.1.1" }
+		}
+	}
+	set_country_flag = CHI_tianming_in_power
+	set_country_flag = { flag = CHI_tianming_grace days = 180 }
+	set_country_flag = { flag = CHI_tianming_quiet days = 90 }
+	custom_effect_tooltip = CHI_tianming_calendar_tt
+	country_event = { id = chi_tianming.1 }
+}
+
+CHI_tianming_leave_office = {
+	if = {
+		limit = { has_idea = CHI_tianming_guardian }
+		remove_ideas = CHI_tianming_guardian
+	}
+	if = {
+		limit = { has_idea = CHI_tianming_socialist }
+		remove_ideas = CHI_tianming_socialist
+	}
+	if = {
+		limit = { has_idea = CHI_tianming_eternal }
+		remove_ideas = CHI_tianming_eternal
+	}
+	if = {
+		limit = { has_idea = CHI_tianming_optimizer }
+		remove_ideas = CHI_tianming_optimizer
+	}
+	if = {
+		limit = { has_idea = CHI_tianming_ascendant }
+		remove_ideas = CHI_tianming_ascendant
+	}
+	if = {
+		limit = { has_idea = CHI_tianming_compact }
+		remove_ideas = CHI_tianming_compact
+	}
+	clr_country_flag = CHI_tianming_in_power
+	clr_country_flag = CHI_tianming_underground
+	clr_country_flag = CHI_tianming_hearing
+	set_country_flag = CHI_tianming_restored
+	if = {
+		limit = { has_country_leader = { character = CHI_tianming ruling_only = yes } }
+		retire_country_leader = yes
+	}
+	if = {
+		limit = { has_character = CHI_tianming }
+		retire_character = CHI_tianming
+	}
+	add_ideas = CHI_tianming_return
+}
+
+CHI_tianming_convene = {
+	set_country_flag = CHI_tianming_hearing
+	set_country_flag = { flag = CHI_tianming_quiet days = 90 }
+	set_country_flag = { flag = CHI_tianming_grace days = 180 }
+	if = {
+		limit = { check_variable = { CHI_tianming_opposition > 59 } }
+		country_event = { id = chi_tianming.4 }
+	}
+	else_if = {
+		limit = { check_variable = { CHI_tianming_opposition > 34 } }
+		country_event = { id = chi_tianming.3 }
+	}
+	else = { country_event = { id = chi_tianming.2 } }
+}
+
+CHI_tianming_split = {
+	if = {
+		limit = { has_country_flag = CHI_tianming_underground }
+		CHI_tianming_leave_office = yes
+		if = {
+			limit = { has_government = democratic }
+			start_civil_war = {
+				ideology = communism
+				size = 0.35
+				create_country_leader = {
+					name = "Tianming"
+					picture = "Great_Hall_of_the_People.dds"
+					ideology = communist_state
+					expire = "2200.1.1.1"
+				}
+			}
+		}
+		else = {
+			start_civil_war = {
+				ideology = democratic
+				size = 0.35
+				create_country_leader = {
+					name = "Tianming"
+					picture = "Great_Hall_of_the_People.dds"
+					ideology = socialism
+					expire = "2200.1.1.1"
+				}
+			}
+		}
+	}
+	else = {
+		if = {
+			limit = { has_government = democratic }
+			start_civil_war = {
+				ideology = communism
+				size = 0.35
+			}
+		}
+		else = {
+			start_civil_war = {
+				ideology = democratic
+				size = 0.35
+			}
+		}
+	}
+}
