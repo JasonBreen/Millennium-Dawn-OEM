@@ -1,0 +1,232 @@
+# Same half-percent spread as share orders.
+@world_market_buy_factor = 1.005
+@world_market_sell_factor = 0.995
+@world_market_dividend_rate = 0.005
+@world_market_max_shares_k = 2000000
+# Largest short in one company, in percent of its shares.
+@world_market_short_max_stake = 10
+@world_market_short_collateral = 0.5
+# Weekly borrow fee, 3% of the short's value a year.
+@world_market_short_fee = 0.0006
+# The broker closes a short that has lost this share of its collateral.
+@world_market_short_trigger = 0.8
+
+world_market_open_short_book = {
+	if = {
+		limit = { check_variable = { world_market_short_k^num = 0 } }
+		resize_array = { array = world_market_short_k size = global.indian_market_quotes^num value = 0 }
+		resize_array = { array = world_market_short_open_m size = global.indian_market_quotes^num value = 0 }
+		resize_array = { array = world_market_short_collateral_m size = global.indian_market_quotes^num value = 0 }
+		resize_array = { array = world_market_short_pnl_m size = global.indian_market_quotes^num value = 0 }
+	}
+}
+
+# Effect: world_market_short_order
+# Purpose: Sells the selected listing short or covers it at the current quote. Shorts trade
+# on weekdays only and never queue.
+# Parameters:
+# - market_order_m: positive millions of US dollars to sell short, negative to cover, -1 to
+#   cover the whole short.
+world_market_short_order = {
+	indian_market_open_account = yes
+	world_market_open_short_book = yes
+	set_temp_variable = { market_asset = global.world_market_assets^indian_market_listing }
+	set_temp_variable = { market_venue = global.world_market_venues^indian_market_listing }
+	set_temp_variable = { market_price = global.indian_market_quotes^market_asset }
+	set_temp_variable = { market_short_k = world_market_short_k^market_asset }
+	if = {
+		limit = { check_variable = { global.indian_market_weekday > 4 } }
+		set_variable = { indian_market_result = 15 }
+	}
+	else_if = {
+		limit = { check_variable = { global.world_market_closed^market_venue = 1 } }
+		set_variable = { indian_market_result = 9 }
+	}
+	else_if = {
+		limit = { has_country_flag = MD_skip_treasury_cost }
+		set_variable = { indian_market_result = 7 }
+	}
+	else_if = {
+		limit = { check_variable = { market_order_m < 0 } }
+		if = {
+			limit = { NOT = { check_variable = { market_short_k > 0 } } }
+			set_variable = { indian_market_result = 21 }
+		}
+		else = {
+			set_temp_variable = { market_shares_k = market_short_k }
+			if = {
+				limit = { check_variable = { market_order_m < -1 } }
+				set_temp_variable = { market_shares_k = { value = market_order_m multiply = -1000 divide = { value = market_price max = 0.01 } divide = @world_market_buy_factor min = market_short_k } }
+			}
+			world_market_cover_short = yes
+		}
+	}
+	else_if = {
+		limit = { has_active_mission = debt_default_main_mission }
+		set_variable = { indian_market_result = 5 }
+	}
+	else_if = {
+		limit = { world_market_stake_frozen = yes }
+		set_variable = { indian_market_result = 13 }
+	}
+	else_if = {
+		limit = { world_market_shorts_banned = yes }
+		set_variable = { indian_market_result = 17 }
+	}
+	else_if = {
+		limit = { check_variable = { indian_market_positions^market_asset > 0 } }
+		set_variable = { indian_market_result = 18 }
+	}
+	else = { world_market_open_short = yes }
+	world_market_refresh_portfolio = yes
+}
+
+# Effect: world_market_open_short
+# Purpose: Posts the collateral and adds the borrowed shares to the scoped country's short.
+# The broker keeps the sale proceeds until the short is covered.
+# Parameters:
+# - market_asset (set by world_market_short_order): asset index.
+# - market_price (set by world_market_short_order): quote in US dollars.
+# - market_short_k (set by world_market_short_order): current short in thousands of shares.
+# - market_order_m (set by world_market_short_order): order size in millions of US dollars.
+world_market_open_short = {
+	set_temp_variable = { market_collateral_m = { value = market_order_m multiply = @world_market_short_collateral } }
+	set_temp_variable = { market_cash_bn = { value = market_collateral_m divide = 1000 } }
+	set_temp_variable = { market_shares_k = { value = market_order_m multiply = 1000 divide = { value = market_price max = 0.01 } divide = @world_market_sell_factor } }
+	set_temp_variable = { market_cap_unit = global.world_market_cap_per_quote^market_asset }
+	set_temp_variable = { market_new_stake = 0 }
+	if = {
+		limit = { check_variable = { market_cap_unit > 0 } }
+		set_temp_variable = { market_new_stake = { value = market_short_k divide = market_cap_unit } }
+		add_to_temp_variable = { market_new_stake = { value = market_shares_k divide = market_cap_unit } }
+		divide_temp_variable = { market_new_stake = 10 }
+	}
+	if = {
+		limit = { check_variable = { treasury < market_cash_bn } }
+		set_variable = { indian_market_shortfall_million = { value = market_cash_bn subtract = treasury multiply = 1000 } }
+		set_variable = { indian_market_result = 3 }
+	}
+	else_if = {
+		limit = {
+			OR = {
+				check_expr = {
+					value = @world_market_max_shares_k
+					subtract = market_short_k
+					less_than = market_shares_k
+				}
+				check_variable = { market_new_stake > @world_market_short_max_stake }
+			}
+		}
+		set_variable = { indian_market_result = 20 }
+	}
+	else = {
+		set_temp_variable = { treasury_change = { value = market_cash_bn multiply = -1 } }
+		modify_treasury_effect = yes
+		add_to_variable = { world_market_short_k^market_asset = market_shares_k }
+		add_to_variable = { world_market_short_open_m^market_asset = market_order_m }
+		add_to_variable = { world_market_short_collateral_m^market_asset = market_collateral_m }
+		set_variable = { indian_market_fill_quote = { value = market_price multiply = @world_market_sell_factor } }
+		set_variable = { indian_market_fill_shares_k = market_shares_k }
+		set_variable = { indian_market_fill_value_m = market_collateral_m }
+		set_variable = { indian_market_result = 16 }
+		set_temp_variable = { wire_kind = 8 }
+		set_temp_variable = { wire_asset = market_asset }
+		set_temp_variable = { wire_value = market_order_m }
+		world_wire_desk_post = yes
+	}
+}
+
+# Effect: world_market_cover_short
+# Purpose: Buys back borrowed shares above the quote and returns what is left of the sale
+# proceeds and collateral. A loss never exceeds the collateral.
+# Parameters:
+# - market_asset (set by world_market_short_order or world_market_shorts_week): asset index.
+# - market_price (set by world_market_short_order or world_market_shorts_week): quote in US dollars.
+# - market_short_k (set by world_market_short_order or world_market_shorts_week): current short in thousands of shares, above 0.
+# - market_shares_k (set by world_market_short_order or world_market_shorts_week): thousands of shares to buy back, at most the short.
+world_market_cover_short = {
+	set_temp_variable = { market_price = { value = market_price multiply = @world_market_buy_factor } }
+	world_market_value_shares = yes
+	set_temp_variable = { market_kept = { value = market_short_k subtract = market_shares_k divide = { value = market_short_k max = 0.001 } } }
+	set_temp_variable = { market_backing_m = { value = world_market_short_open_m^market_asset add = world_market_short_collateral_m^market_asset } }
+	set_temp_variable = { market_cash_m = { value = 1 subtract = market_kept multiply = market_backing_m subtract = market_value_m max = 0 } }
+	multiply_variable = { world_market_short_open_m^market_asset = market_kept }
+	multiply_variable = { world_market_short_collateral_m^market_asset = market_kept }
+	subtract_from_variable = { world_market_short_k^market_asset = market_shares_k }
+	world_market_post_cash = yes
+	set_variable = { indian_market_fill_quote = market_price }
+	set_variable = { indian_market_fill_shares_k = market_shares_k }
+	set_variable = { indian_market_fill_value_m = market_cash_m }
+	set_variable = { indian_market_result = 22 }
+	set_temp_variable = { wire_kind = 9 }
+	set_temp_variable = { wire_asset = market_asset }
+	set_temp_variable = { wire_value = market_cash_m }
+	world_wire_desk_post = yes
+}
+
+# Effect: world_market_shorts_week
+# Purpose: Charges the scoped country's shorts the borrow fee and any dividend, then closes
+# those that ran out of collateral, those on an enemy or defunct exchange, and all of them in
+# a default.
+world_market_shorts_week = {
+	set_temp_variable = { market_dividend_week = { value = global.indian_market_weeks mod = 13 } }
+	for_each_loop = {
+		array = world_market_short_k
+		index = market_asset
+		value = market_short_k
+		if = {
+			limit = { check_variable = { market_short_k > 0 } }
+			set_temp_variable = { market_venue = global.world_market_asset_venue^market_asset }
+			set_temp_variable = { market_price = global.indian_market_quotes^market_asset }
+			set_temp_variable = { market_shares_k = market_short_k }
+			world_market_value_shares = yes
+			set_temp_variable = { market_charge_m = { value = market_value_m multiply = @world_market_short_fee } }
+			if = {
+				limit = { check_variable = { market_dividend_week = 0 } }
+				add_to_temp_variable = { market_charge_m = { value = market_value_m multiply = @world_market_dividend_rate } }
+			}
+			subtract_from_variable = { world_market_short_collateral_m^market_asset = market_charge_m }
+			set_temp_variable = { market_loss_m = { value = market_value_m multiply = @world_market_buy_factor subtract = world_market_short_open_m^market_asset } }
+			set_temp_variable = { market_loss_limit_m = { value = world_market_short_collateral_m^market_asset multiply = @world_market_short_trigger } }
+			if = {
+				limit = {
+					OR = {
+						has_active_mission = debt_default_main_mission
+						world_market_stake_frozen = yes
+						AND = {
+							check_variable = { global.world_market_closed^market_venue = 0 }
+							check_variable = { market_loss_m > market_loss_limit_m }
+						}
+						AND = {
+							check_variable = { global.world_market_home^market_venue = 0 }
+							NOT = { date < 2000.3.2 }
+						}
+					}
+				}
+				world_market_cover_short = yes
+				set_variable = { indian_market_result = 23 }
+			}
+		}
+	}
+}
+
+# Effect: world_market_refresh_shorts
+# Purpose: Marks the scoped country's shorts to the current quotes, net of the fees taken
+# from their collateral.
+world_market_refresh_shorts = {
+	set_variable = { world_market_short_profit_m = 0 }
+	for_each_loop = {
+		array = world_market_short_k
+		index = market_asset
+		value = market_shares_k
+		set_temp_variable = { market_gain_m = 0 }
+		if = {
+			limit = { check_variable = { market_shares_k > 0 } }
+			set_temp_variable = { market_price = global.indian_market_quotes^market_asset }
+			world_market_value_shares = yes
+			set_temp_variable = { market_gain_m = { value = world_market_short_open_m^market_asset add = world_market_short_collateral_m^market_asset subtract = { value = world_market_short_open_m^market_asset multiply = @world_market_short_collateral } subtract = market_value_m } }
+			add_to_variable = { world_market_short_profit_m = market_gain_m }
+		}
+		set_variable = { world_market_short_pnl_m^market_asset = market_gain_m }
+	}
+}

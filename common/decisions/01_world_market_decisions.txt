@@ -115,6 +115,75 @@ world_market_government = {
 		ai_will_do = { base = 2 }
 	}
 
+	world_market_raise_margins = {
+		icon = international_bankers
+		cost = 50
+		days_re_enable = 180
+		visible = {
+			is_in_array = { array = global.world_market_home value = THIS.id }
+			check_variable = { global.world_market_pressure^world_market_home_venue > 35 }
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision world_market_raise_margins"
+			custom_effect_tooltip = world_market_raise_margins_tt
+			hidden_effect = {
+				set_country_flag = {
+					flag = world_market_margin_rules
+					value = 1
+					days = 180
+				}
+			}
+		}
+		ai_will_do = {
+			base = 1
+			modifier = {
+				add = 3
+				check_variable = { global.world_market_pressure^world_market_home_venue > 60 }
+			}
+		}
+	}
+
+	world_market_ban_short_sales = {
+		icon = international_bankers
+		cost = 25
+		days_re_enable = 180
+		visible = { world_market_home_slumped = yes }
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision world_market_ban_short_sales"
+			custom_effect_tooltip = world_market_ban_short_sales_tt
+			hidden_effect = {
+				set_country_flag = {
+					flag = world_market_short_ban
+					value = 1
+					days = 90
+				}
+			}
+			add_stability = 0.01
+		}
+		ai_will_do = {
+			base = 5
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+		}
+	}
+
+	world_market_seize_enemy_stakes = {
+		icon = money_dec
+		cost = 25
+		visible = {
+			has_war = yes
+			check_variable = { world_market_enemy_stakes_m > 0 }
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision world_market_seize_enemy_stakes"
+			custom_effect_tooltip = world_market_seize_enemy_stakes_tt
+			hidden_effect = { world_market_seize_stakes = yes }
+		}
+		ai_will_do = { base = 5 }
+	}
+
 	world_market_sell_sbin = {
 		icon = attract_foreign_investor
 		cost = 25
