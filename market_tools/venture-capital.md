@@ -1,33 +1,67 @@
 # Venture capital in OEM
 
-Open **Events and Decisions → Venture Capital** in a fresh campaign. Establish Technology, Industrials or both. Each commitment comes from the national treasury. This batch uses existing MD decisions and events. The funds are player managed and their investment rounds run automatically.
+In a fresh campaign, open the **Venture desk** from **Events and Decisions → Venture Capital** or from the button in the World Markets window. The desk replaces the old fund decisions and pop-up reports. Each commitment comes from the national treasury. You run the funds and their managers run the investment rounds.
 
-## Run two funds
+## Run the funds
 
-1. Choose a $20 million mandate or select **Consider a smaller fund** for $10 million. A diversified manager can put up to half the original budget into each initial round. A concentrated manager holds 40% for follow-on investment and backs one company at a time. Reserved cash is part of the cash balance.
-2. Set a priority before the first weekly review. Technology can favor software and Industrials can favor machinery. Either manager can specialize in automation. A manager with an open mandate weighs all eligible deals. A software or machinery priority limits a diversified fund’s initial automation offer to $3 million. A concentrated manager with that priority waits for the preferred business.
-3. Use the map decision to recommend a state. Software teams look for network infrastructure and offices. Industrial teams look for network infrastructure and civilian factories. A company can choose a better equipped state elsewhere.
-4. Open **Review startup investments** for the latest round, ownership, estimated value, risk and approximate time to the next review. Cycle through automation, software and machinery. **Review fund accounts** shows the fund balances, realized returns and sector reputations.
-5. Wind down either manager to release unused cash. A replacement can start immediately. The old fund keeps its shares until settlement. Only a new round can give the replacement an interest in the same business.
+There are four sectors and seven lines of business. A line that belongs to two sectors can raise money from both.
+
+| Sector             | Lines                                        |
+| ------------------ | -------------------------------------------- |
+| Technology         | Software, internet, automation, defense tech |
+| Industrials        | Machinery, automation, clean energy          |
+| Life Sciences      | Biotech                                      |
+| Energy and Defense | Clean energy, defense tech                   |
+
+1. On the **Funds** page, select a sector, choose a commitment of $10, $20, $50 or $100 million and open a diversified or concentrated fund. A diversified manager can put up to half the original budget into each first round and holds back 30% of its cash. A concentrated manager holds back 40% and backs one company at a time.
+2. Set a priority before the first weekly review. A diversified fund puts at most $3 million into first rounds outside its priority. A concentrated fund waits for the chosen line.
+3. Use the map decision to recommend a state. Every line looks for network infrastructure. Software, internet and biotech teams also want offices, automation, machinery and clean energy firms want civilian factories, and defense firms want arms factories. A company can choose a better equipped state elsewhere.
+4. On the **Deals** page, compare the offers with the target before a round closes. Add capital to a fund if the offers fall short, or press **Pass** to turn the round down.
+5. On the **Portfolio** page, follow each company's stage, value, risk and next review.
+6. Wind down a fund to release its unused cash. A replacement can start immediately. The old fund keeps its shares until settlement and pays all later proceeds to the treasury.
 
 ## Follow a round
 
-A warehouse automation company needs software at the prototype stage and manufacturing experience for production. Technology can lead the first round and Industrials the second. An automation specialist can lead either. The company considers the amount offered, specialty, previous investment and reputation. A qualified lead must supply its own minimum. The other fund can supply the balance. If the lead can cover the whole round, the company can still set aside $2 million for complementary work on a prototype or $3 million during production.
+A round stays open for 13 days and closes at the next weekly review. It needs one manager who can cover the lead minimum alone and enough offers to reach the target. The company compares the amount offered, specialty, previous investment and reputation when it picks a lead. In a line with two sectors, the first one listed for its product work has the edge on prototypes and the other on production.
 
-For example, $6 million from Technology and $2 million from Industrials at a $40 million initial valuation give the funds 12.5% and about 4.17% of the company. A successful trial doubles the unit price before the next round. Selling new shares dilutes earlier investors. The treasury receives no cash from a change in estimated value.
+| Milestone         | Price per share | If it succeeds                                             | If nobody funds the next round              |
+| ----------------- | --------------: | ---------------------------------------------------------- | ------------------------------------------- |
+| Prototype         |              $1 | Launch round opens at $2                                   | The prototype is licensed and shares pay $1 |
+| Commercial launch |              $2 | Growth round opens at $3, or a small first order pays $1   | The company buys its investors out at $3    |
+| Growth plan       |              $3 | The company goes public, or a rival takes it over at $2.50 |                                             |
+
+Every milestone can also fail, which writes the stake off. Founders start with 40 million shares. For example, $6 million from Technology and $2 million from Industrials in a first round give the funds 12.5% and about 4.17% of the company. Selling new shares dilutes earlier investors. The treasury receives no cash from a change in estimated value.
+
+## Take a company public
+
+A company that finishes its growth plan lists on the home exchange. Countries without one list in New York. Demand sets the first price between $3.50 and $15 a share, and a frothy exchange adds up to half again.
+
+The exchange has to be open and out of trouble. While it is crashing, slumping or halted, the company asks again every week. After a year it gives up and a trade buyer pays $4 a share.
+
+The **Listed** page shows each fund's shares. Their price follows the exchange every week with wider swings. Early investors cannot sell for 180 days. After that, press **Sell** or **Sell all** while the exchange is open. A war with the exchange's home country freezes the shares until peace. Listing frees the line of business for a new startup, and it counts toward the reputations of the fund and its sector on the first day.
 
 The country receives profits on a sale. The active fund can invest recovered principal again. The treasury receives all proceeds on a winding fund’s sale. Projects can fail, license a prototype or win a commercial order. A funded site can continue operating and expand after a buyback. Local jobs and annual supplier orders each qualify a site for a tier. The higher of the two sets its contribution. Sites together can add up to 5% to a state’s positive productivity growth.
 
-| Site | Jobs | Annual local orders | Growth contribution |
-| --- | ---: | ---: | ---: |
-| Small | 5 | $100,000 | 0.5% |
-| Medium | 50 | $1 million | 1% |
-| Large | 250 | $5 million | 2% |
+| Site   | Jobs | Annual local orders | Growth contribution |
+| ------ | ---: | ------------------: | ------------------: |
+| Small  |    5 |            $100,000 |                0.5% |
+| Medium |   50 |          $1 million |                  1% |
+| Large  |  250 |          $5 million |                  2% |
 
 Sites can expand into a different state after 90 days. Expanding in the first year puts the new site at higher risk of closing. If a site has operated at a qualifying tier for a year, its host keeps a quarter of the contribution on closure. That share declines monthly and ends after 365 days.
 
-## Historical names and campaign assumptions
+## Foreign funds
 
-The first US automation and software opportunities use documented private companies while eligible. [IS Robotics adopted the iRobot name in December 2000](https://www.sec.gov/Archives/edgar/data/1159167/000095013505005611/b55709a2sv1za.htm). Its [first trading date was November 9, 2005](https://www.sec.gov/Archives/edgar/data/1159167/000095013506001656/b58114rte10vk.htm). [Salesforce started in 1999](https://www.salesforce.com/company/our-story/) and [went public on June 23, 2004](https://investor.salesforce.com/resources/investor-faqs/default.aspx). These dates govern initial availability. Campaign sites, checks, valuations, investment terms and results are simulated.
+AI governments run venture funds in 11 startup hubs: the United States, the United Kingdom, Germany, France, Israel, Japan, South Korea, China, India, Sweden and Singapore. Each hub opens one sector at a time while its treasury holds more than 2% of GDP, commits $20 to $100 million by the size of its economy, and refills a fund that runs dry. A hub facing bankruptcy winds its funds down. The same rules apply to them and to you.
 
-Fictional businesses fill the remaining domestic opportunities. A new proposal after an exit represents a new company in the same line of business. This batch covers private investments and buybacks. Public listings, foreign co-investment and accelerator sponsorship belong to later work.
+A round can take one foreign fund for up to half its target. The home funds still have to supply a lead. On the **Deals** page, click a country in the partner list to invite its fund. AI governments answer at once: friendly ones accept more often and risky companies put them off. AI governments also invite you into their rounds and ask to join yours, and an event lets you accept or decline. After a refusal, that country is out of reach for 45 days.
+
+The foreign fund pays when the round closes. Its money comes from its uncommitted cash, so a commitment shrinks if the fund spends the cash first. A foreign partner adds five points to the company's chance of commercial success, and both countries think better of each other. Your shares in foreign companies appear under **Stakes abroad** on the **Portfolio** page, and shares that go public move to your **Listed** page.
+
+Defense rounds only take allies, subjects, overlords or countries with an opinion of you above 50. War with the host country wipes out the stake, and so does the end of the host country.
+
+## Real companies and campaign assumptions
+
+`startups.csv` lists 96 private companies from 22 countries with their line of business, founding year and the date they listed, were sold or stopped being independent. A company can pitch only in its own country, only between those dates and only once per campaign. Fictional businesses fill every other opportunity. Campaign sites, checks, valuations, investment terms and results are simulated.
+
+To change the list, edit the table and run `python market_tools/build_startups.py` from the checkout. It rewrites the name picker, the English names and their dynamic tokens. `python market_tools/build_wire_chrome.py` redraws the window art shared with World Markets.
