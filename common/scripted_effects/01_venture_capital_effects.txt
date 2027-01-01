@@ -428,6 +428,15 @@ venture_record_progress = {
 venture_exit_project = {
 	if = {
 		limit = { venture_can_return_cash = yes }
+		if = {
+			limit = { sv_full = yes }
+			set_temp_variable = { os_outcome = 2 }
+			if = {
+				limit = { check_variable = { venture_price^venture_c = 0 } }
+				set_temp_variable = { os_outcome = 3 }
+			}
+			os_settlement = yes
+		}
 		clear_temp_array = venture_sector_cost
 		clear_temp_array = venture_sector_gain
 		resize_temp_array = { array = venture_sector_cost size = @venture_sectors value = 0 }
@@ -519,6 +528,10 @@ venture_resolve_project = {
 		}
 		venture_firm_record = yes
 		add_to_temp_variable = { venture_roll = venture_record_tilt }
+		if = {
+			limit = { sv_full = yes }
+			os_growth = yes
+		}
 		set_variable = { venture_due^venture_c = { value = global.num_days add = @venture_retry_days } }
 		if = {
 			limit = { check_variable = { venture_stage^venture_c = 1 } }

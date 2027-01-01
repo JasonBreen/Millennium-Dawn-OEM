@@ -152,9 +152,20 @@ def picker(real):
 
 def write_tokens(tokens):
     text = TOKENS.read_text(encoding="utf-8")
-    head = text.split("\n" + TOKEN_NOTE)[0].rstrip("\n")
+    head, _, tail = text.partition("\n" + TOKEN_NOTE)
+    # Other systems also append synchronized names. Preserve their relative IDs.
+    current = set(tokens)
+    retained = [
+        line
+        for line in tail.splitlines()
+        if line and (not line.startswith("venture_firm_") or line in current)
+    ]
+    known = set(retained)
+    retained.extend(token for token in tokens if token not in known)
     TOKENS.write_text(
-        "\n".join([head, TOKEN_NOTE, *tokens]) + "\n", encoding="utf-8", newline="\n"
+        "\n".join([head.rstrip("\n"), TOKEN_NOTE, *retained]) + "\n",
+        encoding="utf-8",
+        newline="\n",
     )
 
 

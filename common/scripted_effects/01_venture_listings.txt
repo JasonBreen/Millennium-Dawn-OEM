@@ -61,6 +61,11 @@ venture_try_listing = {
 # - venture_c (set by venture_review_portfolio): company slot from 0 to 6.
 # - market_venue (set by venture_find_venue): exchange index.
 venture_list_company = {
+	if = {
+		limit = { sv_full = yes }
+		set_temp_variable = { os_outcome = 1 }
+		os_settlement = yes
+	}
 	set_temp_variable_to_random = { var = venture_roll min = 0 max = 100 integer = yes }
 	set_temp_variable = { venture_demand = 1 }
 	if = {
@@ -134,6 +139,8 @@ venture_list_company = {
 venture_add_listing = {
 	set_temp_variable = { venture_unlock = { value = global.num_days add = @venture_lockup_days } }
 	add_to_array = { venture_listed_name = venture_label }
+	set_temp_variable = { os_listing_share = { value = venture_held divide = { value = venture_shares^venture_c max = 0.01 } multiply = 100 } }
+	add_to_array = { venture_listed_share = os_listing_share }
 	add_to_array = { venture_listed_fund = venture_f }
 	add_to_array = { venture_listed_units = venture_held }
 	add_to_array = { venture_listed_basis = venture_cost }
@@ -189,6 +196,17 @@ venture_sell_listing = {
 		set_temp_variable = { venture_f = venture_listed_fund^venture_row }
 		set_temp_variable = { venture_cost = venture_listed_basis^venture_row }
 		set_temp_variable = { venture_sale = { value = venture_listed_units^venture_row multiply = venture_listed_price^venture_row } }
+		if = {
+			limit = { sv_full = yes }
+			set_temp_variable = { os_v_token = venture_listed_name^venture_row }
+			os_match_company = yes
+			if = {
+				limit = { check_variable = { os_business_id > 0 } }
+				subtract_from_variable = { os_equity^os_business_id = venture_listed_share^venture_row }
+				clamp_variable = { var = os_equity^os_business_id min = 0 max = 100 }
+			}
+		}
+		remove_from_array = { array = venture_listed_share index = venture_row }
 		remove_from_array = { array = venture_listed_name index = venture_row }
 		remove_from_array = { array = venture_listed_fund index = venture_row }
 		remove_from_array = { array = venture_listed_units index = venture_row }

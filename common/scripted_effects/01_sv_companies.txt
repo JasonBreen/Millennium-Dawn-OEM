@@ -14,6 +14,7 @@ sv_startup = {
 			NOT = { check_variable = { global.sv_key^num > 0 } }
 		}
 		sv_register_firms = yes
+		os_register = yes
 		add_to_array = { global.sv_industries = USA }
 		add_to_array = { global.sv_industries = CHI }
 		add_to_array = { global.sv_industries = TAI }
@@ -42,6 +43,7 @@ sv_monthly = {
 	if = {
 		limit = { sv_full = yes }
 		sv_pc_expire = yes
+		os_monthly = yes
 		if = {
 			limit = { has_variable = global.sv_pc_deadline }
 			sv_pc_refresh = yes
@@ -153,6 +155,7 @@ sv_new_year = {
 			limit = {
 				check_variable = { var = sv_year value = global.sv_entry^sv_id compare = greater_than_or_equals }
 				NOT = { check_variable = { sv_parent^sv_id > 0 } }
+				NOT = { check_variable = { global.os_sv_closed^sv_id = 1 } }
 			}
 			add_to_array = { sv_firms = sv_id }
 			if = {
@@ -380,6 +383,13 @@ sv_launch = {
 		25 = { add_to_temp_variable = { sv_demand = 14 } }
 	}
 	set_variable = { sv_sales^sv_id = { value = sv_work^sv_id add = sv_demand add = sv_track^sv_id clamp = { min = 1 max = 100 } } }
+	set_temp_variable = { os_affiliate = global.os_sv_map^sv_id }
+	if = {
+		limit = { check_variable = { os_affiliate > 0 } }
+		add_to_variable = { sv_sales^sv_id = { value = global.os_revenue^os_affiliate multiply = 0.05 } }
+	}
+	add_to_variable = { sv_sales^sv_id = { value = os_talent add = os_adoption multiply = 0.025 } }
+	clamp_variable = { var = sv_sales^sv_id min = 1 max = 100 }
 	set_variable = { sv_profit^sv_id = { value = sv_sales^sv_id multiply = sv_margin multiply = 0.01 subtract = 7 } }
 	set_variable = { sv_capital^sv_id = { value = sv_capital^sv_id add = sv_profit^sv_id clamp = { min = 1 max = 80 } } }
 	set_variable = { sv_influence^sv_id = { value = sv_influence^sv_id multiply = 0.75 add = { value = sv_sales^sv_id multiply = 0.25 } clamp = { min = 1 max = 100 } } }
@@ -550,6 +560,12 @@ sv_buyout = {
 }
 
 sv_inherit_firm = {
+	set_temp_variable = { os_target = global.os_sv_map^sv_target }
+	if = {
+		limit = { check_variable = { os_target > 0 } }
+		set_variable = { global.os_buyer^os_target = sv_buyer }
+		set_variable = { global.os_status^os_target = 2 }
+	}
 	add_to_variable = { sv_influence^sv_buyer = { value = sv_influence^sv_target multiply = 0.25 } }
 	add_to_variable = { sv_capital^sv_buyer = { value = sv_capital^sv_target multiply = 0.5 } }
 	add_to_variable = { sv_reputation^sv_buyer = sv_reputation^sv_target }

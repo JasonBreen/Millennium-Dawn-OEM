@@ -1,0 +1,29 @@
+os_solvent = {
+	NOT = { has_active_mission = debt_default_main_mission }
+	NOT = { has_country_flag = MD_skip_treasury_cost }
+}
+
+os_legacy = {
+	OR = { sv_home = yes AND = { ai_race_active = yes ai_race_full_mode = yes } }
+}
+
+os_visible = {
+	OR = { os_legacy = no check_variable = { os_open = 1 } }
+}
+
+os_available = {
+	check_variable = { var = global.year value = global.os_year^os_pick compare = greater_than_or_equals }
+}
+
+os_free = {
+	os_solvent = yes
+	os_available = yes
+	NOT = { check_variable = { os_remaining > 0 } }
+}
+
+os_live_firm = {
+	os_available = yes
+	check_variable = { var = global.year value = global.os_firm_year^os_pick compare = greater_than_or_equals }
+	check_variable = { os_company > 0 }
+	NOT = { check_variable = { global.os_status^os_company = 3 } }
+}

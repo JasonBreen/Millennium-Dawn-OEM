@@ -1,0 +1,627 @@
+os_prepare = {
+	if = {
+		limit = { NOT = { has_variable = os_budget } }
+		set_variable = { os_budget = 50 }
+		os_balance = yes
+		resize_array = { array = os_adopted size = 130 value = 0 }
+		resize_array = { array = os_contribution size = 130 value = 0 }
+		resize_array = { array = os_equity size = 49 value = 0 }
+		resize_array = { array = os_votes size = 49 value = 0 }
+	}
+}
+
+os_adopt = {
+	set_variable = { os_adopted^os_pick = 1 }
+	add_to_variable = { global.os_users^os_pick = 1 }
+	add_to_variable = { os_adoption = { value = global.os_progress^os_pick multiply = 0.03 add = 1 add = global.os_reuse^os_pick } }
+	if = {
+		limit = { check_variable = { os_law_7 = 1 } }
+		add_to_variable = { os_talent = 2 }
+	}
+	if = {
+		limit = { check_variable = { os_law_4 = 1 } }
+		add_to_variable = { os_adoption = 1 }
+	}
+	if = {
+		limit = { check_variable = { global.os_weights^os_pick > 0 } }
+		set_variable = { os_access = { value = os_access max = global.os_weights^os_pick } }
+	}
+	clamp_variable = { var = os_adoption min = 0 max = 100 }
+	clamp_variable = { var = os_talent min = 0 max = 100 }
+}
+
+os_terms = {
+	set_variable = { os_term_0 = os_law_0 }
+	set_variable = { os_term_1 = os_law_1 }
+	set_variable = { os_term_2 = os_law_2 }
+	set_variable = { os_term_3 = os_law_3 }
+}
+
+os_award = {
+	os_prepare = yes
+	set_variable = { os_signed = os_pick }
+	set_variable = { os_start_quality = global.os_weights^os_pick }
+	set_variable = { os_remaining = 3 }
+	set_variable = { os_signed_month = global.os_clock }
+	set_variable = { os_offer = 0 }
+	os_terms = yes
+	add_to_variable = { os_spent = os_price }
+	os_balance = yes
+	set_temp_variable = { treasury_change = { value = os_price multiply = -0.001 } }
+	modify_treasury_effect = yes
+	add_to_variable = { global.os_activity^os_signed = 1 }
+	add_to_variable = { os_contribution^os_signed = os_price }
+	add_to_variable = { global.os_backing^os_signed = os_price }
+	if = {
+		limit = { check_variable = { os_contribution^os_signed > global.os_lead^os_signed } }
+		set_variable = { global.os_lead^os_signed = os_contribution^os_signed }
+		set_variable = { global.os_sponsor^os_signed = THIS }
+	}
+	add_to_variable = { os_influence = { value = os_price multiply = 0.1 } }
+	clamp_variable = { var = os_influence min = 0 max = 100 }
+}
+
+os_publish = {
+	if = {
+		limit = { check_variable = { os_quality > global.os_weights^os_release } }
+		set_variable = { global.os_weights^os_release = os_quality }
+		add_to_variable = { global.os_releases^os_release = 1 }
+		set_variable = { global.os_publisher^os_release = THIS }
+	}
+}
+
+os_complete = {
+	subtract_from_variable = { global.os_activity^os_signed = 1 }
+	set_variable = { global.os_maintenance^os_signed = { value = global.os_clock add = 12 } }
+	if = {
+		limit = { check_variable = { os_term_3 = 1 } }
+		set_variable = { global.os_reuse^os_signed = 1 }
+	}
+	set_temp_variable = { os_gain = { value = os_price multiply = 0.2 } }
+	add_to_variable = { os_talent = 1 }
+	if = { limit = { check_variable = { os_term_0 = 1 } } add_to_temp_variable = { os_gain = 3 } }
+	if = { limit = { check_variable = { os_term_1 = 1 } } add_to_variable = { os_talent = 2 } }
+	if = { limit = { check_variable = { os_term_3 = 1 } } add_to_variable = { os_adoption = 2 } }
+	if = { limit = { check_variable = { os_law_5 = 1 } } add_to_variable = { os_talent = 2 } }
+	if = { limit = { check_variable = { os_law_6 = 1 } } add_to_variable = { os_talent = 3 } }
+	if = { limit = { check_variable = { os_law_8 = 1 } } add_to_temp_variable = { os_gain = 3 } }
+	if = {
+		limit = { check_variable = { os_law_9 = 1 } check_variable = { global.os_backing^os_signed < 51 } }
+		add_to_temp_variable = { os_gain = 4 }
+	}
+	if = {
+		limit = { check_variable = { os_foundation = 1 } }
+		add_to_variable = { os_influence = 3 }
+		clamp_variable = { var = os_influence min = 0 max = 100 }
+	}
+	add_to_variable = { global.os_progress^os_signed = os_gain }
+	clamp_variable = { var = global.os_progress^os_signed min = 0 max = 100 }
+	clamp_variable = { var = os_talent min = 0 max = 100 }
+	clamp_variable = { var = os_adoption min = 0 max = 100 }
+	if = {
+		limit = {
+			check_variable = { os_term_2 = 1 }
+			check_variable = { os_signed > 124 }
+			check_variable = { os_signed < 129 }
+			ai_race_active = yes
+			ai_race_full_mode = yes
+			check_variable = { ai_race_current_readiness > 0 }
+		}
+		set_temp_variable = { os_release = os_signed }
+		# The funded derivative cannot expose an unrelated private release.
+		set_temp_variable = {
+			os_quality = {
+				value = os_start_quality
+				add = { value = os_gain multiply = ai_race_current_readiness }
+				min = { value = sv_domestic_model max = os_access }
+			}
+		}
+		os_publish = yes
+	}
+}
+
+os_country_tick = {
+	if = {
+		limit = { is_ai = yes check_variable = { global.os_public_model > os_access } ai_race_active = yes }
+		set_variable = { os_access = global.os_public_model }
+	}
+	if = {
+		limit = { is_ai = no NOT = { has_variable = os_budget } }
+		os_prepare = yes
+	}
+	if = {
+		limit = { has_variable = os_budget }
+		if = { limit = { check_variable = { global.month = 1 } } set_variable = { os_spent = 0 } os_balance = yes }
+		if = {
+			limit = { check_variable = { os_remaining > 0 } check_variable = { global.os_clock > os_signed_month } }
+			subtract_from_variable = { os_remaining = 1 }
+			if = { limit = { check_variable = { os_remaining = 0 } } os_complete = yes }
+		}
+		if = { limit = { is_ai = no } os_balance = yes }
+		sv_refresh = yes
+	}
+	if = {
+		limit = {
+			is_ai = yes
+			check_variable = { treasury > 2 }
+			os_solvent = yes
+			NOT = { check_variable = { os_remaining > 0 } }
+		}
+		random = {
+			chance = 4
+			set_temp_variable_to_random = { var = os_candidate min = 0 max = 130 integer = yes }
+			if = {
+				limit = { check_variable = { var = global.year value = global.os_year^os_candidate compare = greater_than_or_equals } }
+				os_prepare = yes
+				if = {
+					limit = { has_political_power > 75 check_variable = { treasury > 5 } }
+					os_ai_policy = yes
+				}
+				set_variable = { os_pick = os_candidate }
+				if = { limit = { check_variable = { os_adopted^os_pick = 0 } } os_adopt = yes }
+				if = {
+					limit = { check_variable = { os_spent < 41 } }
+					set_variable = { os_foundation = 0 }
+					set_variable = { os_price = 10 }
+					os_award = yes
+				}
+			}
+		}
+	}
+}
+
+os_project_tick = {
+	set_temp_variable = { os_elapsed = { value = global.os_clock subtract = global.os_last^os_i min = 3 } }
+	set_variable = { global.os_last^os_i = global.os_clock }
+	set_temp_variable = { os_co = global.os_business^os_i }
+	set_temp_variable = { os_rate = { value = global.os_users^os_i multiply = 0.01 add = 0.04 min = 0.3 } }
+	if = {
+		limit = {
+			check_variable = { os_co > 0 }
+			check_variable = { var = global.year value = global.os_firm_year^os_i compare = greater_than_or_equals }
+			NOT = { check_variable = { global.os_status^os_co = 3 } }
+		}
+		set_variable = { global.os_engaged^os_co = 1 }
+		add_to_variable = { global.os_demand^os_co = { value = global.os_users^os_i add = global.os_reuse^os_i multiply = os_elapsed } }
+		if = {
+			limit = { check_variable = { global.os_model^os_co = 2 } NOT = { check_variable = { global.os_reuse^os_i = 1 } } }
+			multiply_temp_variable = { os_rate = 0.5 }
+		}
+	}
+	if = {
+		limit = { check_variable = { global.os_maintenance^os_i > global.os_clock } }
+		add_to_temp_variable = { os_rate = 0.1 }
+	}
+	add_to_variable = { global.os_progress^os_i = { value = os_rate multiply = os_elapsed } }
+	clamp_variable = { var = global.os_progress^os_i min = 0 max = 100 }
+}
+
+os_monthly = {
+	add_to_variable = { global.os_clock = 1 }
+	set_temp_variable = { os_quarter = { value = global.os_clock mod = 3 } }
+	for_each_loop = {
+		array = global.os_year
+		index = os_i
+		value = os_start
+		if = {
+			limit = {
+				check_variable = { var = global.year value = os_start compare = greater_than_or_equals }
+				OR = {
+					check_variable = { os_quarter = 0 }
+					check_variable = { global.os_activity^os_i > 0 }
+					check_variable = { global.os_maintenance^os_i > global.os_clock }
+					check_variable = { global.os_users^os_i > 3 }
+				}
+			}
+			os_project_tick = yes
+		}
+	}
+	if = {
+		limit = { check_variable = { os_quarter = 0 } }
+		for_loop_effect = {
+			start = 1
+			end = global.os_status^num
+			value = os_b
+			if = {
+				limit = { check_variable = { global.os_engaged^os_b = 1 } NOT = { check_variable = { global.os_status^os_b = 3 } } }
+				os_commercial_review = yes
+			}
+			set_variable = { global.os_demand^os_b = 0 }
+			set_variable = { global.os_engaged^os_b = 0 }
+		}
+	}
+}
+
+os_commercial_review = {
+	set_variable = { global.os_revenue^os_b = { value = global.os_demand^os_b multiply = { value = global.os_model^os_b add = 1 } min = 100 } }
+	if = {
+		limit = { check_variable = { global.os_revenue^os_b < 6 } }
+		add_to_variable = { global.os_pressure^os_b = 5 }
+	}
+	else = {
+		subtract_from_variable = { global.os_pressure^os_b = 4 }
+	}
+	clamp_variable = { var = global.os_pressure^os_b min = 0 max = 100 }
+	if = {
+		limit = { check_variable = { global.os_pressure^os_b > 60 } check_variable = { global.os_model^os_b < 2 } }
+		add_to_variable = { global.os_model^os_b = 1 }
+		set_variable = { global.os_pressure^os_b = 20 }
+		if = {
+			limit = { check_variable = { global.os_model^os_b = 2 } }
+			for_each_loop = {
+				array = global.os_business
+				index = os_product
+				value = os_partner
+				if = {
+					limit = {
+						check_variable = { os_partner = os_b }
+						check_variable = { global.os_progress^os_product > 0 }
+						NOT = { check_variable = { global.os_reuse^os_product = 1 } }
+					}
+					multiply_variable = { global.os_progress^os_product = 0.95 }
+				}
+			}
+		}
+	}
+	else_if = {
+		limit = { check_variable = { global.os_pressure^os_b < 5 } check_variable = { global.os_model^os_b = 2 } }
+		set_variable = { global.os_model^os_b = 1 }
+	}
+}
+
+os_balance = {
+	set_variable = { os_buyer_id = global.os_buyer^os_company }
+	set_variable = { os_left = { value = os_budget subtract = os_spent } }
+}
+
+os_refresh_equity = {
+	os_prepare = yes
+	set_variable = { os_equity^os_business_id = 0 }
+	for_loop_effect = {
+		start = 1
+		end = venture_sector^num
+		value = os_manager
+		set_temp_variable = { os_offset = { value = os_manager multiply = 7 add = venture_c } }
+		add_to_variable = { os_equity^os_business_id = { value = venture_units^os_offset divide = { value = venture_shares^venture_c max = 0.01 } multiply = 100 } }
+	}
+}
+
+os_venture_lookup = {
+	set_temp_variable = { os_v_token = venture_name^venture_c }
+	os_match_company = yes
+}
+
+# Effect: os_match_company
+# Purpose: Resolve the venture name after a round or a sale.
+# Parameters:
+# - os_v_token: synchronized name token.
+# Output: os_business_id, zero for firms outside the catalog.
+os_match_company = {
+	set_temp_variable = { os_business_id = 0 }
+	if = {
+		limit = { check_variable = { os_v_token = token:venture_firm_deepseek } }
+		set_temp_variable = { os_business_id = 15 }
+	}
+	if = {
+		limit = { check_variable = { os_v_token = token:venture_firm_mistral_ai } }
+		set_temp_variable = { os_business_id = 31 }
+	}
+	if = {
+		limit = { check_variable = { os_v_token = token:venture_firm_mysql_ab } }
+		set_temp_variable = { os_business_id = 34 }
+	}
+	if = {
+		limit = { check_variable = { os_v_token = token:venture_firm_databricks } }
+		set_temp_variable = { os_business_id = 14 }
+	}
+	if = {
+		limit = { check_variable = { os_v_token = token:venture_firm_facebook } }
+		set_temp_variable = { os_business_id = 29 }
+	}
+	if = {
+		limit = { check_variable = { os_v_token = token:venture_firm_google } }
+		set_temp_variable = { os_business_id = 20 }
+	}
+	if = {
+		limit = { check_variable = { os_v_token = token:venture_firm_canonical } }
+		set_temp_variable = { os_business_id = 7 }
+	}
+	if = {
+		limit = { check_variable = { os_v_token = token:venture_firm_nextcloud } }
+		set_temp_variable = { os_business_id = 37 }
+	}
+	if = {
+		limit = { check_variable = { os_v_token = token:venture_firm_gitlab } }
+		set_temp_variable = { os_business_id = 19 }
+	}
+	if = {
+		limit = { check_variable = { os_v_token = token:venture_firm_mongodb } }
+		set_temp_variable = { os_business_id = 32 }
+	}
+	if = {
+		limit = { check_variable = { os_v_token = token:venture_firm_hashicorp } }
+		set_temp_variable = { os_business_id = 23 }
+	}
+	if = {
+		limit = { check_variable = { os_v_token = token:venture_firm_confluent } }
+		set_temp_variable = { os_business_id = 12 }
+	}
+	if = {
+		limit = { check_variable = { os_v_token = token:venture_firm_grafana_labs } }
+		set_temp_variable = { os_business_id = 22 }
+	}
+	if = {
+		limit = { check_variable = { os_v_token = token:venture_firm_clickhouse } }
+		set_temp_variable = { os_business_id = 9 }
+	}
+	if = {
+		limit = { check_variable = { os_v_token = token:venture_firm_redis_labs } }
+		set_temp_variable = { os_business_id = 43 }
+	}
+}
+
+os_settlement = {
+	os_venture_lookup = yes
+	if = {
+		limit = { check_variable = { os_business_id > 0 } }
+		os_prepare = yes
+		if = {
+			limit = { check_variable = { os_outcome > 1 } }
+			set_variable = { os_equity^os_business_id = 0 }
+		}
+		if = {
+			limit = { NOT = { check_variable = { global.os_status^os_business_id = 2 } } }
+			set_variable = { global.os_status^os_business_id = os_outcome }
+		}
+		if = {
+			limit = { check_variable = { os_business_id = 31 } check_variable = { os_outcome > 1 } }
+			set_variable = { global.os_sv_closed^109 = 1 }
+			remove_from_array = { sv_firms = 109 }
+			set_variable = { sv_sales^109 = 0 }
+		}
+		if = {
+			limit = { check_variable = { os_business_id = 15 } check_variable = { os_outcome > 1 } }
+			set_variable = { global.os_sv_closed^40 = 1 }
+			remove_from_array = { sv_firms = 40 }
+			set_variable = { sv_sales^40 = 0 }
+		}
+		if = {
+			limit = { check_variable = { os_business_id = 29 } check_variable = { os_outcome > 1 } }
+			set_variable = { global.os_sv_closed^19 = 1 }
+			remove_from_array = { sv_firms = 19 }
+			set_variable = { sv_sales^19 = 0 }
+		}
+		if = {
+			limit = { check_variable = { os_business_id = 20 } check_variable = { os_outcome > 1 } }
+			set_variable = { global.os_sv_closed^4 = 1 }
+			remove_from_array = { sv_firms = 4 }
+			set_variable = { sv_sales^4 = 0 }
+		}
+	}
+}
+
+os_growth = {
+	os_venture_lookup = yes
+	if = {
+		limit = { check_variable = { os_business_id > 0 } }
+		add_to_temp_variable = { venture_roll = { value = global.os_revenue^os_business_id multiply = 0.1 subtract = { value = global.os_pressure^os_business_id multiply = 0.05 } } }
+	}
+	if = {
+		limit = { OR = { check_variable = { venture_c = 1 } check_variable = { venture_c = 3 } } }
+		add_to_temp_variable = { venture_roll = { value = os_adoption add = os_talent add = os_influence multiply = 0.04 min = 8 } }
+	}
+}
+
+os_ai_policy = {
+	random_list = {
+		10 = {
+			modifier = { factor = 0 check_variable = { os_law_0 = 1 } }
+			os_vote_0 = yes
+		}
+		10 = {
+			modifier = { factor = 0 check_variable = { os_law_1 = 1 } }
+			os_vote_1 = yes
+		}
+		10 = {
+			modifier = { factor = 0 check_variable = { os_law_2 = 1 } }
+			os_vote_2 = yes
+		}
+		10 = {
+			modifier = { factor = 0 check_variable = { os_law_3 = 1 } }
+			os_vote_3 = yes
+		}
+		10 = {
+			modifier = { factor = 0 check_variable = { os_law_4 = 1 } }
+			os_vote_4 = yes
+		}
+		10 = {
+			modifier = { factor = 0 check_variable = { os_law_5 = 1 } }
+			os_vote_5 = yes
+		}
+		10 = {
+			modifier = { factor = 0 check_variable = { os_law_6 = 1 } }
+			os_vote_6 = yes
+		}
+		10 = {
+			modifier = { factor = 0 check_variable = { os_law_7 = 1 } }
+			os_vote_7 = yes
+		}
+		10 = {
+			modifier = { factor = 0 check_variable = { os_law_8 = 1 } }
+			os_vote_8 = yes
+		}
+		10 = {
+			modifier = { factor = 0 check_variable = { os_law_9 = 1 } }
+			os_vote_9 = yes
+		}
+		10 = {
+			modifier = { factor = 0 check_variable = { os_law_10 = 1 } }
+			os_vote_10 = yes
+		}
+		10 = {
+			modifier = { factor = 0 check_variable = { os_law_11 = 1 } }
+			os_vote_11 = yes
+		}
+		1 = { }
+	}
+}
+
+os_vote_0 = {
+	add_political_power = -10
+	if = {
+		limit = { check_variable = { os_law_0 = 1 } }
+		set_variable = { os_law_0 = 0 }
+	}
+	else = {
+		set_variable = { os_law_0 = 1 }
+		set_temp_variable = { treasury_change = -0.001 }
+		modify_treasury_effect = yes
+	}
+}
+
+os_vote_1 = {
+	add_political_power = -15
+	if = {
+		limit = { check_variable = { os_law_1 = 1 } }
+		set_variable = { os_law_1 = 0 }
+	}
+	else = {
+		set_variable = { os_law_1 = 1 }
+		set_temp_variable = { treasury_change = -0.002 }
+		modify_treasury_effect = yes
+	}
+}
+
+os_vote_2 = {
+	add_political_power = -20
+	if = {
+		limit = { check_variable = { os_law_2 = 1 } }
+		set_variable = { os_law_2 = 0 }
+	}
+	else = {
+		set_variable = { os_law_2 = 1 }
+		set_temp_variable = { treasury_change = -0.003 }
+		modify_treasury_effect = yes
+	}
+}
+
+os_vote_3 = {
+	add_political_power = -25
+	if = {
+		limit = { check_variable = { os_law_3 = 1 } }
+		set_variable = { os_law_3 = 0 }
+	}
+	else = {
+		set_variable = { os_law_3 = 1 }
+		set_temp_variable = { treasury_change = -0.004 }
+		modify_treasury_effect = yes
+	}
+}
+
+os_vote_4 = {
+	add_political_power = -10
+	if = {
+		limit = { check_variable = { os_law_4 = 1 } }
+		set_variable = { os_law_4 = 0 }
+	}
+	else = {
+		set_variable = { os_law_4 = 1 }
+		set_temp_variable = { treasury_change = -0.005 }
+		modify_treasury_effect = yes
+	}
+}
+
+os_vote_5 = {
+	add_political_power = -15
+	if = {
+		limit = { check_variable = { os_law_5 = 1 } }
+		set_variable = { os_law_5 = 0 }
+	}
+	else = {
+		set_variable = { os_law_5 = 1 }
+		set_temp_variable = { treasury_change = -0.006 }
+		modify_treasury_effect = yes
+	}
+}
+
+os_vote_6 = {
+	add_political_power = -20
+	if = {
+		limit = { check_variable = { os_law_6 = 1 } }
+		set_variable = { os_law_6 = 0 }
+	}
+	else = {
+		set_variable = { os_law_6 = 1 }
+		set_temp_variable = { treasury_change = -0.007 }
+		modify_treasury_effect = yes
+	}
+}
+
+os_vote_7 = {
+	add_political_power = -25
+	if = {
+		limit = { check_variable = { os_law_7 = 1 } }
+		set_variable = { os_law_7 = 0 }
+	}
+	else = {
+		set_variable = { os_law_7 = 1 }
+		set_temp_variable = { treasury_change = -0.008 }
+		modify_treasury_effect = yes
+	}
+}
+
+os_vote_8 = {
+	add_political_power = -10
+	if = {
+		limit = { check_variable = { os_law_8 = 1 } }
+		set_variable = { os_law_8 = 0 }
+	}
+	else = {
+		set_variable = { os_law_8 = 1 }
+		set_temp_variable = { treasury_change = -0.009 }
+		modify_treasury_effect = yes
+	}
+}
+
+os_vote_9 = {
+	add_political_power = -15
+	if = {
+		limit = { check_variable = { os_law_9 = 1 } }
+		set_variable = { os_law_9 = 0 }
+	}
+	else = {
+		set_variable = { os_law_9 = 1 }
+		set_temp_variable = { treasury_change = -0.01 }
+		modify_treasury_effect = yes
+	}
+}
+
+os_vote_10 = {
+	add_political_power = -20
+	if = {
+		limit = { check_variable = { os_law_10 = 1 } }
+		set_variable = { os_law_10 = 0 }
+	}
+	else = {
+		set_variable = { os_law_10 = 1 }
+		set_temp_variable = { treasury_change = -0.011 }
+		modify_treasury_effect = yes
+	}
+}
+
+os_vote_11 = {
+	add_political_power = -25
+	if = {
+		limit = { check_variable = { os_law_11 = 1 } }
+		set_variable = { os_law_11 = 0 }
+		add_to_variable = { os_adoption = -5 }
+		clamp_variable = { var = os_adoption min = 0 max = 100 }
+	}
+	else = {
+		set_variable = { os_law_11 = 1 }
+		set_temp_variable = { treasury_change = -0.025 }
+		modify_treasury_effect = yes
+		add_to_variable = { os_adoption = 5 }
+		clamp_variable = { var = os_adoption min = 0 max = 100 }
+	}
+}
