@@ -192,3 +192,218 @@ country_event = {
 	trigger = { check_variable = { sv_target > 0 } }
 	immediate = { sv_buyout = yes }
 }
+
+country_event = {
+	id = sv_industry.9
+	title = sv_industry.9.t
+	desc = sv_industry.9.d
+	picture = GFX_stock_market
+	is_triggered_only = yes
+	trigger = { check_variable = { sv_project_role > 1 } NOT = { has_variable = sv_committed } }
+
+	option = {
+		name = sv_industry.9.a
+		trigger = { sv_can_join = yes }
+		log = "[GetDateText]: [Root.GetTag]: sv_industry.9.a executed"
+		set_variable = { sv_committed = 1 }
+		sv_refresh = yes
+	}
+
+	option = {
+		name = sv_industry.9.b
+		log = "[GetDateText]: [Root.GetTag]: sv_industry.9.b executed"
+		sv_withdraw_project = yes
+	}
+}
+
+country_event = {
+	id = sv_industry.10
+	title = sv_industry.10.t
+	desc = sv_industry.10.d
+	picture = GFX_computer
+	is_triggered_only = yes
+	trigger = { tag = USA sv_pc_oversight = yes }
+
+	option = {
+		name = sv_industry.10.a
+		log = "[GetDateText]: [Root.GetTag]: sv_industry.10.a executed"
+		add_political_power = -10
+		CHI = { country_event = { id = sv_industry.11 days = 3 } }
+		ai_chance = {
+			base = 60
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = sv_industry.10.b
+		log = "[GetDateText]: [Root.GetTag]: sv_industry.10.b executed"
+		CHI = {
+			add_to_variable = { sv_reputation^26 = 2 }
+			set_variable = { sv_pc_record = 5 }
+		}
+		add_to_variable = { sv_reputation^1 = 2 }
+		ai_chance = { base = 40 }
+	}
+}
+
+country_event = {
+	id = sv_industry.11
+	title = sv_industry.11.t
+	desc = sv_industry.11.d
+	picture = GFX_computer
+	is_triggered_only = yes
+	trigger = { tag = CHI sv_pc_oversight = yes }
+
+	option = {
+		name = sv_industry.11.a
+		trigger = { sv_can_invest = yes check_variable = { treasury > 0.999 } }
+		log = "[GetDateText]: [Root.GetTag]: sv_industry.11.a executed"
+		set_temp_variable = { treasury_change = -1 }
+		modify_treasury_effect = yes
+		add_to_variable = { sv_reputation^26 = 4 }
+		set_variable = { sv_pc_record = 8 }
+		USA = { add_to_variable = { sv_reputation^1 = 2 } }
+		ai_chance = {
+			base = 75
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
+	}
+
+	option = {
+		name = sv_industry.11.b
+		log = "[GetDateText]: [Root.GetTag]: sv_industry.11.b executed"
+		subtract_from_variable = { sv_reputation^26 = 3 }
+		set_variable = { sv_pc_record = -6 }
+		USA = { subtract_from_variable = { sv_reputation^1 = 2 } }
+		ai_chance = { base = 25 }
+	}
+}
+
+country_event = {
+	id = sv_industry.12
+	title = sv_industry.12.t
+	desc = sv_industry.12.d
+	picture = GFX_computer
+	is_triggered_only = yes
+	trigger = { tag = JAP sv_arm_live = yes ENG = { has_country_flag = ENG_arm_softbank_undertakings } }
+
+	option = {
+		name = sv_industry.12.a
+		log = "[GetDateText]: [Root.GetTag]: sv_industry.12.a executed"
+		set_variable = { global.sv_seller_ready = 1 }
+		ai_chance = { base = 70 }
+	}
+
+	option = {
+		name = sv_industry.12.b
+		trigger = { check_variable = { sv_capital^74 > 3 } }
+		log = "[GetDateText]: [Root.GetTag]: sv_industry.12.b executed"
+		subtract_from_variable = { sv_capital^74 = 4 }
+		ENG = { add_to_variable = { sv_capital^80 = 4 } }
+		sv_arm_withdraw = yes
+		ai_chance = { base = 30 }
+	}
+}
+
+country_event = {
+	id = sv_industry.13
+	title = sv_industry.13.t
+	desc = sv_industry.13.d
+	picture = GFX_computer
+	is_triggered_only = yes
+	trigger = { tag = CHI sv_arm_live = yes }
+
+	option = {
+		name = sv_industry.13.a
+		trigger = { sv_arm_leverage = yes }
+		log = "[GetDateText]: [Root.GetTag]: sv_industry.13.a executed"
+		set_variable = { global.sv_equal_demand = 1 }
+		add_political_power = -10
+		ai_chance = {
+			base = 80
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = sv_industry.13.b
+		log = "[GetDateText]: [Root.GetTag]: sv_industry.13.b executed"
+		add_to_variable = { sv_influence^27 = 2 }
+		ai_chance = { base = 20 }
+	}
+}
+
+country_event = {
+	id = sv_industry.14
+	title = sv_industry.14.t
+	desc = sv_industry.14.desc
+	picture = GFX_computer
+	is_triggered_only = yes
+	trigger = { tag = USA sv_arm_live = yes has_variable = global.sv_seller_ready }
+
+	option = {
+		name = sv_industry.14.a
+		log = "[GetDateText]: [Root.GetTag]: sv_industry.14.a executed"
+		set_variable = { global.sv_guarantee = 1 }
+		add_political_power = -15
+		sv_arm_finish = yes
+		ai_chance = {
+			base = 35
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = sv_industry.14.b
+		trigger = { has_variable = global.sv_equal_demand }
+		log = "[GetDateText]: [Root.GetTag]: sv_industry.14.b executed"
+		set_variable = { global.sv_limit_sales = 1 }
+		sv_arm_finish = yes
+		ai_chance = { base = 10 }
+	}
+
+	option = {
+		name = sv_industry.14.c
+		trigger = { OR = { NOT = { has_variable = global.sv_equal_demand } sv_arm_leverage = no } }
+		log = "[GetDateText]: [Root.GetTag]: sv_industry.14.c executed"
+		sv_arm_finish = yes
+		ai_chance = { base = 45 }
+	}
+
+	option = {
+		name = sv_industry.14.d
+		log = "[GetDateText]: [Root.GetTag]: sv_industry.14.d executed"
+		sv_arm_withdraw = yes
+		ai_chance = { base = 10 }
+	}
+}
+
+country_event = {
+	id = sv_industry.15
+	title = sv_industry.15.t
+	desc = sv_industry.15.d
+	picture = GFX_computer
+	is_triggered_only = yes
+	trigger = { sv_pacific_buyer = yes check_variable = { sv_discount > 0 } }
+
+	option = {
+		name = sv_industry.15.a
+		trigger = { sv_authority = yes has_political_power > 14 }
+		log = "[GetDateText]: [Root.GetTag]: sv_industry.15.a executed"
+		add_political_power = -15
+		clear_variable = sv_discount
+		add_to_variable = { sv_research = 1 }
+		ai_chance = {
+			base = 35
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = sv_industry.15.b
+		log = "[GetDateText]: [Root.GetTag]: sv_industry.15.b executed"
+		add_to_variable = { sv_influence^sv_discount = 2 }
+		ai_chance = { base = 65 }
+	}
+}

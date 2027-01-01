@@ -9,18 +9,26 @@ scripted_gui = {
 		ai_enabled = { always = no }
 
 		properties = {
-			sv_mark_firm = { frame = sv_selected }
-			sv_mark_chair = { frame = sv_chair }
+			sv_mark_firm = { frame = sv_firm_frame }
+			sv_mark_chair = { frame = sv_chair_frame }
 		}
 
 		effects = {
+			sv_btn_replace_click = {
+				sv_replace_order = yes
+			}
+			sv_btn_equity_click = {
+				add_to_variable = { sv_equal_rights = 1 }
+				modulo_variable = { var = sv_equal_rights value = 2 }
+				sv_refresh = yes
+			}
 			sv_btn_firm_click = {
 				set_variable = { sv_tab = 0 }
 				sv_refresh = yes
 			}
 			sv_btn_power_click = {
 				set_variable = { sv_tab = 1 }
-				sv_pc_refresh = yes
+				if = { limit = { sv_pacific_buyer = yes } sv_pc_refresh = yes }
 				sv_refresh = yes
 			}
 			sv_btn_bid_click = {
@@ -115,14 +123,143 @@ scripted_gui = {
 				else = { set_country_flag = sv_restrict_exports }
 				sv_refresh = yes
 			}
+
+			sv_btn_chain_click = {
+				set_variable = { sv_tab = 4 }
+				sv_refresh = yes
+			}
+			sv_btn_project_click = {
+				set_variable = { sv_tab = 5 }
+				sv_refresh = yes
+			}
+			sv_btn_project2_click = {
+				set_variable = { sv_tab = 5 }
+				sv_refresh = yes
+			}
+			sv_btn_priority0_click = {
+				set_variable = { sv_direction = 1 }
+				sv_set_priority = yes
+			}
+			sv_btn_priority1_click = {
+				set_variable = { sv_direction = 2 }
+				sv_set_priority = yes
+			}
+			sv_btn_priority2_click = {
+				set_variable = { sv_direction = 0 }
+				sv_set_priority = yes
+			}
+			sv_btn_priority3_click = {
+				set_variable = { sv_direction = 3 }
+				sv_set_priority = yes
+			}
+			sv_btn_premium_click = {
+				set_variable = { sv_bid_premium = 6 }
+				sv_place_order = yes
+			}
+			sv_btn_local_click = {
+				set_variable = { sv_local_order = global.year }
+				sv_place_order = yes
+			}
+			sv_btn_divert_click = {
+				sv_divert = yes
+			}
+			sv_btn_invest_pack_click = {
+				add_to_variable = { sv_pack_build = 1 }
+				sv_fab_invest = yes
+			}
+			sv_btn_invest_memory_click = {
+				add_to_variable = { sv_memory_build = 1 }
+				sv_fab_invest = yes
+			}
+			sv_btn_invest_tool_click = {
+				set_variable = { sv_tool_until = { value = global.num_days add = 90 add = { value = global.semiconductor_market_tool_backlog multiply = 30 } } }
+				sv_fab_invest = yes
+			}
+			sv_btn_invest_design_click = {
+				add_to_variable = { sv_design_build = 1 }
+				sv_fab_invest = yes
+			}
+			sv_btn_industry_home_click = {
+				sv_local_policy = yes
+			}
+			sv_btn_industry_export_click = {
+				sv_export_policy = yes
+			}
+			sv_btn_pool_cycle_click = {
+				sv_next_partner = yes
+			}
+			sv_btn_terms_click = {
+				add_to_variable = { sv_terms = 1 }
+				modulo_variable = { var = sv_terms value = 3 }
+				sv_refresh = yes
+			}
+			sv_btn_invite_click = {
+				sv_invite = yes
+			}
+			sv_btn_leave_click = {
+				sv_withdraw_project = yes
+			}
 		}
 
 		triggers = {
+			sv_btn_replace_visible = { sv_pacific_buyer = yes check_variable = { sv_tab = 4 } sv_delivery_blocked = yes }
+			sv_btn_replace_click_enabled = { sv_can_replace = yes }
+			sv_btn_equity_visible = { sv_home = yes check_variable = { sv_tab = 5 } }
+			sv_btn_equity_click_enabled = { NOT = { OR = { has_variable = sv_project_lead has_variable = sv_project_share } } }
+			sv_btn_chain_visible = { sv_home = yes }
+			sv_btn_project_visible = { sv_home = yes check_variable = { sv_tab = 3 } }
+			sv_btn_project2_visible = { sv_home = yes check_variable = { sv_tab = 4 } }
+			sv_ui_fab_head_visible = { sv_home = yes check_variable = { sv_tab = 4 } }
+			sv_ui_fab_line_visible = { sv_home = yes check_variable = { sv_tab = 4 } }
+			sv_ui_fab_books_visible = { sv_home = yes check_variable = { sv_tab = 4 } }
+			sv_btn_priority0_visible = { sv_home = yes check_variable = { sv_tab = 4 } tag = TAI }
+			sv_btn_priority0_click_enabled = { sv_can_prioritize = yes }
+			sv_btn_priority1_visible = { sv_home = yes check_variable = { sv_tab = 4 } tag = TAI }
+			sv_btn_priority1_click_enabled = { sv_can_prioritize = yes }
+			sv_btn_priority2_visible = { sv_home = yes check_variable = { sv_tab = 4 } tag = TAI }
+			sv_btn_priority2_click_enabled = { sv_can_prioritize = yes }
+			sv_btn_priority3_visible = { sv_home = yes check_variable = { sv_tab = 4 } tag = TAI }
+			sv_btn_priority3_click_enabled = { sv_can_prioritize = yes }
+			sv_btn_premium_visible = { sv_home = yes check_variable = { sv_tab = 4 } sv_pacific_buyer = yes }
+			sv_btn_premium_click_enabled = { sv_can_order = yes sv_taiwan_access = yes }
+			sv_btn_local_visible = { sv_home = yes check_variable = { sv_tab = 4 } sv_pacific_buyer = yes }
+			sv_btn_local_click_enabled = { sv_can_order = yes }
+			sv_btn_divert_visible = { sv_home = yes check_variable = { sv_tab = 4 } tag = TAI }
+			sv_btn_divert_click_enabled = { sv_can_divert = yes }
+			sv_ui_fab_capex_visible = { sv_home = yes check_variable = { sv_tab = 4 } tag = TAI }
+			sv_btn_invest_pack_visible = { sv_home = yes check_variable = { sv_tab = 4 } tag = TAI }
+			sv_btn_invest_pack_click_enabled = { sv_can_upgrade = yes check_variable = { sv_pack_build < 4 } }
+			sv_btn_invest_memory_visible = { sv_home = yes check_variable = { sv_tab = 4 } tag = TAI }
+			sv_btn_invest_memory_click_enabled = { sv_can_upgrade = yes check_variable = { sv_memory_build < 4 } }
+			sv_btn_invest_tool_visible = { sv_home = yes check_variable = { sv_tab = 4 } tag = TAI }
+			sv_btn_invest_tool_click_enabled = { sv_can_upgrade = yes NOT = { OR = { has_variable = sv_tool_until has_war_with = HOL } } country_exists = HOL check_variable = { sv_tool_build < 4 } }
+			sv_btn_invest_design_visible = { sv_home = yes check_variable = { sv_tab = 4 } tag = TAI }
+			sv_btn_invest_design_click_enabled = { sv_can_upgrade = yes check_variable = { sv_design_build < 4 } }
+			sv_ui_industry_visible = { sv_home = yes check_variable = { sv_tab = 4 } NOT = { tag = TAI } }
+			sv_btn_industry_home_visible = { sv_home = yes check_variable = { sv_tab = 4 } NOT = { tag = TAI } }
+			sv_btn_industry_home_click_enabled = { sv_can_direct = yes }
+			sv_btn_industry_export_visible = { sv_home = yes check_variable = { sv_tab = 4 } NOT = { tag = TAI } }
+			sv_btn_industry_export_click_enabled = { sv_can_direct = yes }
+			sv_ui_pool_head_visible = { sv_home = yes check_variable = { sv_tab = 5 } }
+			sv_ui_pool_access_visible = { sv_home = yes check_variable = { sv_tab = 5 } }
+			sv_ui_pool_deal_visible = { sv_home = yes check_variable = { sv_tab = 5 } }
+			sv_btn_pool_cycle_visible = { sv_home = yes check_variable = { sv_tab = 5 } }
+			sv_btn_pool_cycle_click_enabled = { ai_race_full_mode = yes ai_race_active = yes check_variable = { global.ai_race_participants^num > 1 } }
+			sv_btn_terms_visible = { sv_home = yes check_variable = { sv_tab = 5 } }
+			sv_btn_terms_click_enabled = { NOT = { OR = { has_variable = sv_project_lead has_variable = sv_project_share } } }
+			sv_btn_invite_visible = { sv_home = yes check_variable = { sv_tab = 5 } }
+			sv_btn_invite_click_enabled = { OR = { sv_can_invite = yes sv_can_add_third = yes } }
+			sv_btn_leave_visible = { sv_home = yes check_variable = { sv_tab = 5 } }
+			sv_btn_leave_click_enabled = { has_variable = sv_project_lead }
+			sv_ui_pool_help_visible = { sv_home = yes check_variable = { sv_tab = 5 } }
+			sv_ui_politics2_visible = { sv_home = yes check_variable = { sv_tab = 1 } NOT = { OR = { tag = USA tag = CHI } } }
+			sv_ui_new_firm_visible = { sv_home = yes NOT = { OR = { tag = USA tag = CHI } } check_variable = { sv_tab = 0 } }
+			sv_ui_new_chair_visible = { sv_home = yes NOT = { OR = { tag = USA tag = CHI } } check_variable = { sv_tab = 1 } }
 			sv_btn_firm_visible = { sv_home = yes }
 			sv_btn_power_visible = { sv_home = yes }
 			sv_btn_bid_visible = { sv_home = yes }
 			sv_btn_foreign_visible = { sv_home = yes }
-			sv_mark_firm_visible = { sv_home = yes check_variable = { sv_tab = 0 } }
+			sv_mark_firm_visible = { sv_home = yes OR = { tag = USA tag = CHI } check_variable = { sv_tab = 0 } }
 			sv_ui_issuer_visible = { sv_home = yes check_variable = { sv_tab = 0 } }
 			sv_ui_team_visible = { sv_home = yes check_variable = { sv_tab = 0 } }
 			sv_ui_product_visible = { sv_home = yes check_variable = { sv_tab = 0 } }
@@ -145,7 +282,7 @@ scripted_gui = {
 			sv_btn_away_click_enabled = { sv_managing = yes }
 			sv_ui_results_visible = { sv_home = yes check_variable = { sv_tab = 0 } }
 			sv_ui_results2_visible = { sv_home = yes check_variable = { sv_tab = 0 } }
-			sv_mark_chair_visible = { sv_home = yes check_variable = { sv_tab = 1 } }
+			sv_mark_chair_visible = { sv_home = yes OR = { tag = USA tag = CHI } check_variable = { sv_tab = 1 } }
 			sv_ui_chair_visible = { sv_home = yes check_variable = { sv_tab = 1 } }
 			sv_ui_alignment_visible = { sv_home = yes check_variable = { sv_tab = 1 } }
 			sv_ui_motion_visible = { sv_home = yes check_variable = { sv_tab = 1 } }
@@ -154,15 +291,15 @@ scripted_gui = {
 			sv_btn_rival_visible = { sv_home = yes check_variable = { sv_tab = 1 } }
 			sv_btn_rival_click_enabled = { sv_lobby_active = yes }
 			sv_btn_refresh_visible = { sv_home = yes check_variable = { sv_tab = 1 } }
-			sv_ui_pc_visible = { sv_home = yes check_variable = { sv_tab = 1 } }
-			sv_ui_terms_visible = { sv_home = yes check_variable = { sv_tab = 1 } }
-			sv_btn_propose_visible = { sv_home = yes check_variable = { sv_tab = 1 } }
+			sv_ui_pc_visible = { sv_home = yes OR = { tag = USA tag = CHI } check_variable = { sv_tab = 1 } }
+			sv_ui_terms_visible = { sv_home = yes OR = { tag = USA tag = CHI } check_variable = { sv_tab = 1 } }
+			sv_btn_propose_visible = { sv_home = yes OR = { tag = USA tag = CHI } check_variable = { sv_tab = 1 } }
 			sv_btn_propose_click_enabled = { sv_pc_review = yes date > 2004.12.31 }
-			sv_btn_sign_visible = { sv_home = yes check_variable = { sv_tab = 1 } }
+			sv_btn_sign_visible = { sv_home = yes OR = { tag = USA tag = CHI } check_variable = { sv_tab = 1 } }
 			sv_btn_sign_click_enabled = { OR = { sv_pc_counter = yes sv_pc_reply = yes } sv_pc_funded = yes }
-			sv_btn_counter_visible = { sv_home = yes check_variable = { sv_tab = 1 } }
+			sv_btn_counter_visible = { sv_home = yes OR = { tag = USA tag = CHI } check_variable = { sv_tab = 1 } }
 			sv_btn_counter_click_enabled = { sv_pc_reply = yes }
-			sv_btn_deny_visible = { sv_home = yes check_variable = { sv_tab = 1 } }
+			sv_btn_deny_visible = { sv_home = yes OR = { tag = USA tag = CHI } check_variable = { sv_tab = 1 } }
 			sv_btn_deny_click_enabled = { sv_pc_live = yes OR = { sv_pc_review = yes sv_pc_reply = yes sv_pc_counter = yes } }
 			sv_ui_contract_visible = { sv_home = yes check_variable = { sv_tab = 2 } }
 			sv_ui_shortlist_visible = { sv_home = yes check_variable = { sv_tab = 2 } }

@@ -1,6 +1,8 @@
 sv_refresh = {
 	if = {
 		limit = { is_ai = no }
+		set_variable = { sv_firm_frame = { value = sv_selected clamp = { min = 1 max = 60 } } }
+		set_variable = { sv_chair_frame = { value = sv_chair clamp = { min = 1 max = 60 } } }
 		add_to_variable = { sv_dirty = 1 }
 	}
 }
@@ -12,8 +14,20 @@ sv_startup = {
 			NOT = { check_variable = { global.sv_key^num > 0 } }
 		}
 		sv_register_firms = yes
-		USA = { sv_setup_industry = yes }
-		CHI = { sv_setup_industry = yes }
+		add_to_array = { global.sv_industries = USA }
+		add_to_array = { global.sv_industries = CHI }
+		add_to_array = { global.sv_industries = TAI }
+		add_to_array = { global.sv_industries = JAP }
+		add_to_array = { global.sv_industries = ENG }
+		add_to_array = { global.sv_industries = KOR }
+		add_to_array = { global.sv_industries = HOL }
+		add_to_array = { global.sv_industries = GER }
+		add_to_array = { global.sv_industries = FRA }
+		for_each_scope_loop = {
+			array = global.sv_industries
+			if = { limit = { exists = yes } sv_setup_industry = yes }
+		}
+		sv_update_foundry = yes
 	}
 }
 
@@ -25,8 +39,15 @@ sv_monthly = {
 			limit = { has_variable = global.sv_pc_deadline }
 			sv_pc_refresh = yes
 		}
-		USA = { sv_run_country = yes }
-		CHI = { sv_run_country = yes }
+		sv_update_foundry = yes
+		for_each_scope_loop = {
+			array = global.sv_industries
+			if = {
+				limit = { sv_home = yes exists = yes }
+				if = { limit = { NOT = { check_variable = { sv_register^num > 0 } } } sv_setup_industry = yes }
+				sv_run_country = yes
+			}
+		}
 	}
 }
 
@@ -57,6 +78,7 @@ sv_run_country = {
 		if = {
 			limit = { check_variable = { global.month = 6 } }
 			sv_lobby = yes
+			sv_open_rivalry = yes
 		}
 		if = {
 			limit = { check_variable = { global.month = 12 } }
@@ -71,6 +93,7 @@ sv_run_country = {
 			add_to_variable = { sv_influence^sv_sponsor = 2 }
 			sv_coalitions = yes
 		}
+		sv_industry_policy_tick = yes
 		sv_procurement_tick = yes
 		sv_refresh = yes
 	}
@@ -84,7 +107,7 @@ sv_new_year = {
 	clear_variable = sv_issue
 	sv_read_history = yes
 	if = {
-		limit = { tag = USA }
+		limit = { tag = USA NOT = { check_variable = { sv_parent^44 > 0 } } }
 		if = {
 			limit = {
 				OR = {
@@ -93,6 +116,10 @@ sv_new_year = {
 				}
 			}
 			set_variable = { sv_parent^44 = 11 }
+			set_variable = { sv_buyer = 11 }
+			set_variable = { sv_target = 44 }
+			sv_inherit_firm = yes
+			clear_variable = sv_target
 		}
 		else_if = {
 			limit = {
@@ -102,6 +129,10 @@ sv_new_year = {
 				}
 			}
 			set_variable = { sv_parent^44 = 2 }
+			set_variable = { sv_buyer = 2 }
+			set_variable = { sv_target = 44 }
+			sv_inherit_firm = yes
+			clear_variable = sv_target
 		}
 	}
 	clear_array = sv_firms
@@ -251,6 +282,14 @@ sv_expand = {
 
 sv_close_year = {
 	sv_read_history = yes
+	if = {
+		limit = { sv_pacific_buyer = yes ai_race_full_mode = yes ai_race_active = yes date > 2013.12.31 }
+		if = { limit = { tag = USA } set_temp_variable = { sv_ordered = { value = TAI.sv_us_book add = TAI.sv_us_sent } } set_temp_variable = { sv_customer = 3 } }
+		else = { set_temp_variable = { sv_ordered = { value = TAI.sv_cn_book add = TAI.sv_cn_sent } } set_temp_variable = { sv_customer = 27 } }
+		if = { limit = { sv_taiwan_access = no } set_temp_variable = { sv_ordered = 0 } }
+		if = { limit = { check_variable = { sv_local_order = global.year } } set_temp_variable = { sv_ordered = 2 } }
+		add_to_variable = { sv_track^sv_customer = { value = sv_ordered multiply = 3 subtract = 4 } }
+	}
 	clear_variable = sv_winner
 	clear_variable = sv_best
 	clear_variable = sv_return
@@ -263,6 +302,7 @@ sv_close_year = {
 		value = sv_id
 		sv_launch = yes
 	}
+	sv_resolve_rivalry = yes
 	sv_coalitions = yes
 	sv_year_research = yes
 	sv_find_buyout = yes
@@ -278,7 +318,23 @@ sv_close_year = {
 # - sv_id: registry index in the current country's active roster
 sv_launch = {
 	set_temp_variable = { sv_margin = 12 }
-	set_temp_variable = { sv_demand = 6 }
+	set_temp_variable = { sv_demand = { value = sv_reputation^sv_id add = 6 } }
+	add_to_temp_variable = { sv_demand = sv_favor^sv_id }
+	if = {
+		limit = { check_variable = { sv_id = sv_discount } }
+		add_to_temp_variable = { sv_demand = 10 }
+		subtract_from_temp_variable = { sv_margin = 3 }
+	}
+	if = { limit = { check_variable = { sv_ally = sv_id } } add_to_temp_variable = { sv_demand = 3 } }
+	if = { limit = { check_variable = { sv_rival = sv_id } } subtract_from_temp_variable = { sv_demand = 2 } }
+	if = {
+		limit = { sv_active_policy = yes check_variable = { sv_market^sv_id = 1 } }
+		add_to_temp_variable = { sv_demand = 5 }
+	}
+	else_if = {
+		limit = { check_variable = { sv_open_year = global.year } check_variable = { sv_market^sv_id = 2 } }
+		add_to_temp_variable = { sv_demand = 5 }
+	}
 	if = {
 		limit = { check_variable = { sv_strategy^sv_id = 2 } }
 		set_temp_variable = { sv_margin = 10 }
@@ -325,6 +381,15 @@ sv_launch = {
 		}
 	}
 	else = { set_variable = { sv_strikes^sv_id = 0 } }
+	if = {
+		limit = { check_variable = { sv_profit^sv_id < 0 } }
+		subtract_from_variable = { sv_reputation^sv_id = 1 }
+	}
+	else_if = {
+		limit = { check_variable = { sv_sales^sv_id > 64 } }
+		add_to_variable = { sv_reputation^sv_id = 1 }
+	}
+	clamp_variable = { var = sv_reputation^sv_id min = -10 max = 10 }
 	if = {
 		limit = { check_variable = { sv_sales^sv_id > sv_best } }
 		set_variable = { sv_best = sv_sales^sv_id }
@@ -374,6 +439,9 @@ sv_launch = {
 sv_side_with_chair = {
 	if = {
 		limit = { sv_lobby_active = yes }
+		set_variable = { sv_ally = sv_sponsor }
+		set_variable = { sv_rival = sv_challenger }
+		sv_record_support = yes
 		set_variable = { sv_endorsed = sv_bloc^sv_sponsor }
 		add_to_variable = { sv_influence^sv_sponsor = 5 }
 		add_political_power = 5
@@ -386,6 +454,9 @@ sv_side_with_chair = {
 sv_side_with_rival = {
 	if = {
 		limit = { sv_lobby_active = yes }
+		set_variable = { sv_ally = sv_challenger }
+		set_variable = { sv_rival = sv_sponsor }
+		sv_record_support = yes
 		set_variable = { sv_endorsed = sv_bloc^sv_challenger }
 		add_to_variable = { sv_influence^sv_challenger = 12 }
 		add_political_power = -10
@@ -423,7 +494,14 @@ sv_find_buyout = {
 					OR = {
 						AND = { check_variable = { sv_id > 16 } check_variable = { sv_id < 24 } }
 						AND = { check_variable = { sv_id > 32 } check_variable = { sv_id < 40 } }
-						check_variable = { sv_id > 44 }
+						AND = { check_variable = { sv_id > 44 } check_variable = { sv_id < 61 } }
+						check_variable = { sv_id = 70 }
+						check_variable = { sv_id = 79 }
+						check_variable = { sv_id = 85 }
+						check_variable = { sv_id = 91 }
+						check_variable = { sv_id = 97 }
+						check_variable = { sv_id = 103 }
+						check_variable = { sv_id = 109 }
 					}
 					NOT = { check_variable = { sv_id = sv_winner } }
 					NOT = { check_variable = { sv_id = sv_contractor } }
@@ -447,9 +525,150 @@ sv_buyout = {
 	if = {
 		limit = { check_variable = { sv_target > 0 } }
 		set_variable = { sv_parent^sv_target = sv_buyer }
+		sv_inherit_firm = yes
 		subtract_from_variable = { sv_capital^sv_buyer = 5 }
 		add_to_variable = { sv_influence^sv_buyer = 8 }
 		clear_variable = sv_target
 		sv_refresh = yes
+	}
+}
+
+sv_inherit_firm = {
+	add_to_variable = { sv_influence^sv_buyer = { value = sv_influence^sv_target multiply = 0.25 } }
+	add_to_variable = { sv_capital^sv_buyer = { value = sv_capital^sv_target multiply = 0.5 } }
+	add_to_variable = { sv_reputation^sv_buyer = sv_reputation^sv_target }
+	clamp_variable = { var = sv_reputation^sv_buyer min = -10 max = 10 }
+	add_to_variable = { sv_favor^sv_buyer = { value = sv_favor^sv_target multiply = 0.5 } }
+	clamp_variable = { var = sv_favor^sv_buyer min = -5 max = 5 }
+	for_each_loop = {
+		array = sv_register
+		value = sv_peer
+		if = {
+			limit = { check_variable = { sv_friend^sv_peer = sv_target } }
+			set_variable = { sv_friend^sv_peer = sv_buyer }
+		}
+		if = {
+			limit = { check_variable = { sv_competitor^sv_peer = sv_target } }
+			set_variable = { sv_competitor^sv_peer = sv_buyer }
+		}
+	}
+	if = {
+		limit = { check_variable = { sv_friend^sv_buyer = sv_buyer } }
+		set_variable = { sv_friend^sv_buyer = 0 }
+	}
+	if = {
+		limit = { check_variable = { sv_competitor^sv_buyer = sv_buyer } }
+		set_variable = { sv_competitor^sv_buyer = 0 }
+	}
+	if = { limit = { check_variable = { sv_rightsholder = sv_target } } set_variable = { sv_rightsholder = sv_buyer } }
+	if = { limit = { check_variable = { sv_contractor = sv_target } } set_variable = { sv_contractor = sv_buyer } }
+	if = { limit = { check_variable = { sv_incumbent = sv_target } } set_variable = { sv_incumbent = sv_buyer } }
+	if = { limit = { check_variable = { sv_ally = sv_target } } set_variable = { sv_ally = sv_buyer } }
+	if = { limit = { check_variable = { sv_rival = sv_target } } set_variable = { sv_rival = sv_buyer } }
+}
+
+sv_record_support = {
+	add_to_variable = { sv_favor^sv_ally = 2 }
+	subtract_from_variable = { sv_favor^sv_rival = 1 }
+	clamp_variable = { var = sv_favor^sv_ally max = 5 }
+	clamp_variable = { var = sv_favor^sv_rival min = -5 }
+	for_each_loop = {
+		array = sv_firms
+		value = sv_peer
+		if = {
+			limit = {
+				check_variable = { sv_bloc^sv_peer = sv_bloc^sv_ally }
+				NOT = { check_variable = { sv_peer = sv_ally } }
+			}
+			set_variable = { sv_friend^sv_peer = sv_ally }
+		}
+	}
+}
+
+sv_open_rivalry = {
+	clear_variable = sv_discount
+	clear_variable = sv_duel_a
+	clear_variable = sv_duel_b
+	if = {
+		limit = { tag = USA }
+		set_variable = { sv_duel_a = 2 }
+		set_variable = { sv_duel_b = 1 }
+		if = {
+			limit = { date > 2006.12.31 }
+			set_variable = { sv_duel_a = 5 }
+			set_variable = { sv_duel_b = 4 }
+		}
+		if = {
+			limit = { date > 2013.12.31 }
+			set_variable = { sv_duel_a = 2 }
+			set_variable = { sv_duel_b = 16 }
+		}
+		if = {
+			limit = { date > 2021.12.31 }
+			set_variable = { sv_duel_b = 4 }
+		}
+	}
+	else_if = {
+		limit = { tag = CHI }
+		set_variable = { sv_duel_a = 26 }
+		set_variable = { sv_duel_b = 27 }
+		if = {
+			limit = { date > 2009.12.31 }
+			set_variable = { sv_duel_a = 28 }
+			set_variable = { sv_duel_b = 29 }
+		}
+		if = {
+			limit = { date > 2021.12.31 }
+			set_variable = { sv_duel_b = 31 }
+		}
+	}
+	if = {
+		limit = {
+			is_in_array = { sv_firms = sv_duel_a }
+			is_in_array = { sv_firms = sv_duel_b }
+		}
+		set_variable = { sv_competitor^sv_duel_a = sv_duel_b }
+		set_variable = { sv_competitor^sv_duel_b = sv_duel_a }
+		if = {
+			limit = { check_variable = { sv_sales^sv_duel_a > sv_sales^sv_duel_b } }
+			set_variable = { sv_discount = sv_duel_b }
+		}
+		else = { set_variable = { sv_discount = sv_duel_a } }
+		if = {
+			limit = {
+				OR = {
+					check_variable = { sv_flagship = sv_duel_a }
+					check_variable = { sv_flagship = sv_duel_b }
+				}
+				NOT = { has_country_flag = sv_competition_review }
+			}
+			set_country_flag = { flag = sv_competition_review days = 1000 value = 1 }
+			country_event = { id = sv_industry.15 days = 15 }
+		}
+	}
+	else = {
+		clear_variable = sv_duel_a
+		clear_variable = sv_duel_b
+	}
+}
+
+sv_resolve_rivalry = {
+	if = {
+		limit = { check_variable = { sv_duel_a > 0 } }
+		set_temp_variable = { sv_victor = sv_duel_a }
+		set_temp_variable = { sv_defeated = sv_duel_b }
+		if = {
+			limit = { check_variable = { sv_sales^sv_duel_b > sv_sales^sv_duel_a } }
+			set_temp_variable = { sv_victor = sv_duel_b }
+			set_temp_variable = { sv_defeated = sv_duel_a }
+		}
+		add_to_variable = { sv_influence^sv_victor = 3 }
+		add_to_variable = { sv_reputation^sv_victor = 1 }
+		clamp_variable = { var = sv_reputation^sv_victor max = 10 }
+		if = {
+			limit = { check_variable = { sv_discount = sv_defeated } }
+			subtract_from_variable = { sv_capital^sv_defeated = 2 }
+			clamp_variable = { var = sv_capital^sv_defeated min = 1 }
+		}
 	}
 }

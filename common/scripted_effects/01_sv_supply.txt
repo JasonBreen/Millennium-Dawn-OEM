@@ -1,0 +1,493 @@
+# Annual reservations belong to named customers. Recompute supply, never past deliveries.
+sv_update_foundry = {
+	if = {
+		limit = { country_exists = TAI TAI = { has_variable = sv_diverted } }
+		TAI = {
+			if = {
+				limit = { OR = { sv_foundry_open = no NOT = { check_variable = { sv_divert_year = global.year } } } }
+				clear_variable = sv_diverted
+				if = { limit = { has_dynamic_modifier = { modifier = sv_fab_commitment } } remove_dynamic_modifier = { modifier = sv_fab_commitment } }
+			}
+		}
+	}
+	if = {
+		limit = { sv_foundry_open = yes }
+		TAI = {
+			sv_fab_capacity = yes
+			sv_allocate_fab = yes
+			sv_refresh = yes
+		}
+	}
+	else_if = {
+		limit = { country_exists = TAI }
+		TAI = {
+			clear_variable = sv_us_book
+			clear_variable = sv_cn_book
+			clear_variable = sv_available
+			sv_refresh = yes
+		}
+	}
+}
+
+sv_fab_capacity = {
+	# Ordinary production already incorporates plant level, metal and power shortages.
+	set_variable = { sv_wafers = { value = resource_produced@microchips multiply = 0.25 min = 10 round = yes max = 0 } }
+	if = {
+		limit = { check_variable = { sv_wafers > 0 } }
+		add_to_variable = { sv_wafers = sv_diverted }
+	}
+	set_variable = { sv_designs = 2 }
+	set_variable = { sv_tools = 2 }
+	set_variable = { sv_memory = 2 }
+	set_variable = { sv_packaging = 3 }
+	set_variable = { sv_node = 2 }
+	if = {
+		limit = { has_country_flag = TAI_tsmc_ramp_through_downturn }
+		add_to_variable = { sv_node = 1 }
+	}
+	if = {
+		limit = { has_tech = microchip_production_4 }
+		add_to_variable = { sv_node = 1 }
+	}
+	if = {
+		limit = { has_tech = microchip_production_5 }
+		add_to_variable = { sv_node = 1 }
+	}
+	if = {
+		limit = { has_country_flag = TAI_tsmc_open_innovation }
+		add_to_variable = { sv_designs = 2 }
+	}
+	if = {
+		limit = {
+			country_exists = ENG
+			NOT = { has_war_with = ENG }
+			ENG = { NOT = { has_country_flag = collapsed_nation } }
+		}
+		add_to_variable = { sv_designs = 1 }
+		if = { limit = { ENG = { has_country_flag = ENG_arm_neutral_licensing } } add_to_variable = { sv_designs = 1 } }
+	}
+	if = {
+		limit = {
+			country_exists = HOL
+			NOT = { has_war_with = HOL }
+			HOL = { NOT = { has_country_flag = collapsed_nation } }
+		}
+		add_to_variable = { sv_tools = 2 }
+		if = { limit = { HOL = { has_country_flag = HOL_asml_open_customer_allocation } } add_to_variable = { sv_tools = 1 } }
+		if = { limit = { check_variable = { global.semiconductor_market_tool_backlog > 0 } } subtract_from_variable = { sv_tools = 1 } }
+	}
+	if = {
+		limit = { country_exists = JAP NOT = { has_war_with = JAP } JAP = { NOT = { has_country_flag = collapsed_nation } } }
+		add_to_variable = { sv_tools = 1 }
+	}
+	if = {
+		limit = { country_exists = KOR NOT = { has_war_with = KOR } KOR = { NOT = { has_country_flag = collapsed_nation } } }
+		add_to_variable = { sv_memory = 2 }
+		if = { limit = { KOR = { has_country_flag = KOR_samsung_integrated_stack_strategy } } add_to_variable = { sv_memory = 1 } }
+	}
+	if = { limit = { has_country_flag = TAI_tsmc_systems_foundry } add_to_variable = { sv_packaging = 2 } }
+	if = { limit = { check_variable = { sv_sales^64 > 65 } } add_to_variable = { sv_packaging = 1 } }
+	if = { limit = { check_variable = { sv_sales^63 > 65 } } add_to_variable = { sv_designs = 1 } }
+	if = { limit = { check_variable = { sv_sales^61 > 65 } } add_to_variable = { sv_node = 1 } }
+	if = { limit = { has_country_flag = TAI_tsmc_overseas_network } add_to_variable = { sv_node = 1 } }
+	if = { limit = { country_exists = ENG NOT = { has_war_with = ENG } ENG = { sv_home = yes check_variable = { sv_open_year = global.year } } } add_to_variable = { sv_designs = 1 } }
+	if = { limit = { country_exists = HOL NOT = { has_war_with = HOL } HOL = { sv_home = yes check_variable = { sv_open_year = global.year } } } add_to_variable = { sv_tools = 1 } }
+	if = { limit = { country_exists = JAP NOT = { has_war_with = JAP } JAP = { sv_home = yes check_variable = { sv_open_year = global.year } } } add_to_variable = { sv_node = 1 } }
+	if = { limit = { country_exists = KOR NOT = { has_war_with = KOR } KOR = { sv_home = yes check_variable = { sv_open_year = global.year } } } add_to_variable = { sv_memory = 1 } }
+	if = {
+		limit = { has_variable = sv_tool_until }
+		set_variable = { sv_tool_days = { value = sv_tool_until subtract = global.num_days max = 0 } }
+	}
+	add_to_variable = { sv_memory = sv_memory_build }
+	add_to_variable = { sv_packaging = sv_pack_build }
+	add_to_variable = { sv_tools = sv_tool_build }
+	add_to_variable = { sv_node = sv_tool_build }
+	add_to_variable = { sv_designs = sv_design_build }
+	clear_variable = sv_apple
+	if = {
+		limit = { has_country_flag = TAI_tsmc_anchor_customer country_exists = USA USA = { USA_has_tsmc_access = yes } }
+		set_variable = { sv_apple = { value = sv_wafers min = 2 } }
+	}
+	set_variable = {
+		sv_available = {
+			value = sv_wafers
+			subtract = sv_apple
+			max = 0
+			min = sv_designs
+			min = sv_node
+			min = sv_tools
+			min = sv_memory
+			min = sv_packaging
+			min = 6
+		}
+	}
+}
+
+sv_allocate_fab = {
+	if = {
+		limit = { NOT = { check_variable = { sv_fab_year = global.year } } }
+		set_variable = { sv_fab_year = global.year }
+		clear_variable = sv_us_sent
+		clear_variable = sv_cn_sent
+	}
+	clear_variable = sv_us_book
+	clear_variable = sv_cn_book
+	set_temp_variable = { sv_free = { value = sv_available subtract = sv_us_sent subtract = sv_cn_sent max = 0 } }
+	if = {
+		limit = { country_exists = USA USA = { sv_taiwan_order = yes } }
+		set_variable = { sv_us_book = { value = 3 subtract = sv_us_sent max = 0 } }
+	}
+	if = {
+		limit = { country_exists = CHI CHI = { sv_taiwan_order = yes } }
+		set_variable = { sv_cn_book = { value = 3 subtract = sv_cn_sent max = 0 } }
+	}
+	# A signed delivery holds its allocated share even when a buyer loses access.
+	if = {
+		limit = { NOT = { check_variable = { sv_order_year = global.year } } }
+		if = { limit = { check_variable = { USA.sv_hold > 0 } } clamp_variable = { var = sv_us_book max = USA.sv_hold } }
+		if = { limit = { check_variable = { CHI.sv_hold > 0 } } clamp_variable = { var = sv_cn_book max = CHI.sv_hold } }
+	}
+	set_temp_variable = { sv_prefer_us = 0 }
+	set_temp_variable = { sv_us_value = USA.sv_trade_trust }
+	set_temp_variable = { sv_cn_value = CHI.sv_trade_trust }
+	if = { limit = { check_variable = { USA.sv_bid_year = global.year } } add_to_temp_variable = { sv_us_value = USA.sv_bid_premium } }
+	if = { limit = { check_variable = { CHI.sv_bid_year = global.year } } add_to_temp_variable = { sv_cn_value = CHI.sv_bid_premium } }
+	if = { limit = { check_variable = { sv_us_value > sv_cn_value } } set_temp_variable = { sv_prefer_us = 1 } }
+	else_if = { limit = { check_variable = { sv_cn_value > sv_us_value } } set_temp_variable = { sv_prefer_us = 2 } }
+	if = {
+		limit = { check_variable = { sv_order_year = global.year } }
+		set_temp_variable = { sv_prefer_us = sv_direction }
+	}
+	if = {
+		limit = { check_variable = { sv_prefer_us = 3 } }
+		clear_variable = sv_us_book
+		clear_variable = sv_cn_book
+	}
+	else_if = {
+		limit = { check_variable = { sv_prefer_us = 2 } }
+		clamp_variable = { var = sv_cn_book max = sv_free }
+		subtract_from_temp_variable = { sv_free = sv_cn_book }
+		clamp_variable = { var = sv_us_book max = sv_free }
+	}
+	else = {
+		if = {
+			limit = { check_variable = { sv_prefer_us = 0 } }
+			# Divide the original pool before debiting past deliveries.
+			set_temp_variable = { sv_split = { value = sv_available multiply = 0.5 round = yes subtract = sv_us_sent max = 0 } }
+			set_temp_variable = { sv_split = { value = sv_free subtract = sv_cn_book max = sv_split } }
+			clamp_variable = { var = sv_us_book max = sv_split }
+		}
+		clamp_variable = { var = sv_us_book max = sv_free }
+		subtract_from_temp_variable = { sv_free = sv_us_book }
+		clamp_variable = { var = sv_cn_book max = sv_free }
+	}
+	# Preserve committed orders across commercial repricing and staggered installation.
+	if = {
+		limit = {
+			NOT = { check_variable = { sv_order_year = global.year } }
+			OR = { check_variable = { USA.sv_hold > 0 } check_variable = { CHI.sv_hold > 0 } }
+		}
+		set_temp_variable = { sv_free = { value = sv_available subtract = sv_us_sent subtract = sv_cn_sent max = 0 } }
+		set_temp_variable = { sv_locked_us = { value = USA.sv_hold min = sv_free } }
+		set_temp_variable = { sv_locked_cn = { value = CHI.sv_hold min = { value = sv_free subtract = sv_locked_us } } }
+		set_variable = { sv_us_book = { value = sv_free subtract = sv_locked_cn min = sv_us_book max = 0 } }
+		set_variable = { sv_cn_book = { value = sv_free subtract = sv_locked_us min = sv_cn_book max = 0 } }
+		if = { limit = { USA = { sv_taiwan_order = yes } check_variable = { sv_locked_us > 0 } } set_variable = { sv_us_book = sv_locked_us } }
+		if = { limit = { CHI = { sv_taiwan_order = yes } check_variable = { sv_locked_cn > 0 } } set_variable = { sv_cn_book = sv_locked_cn } }
+	}
+	if = {
+		limit = { country_exists = USA }
+		USA = {
+			if = {
+				limit = { sv_can_tender = yes }
+				set_variable = { sv_lot = sv_base_lot }
+				sv_quote_supply = yes
+			}
+			sv_refresh = yes
+		}
+	}
+	if = {
+		limit = { country_exists = CHI }
+		CHI = {
+			if = {
+				limit = { sv_can_tender = yes }
+				set_variable = { sv_lot = sv_base_lot }
+				sv_quote_supply = yes
+			}
+			sv_refresh = yes
+		}
+	}
+}
+
+sv_set_priority = {
+	if = {
+		limit = { sv_can_prioritize = yes }
+		if = { limit = { NOT = { has_country_flag = TAI_tsmc_state_allocation } } add_political_power = -20 }
+		set_variable = { sv_order_year = global.year }
+		sv_update_foundry = yes
+	}
+}
+
+sv_fab_invest = {
+	set_variable = { sv_upgrade_year = global.year }
+	set_temp_variable = { treasury_change = -3 }
+	modify_treasury_effect = yes
+	sv_update_foundry = yes
+	sv_refresh = yes
+}
+
+sv_place_order = {
+	set_variable = { sv_bid_year = global.year }
+	if = { limit = { check_variable = { sv_local_order = global.year } } clear_variable = sv_bid_premium }
+	set_temp_variable = { treasury_change = -2 }
+	modify_treasury_effect = yes
+	sv_update_foundry = yes
+	if = {
+		limit = { sv_can_tender = yes }
+		set_variable = { sv_lot = sv_base_lot }
+		sv_quote_supply = yes
+	}
+	sv_refresh = yes
+}
+
+sv_quote_supply = {
+	clear_variable = sv_quote_import
+	clear_variable = sv_quote_source
+	if = {
+		limit = { sv_supplier_available = yes }
+		set_variable = { sv_quote_import = 3 }
+		set_variable = { sv_quote_source = sv_source }
+	}
+	else_if = {
+		limit = { sv_taiwan_order = yes }
+		set_variable = { sv_quote_source = TAI }
+		if = { limit = { tag = USA } set_variable = { sv_quote_import = TAI.sv_us_book } }
+		else = { set_variable = { sv_quote_import = TAI.sv_cn_book } }
+	}
+	set_variable = { sv_quote_base = sv_lot }
+	if = { limit = { check_variable = { sv_industrial_year = global.year } } add_to_variable = { sv_quote_base = 1 } }
+	if = { limit = { tag = KOR sv_active_policy = yes has_country_flag = KOR_samsung_merchant_foundry_strategy } add_to_variable = { sv_quote_base = 1 } }
+	if = { limit = { check_variable = { sv_local_order = global.year } } add_to_variable = { sv_quote_base = 2 } }
+	set_variable = { sv_lot = { value = sv_quote_base add = sv_quote_import } }
+}
+
+sv_reserve_order = {
+	clear_variable = sv_waited
+	set_variable = { sv_import_due = sv_quote_import }
+	set_variable = { sv_base_due = sv_quote_base }
+	if = {
+		limit = { check_variable = { sv_import_due > 0 } }
+		set_variable = { sv_shipper = sv_quote_source }
+		set_variable = { sv_due_price = 1 }
+		if = {
+			limit = { var:sv_shipper = { tag = TAI } }
+			set_variable = { sv_hold = sv_import_due }
+			sv_update_foundry = yes
+		}
+	}
+	clear_variable = sv_quote_import
+}
+
+sv_settle_order = {
+	clear_variable = sv_imported
+	clear_variable = sv_shortfall
+	if = {
+		limit = { check_variable = { sv_import_due > 0 } has_variable = sv_shipper }
+		if = {
+			limit = { var:sv_shipper = { tag = TAI } }
+			if = {
+				limit = { sv_taiwan_order = yes }
+				if = {
+					limit = { tag = USA }
+					set_variable = { sv_imported = { value = sv_import_due min = TAI.sv_us_book } }
+					TAI = { add_to_variable = { sv_us_sent = PREV.sv_imported } }
+				}
+				else = {
+					set_variable = { sv_imported = { value = sv_import_due min = TAI.sv_cn_book } }
+					TAI = { add_to_variable = { sv_cn_sent = PREV.sv_imported } }
+				}
+			}
+			set_variable = { sv_shortfall = { value = sv_import_due subtract = sv_imported } }
+			if = {
+				limit = { check_variable = { sv_shortfall > 0 } }
+				subtract_from_variable = { sv_trade_trust = 3 }
+			}
+			else = { add_to_variable = { sv_trade_trust = 2 } }
+			clamp_variable = { var = sv_trade_trust min = -10 max = 10 }
+			clear_variable = sv_hold
+			sv_update_foundry = yes
+		}
+		else_if = {
+			limit = { sv_supplier_available = yes check_variable = { sv_source = sv_shipper } }
+			set_variable = { sv_imported = sv_import_due }
+		}
+		if = {
+			limit = { check_variable = { sv_imported > 0 } }
+			set_temp_variable = { sv_payment = sv_due_price }
+			var:sv_shipper = {
+				set_temp_variable = { treasury_change = sv_payment }
+				modify_treasury_effect = yes
+				add_to_variable = { sv_exports = 1 }
+				sv_refresh = yes
+			}
+		}
+	}
+	set_variable = { sv_shortfall = { value = sv_import_due subtract = sv_imported } }
+	set_variable = { sv_delivered = { value = sv_base_due add = sv_imported } }
+	clear_variable = sv_waited
+	clear_variable = sv_import_due
+	clear_variable = sv_due_price
+	clear_variable = sv_shipper
+}
+
+sv_divert = {
+	if = {
+		limit = { sv_can_divert = yes }
+		set_variable = { sv_diverted = 2 }
+		set_variable = { sv_divert_year = global.year }
+		add_political_power = -15
+		add_dynamic_modifier = { modifier = sv_fab_commitment }
+		sv_update_foundry = yes
+	}
+}
+
+sv_local_policy = {
+	if = {
+		limit = { sv_can_direct = yes }
+		set_variable = { sv_industrial_year = global.year }
+		if = {
+			limit = { sv_can_tender = yes }
+			set_variable = { sv_lot = sv_base_lot }
+			sv_quote_supply = yes
+		}
+		set_temp_variable = { treasury_change = -2 }
+		modify_treasury_effect = yes
+		add_to_variable = { sv_research = 1 }
+		if = { limit = { tag = GER } add_to_variable = { sv_capital^99 = 3 } }
+		else_if = { limit = { tag = FRA } add_to_variable = { sv_capital^107 = 3 } }
+		else_if = { limit = { tag = ENG } add_to_variable = { sv_capital^80 = 3 } }
+		else_if = { limit = { tag = KOR } add_to_variable = { sv_capital^86 = 3 } }
+		else_if = {
+			limit = { tag = JAP date > 2021.12.31 }
+			add_to_variable = { sv_capital^78 = 3 }
+		}
+		sv_update_foundry = yes
+		sv_refresh = yes
+	}
+}
+
+sv_export_policy = {
+	if = {
+		limit = { sv_can_direct = yes }
+		set_variable = { sv_open_year = global.year }
+		set_temp_variable = { treasury_change = -2 }
+		modify_treasury_effect = yes
+		add_to_variable = { sv_use = 2 }
+		if = {
+			limit = { tag = GER sv_valid_license = yes }
+			add_to_variable = { sv_use = 3 }
+			add_to_variable = { sv_influence^99 = 2 }
+		}
+		else_if = {
+			limit = {
+				tag = FRA
+				country_exists = GER
+				GER = { sv_home = yes }
+				NOT = { has_war_with = GER }
+			}
+			add_to_variable = { sv_network = 2 }
+			GER = { add_to_variable = { sv_network = 1 } sv_refresh = yes }
+		}
+		sv_update_foundry = yes
+		sv_refresh = yes
+	}
+}
+
+sv_industry_policy_tick = {
+	if = {
+		limit = { is_ai = yes ai_race_full_mode = yes check_variable = { global.month = 1 } check_variable = { treasury > 45 } }
+		if = {
+			limit = { sv_can_order = yes date > 2013.12.31 }
+			if = {
+				limit = { sv_taiwan_access = no }
+				set_variable = { sv_local_order = global.year }
+				sv_place_order = yes
+			}
+			else_if = {
+				limit = { check_variable = { sv_trade_trust < 0 } }
+				set_variable = { sv_bid_premium = 6 }
+				sv_place_order = yes
+			}
+		}
+		else_if = {
+			limit = { tag = TAI sv_can_upgrade = yes }
+			if = {
+				limit = { check_variable = { sv_packaging < 5 } }
+				add_to_variable = { sv_pack_build = 1 }
+				sv_fab_invest = yes
+			}
+			else_if = {
+				limit = { check_variable = { sv_memory < 5 } }
+				add_to_variable = { sv_memory_build = 1 }
+				sv_fab_invest = yes
+			}
+		}
+		else_if = {
+			limit = { sv_can_direct = yes NOT = { tag = TAI } }
+			if = {
+				limit = { OR = { has_country_flag = HOL_asml_strategic_licensing has_country_flag = ENG_arm_public_stake has_country_flag = FRA_corporate_systems_france_first_semiconductor_program has_completed_focus = JAP_rapidus_moonshot } }
+				sv_local_policy = yes
+			}
+			else = { sv_export_policy = yes }
+		}
+	}
+	if = {
+		limit = { ai_race_full_mode = yes ai_race_active = yes }
+		sv_access_update = yes
+		if = {
+			limit = {
+				is_ai = yes
+				check_variable = { global.month = 11 }
+				check_variable = { ai_race_stage = 3 }
+				check_variable = { treasury > 600 }
+				check_variable = { treasury < 1000 }
+				NOT = { has_variable = sv_project_lead }
+			}
+			for_each_scope_loop = {
+				array = global.sv_industries
+				if = {
+					limit = {
+						is_ai = yes
+						sv_pool_eligible = yes
+						check_variable = { treasury > 600 }
+						NOT = { OR = { tag = PREV has_variable = sv_project_lead } }
+					}
+					PREV = {
+						if = {
+							limit = { NOT = { has_variable = sv_project_lead } }
+							set_variable = { sv_partner = PREV }
+							sv_invite = yes
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+sv_replace_order = {
+	if = {
+		limit = { sv_can_replace = yes }
+		set_temp_variable = { treasury_change = -2 }
+		modify_treasury_effect = yes
+		add_to_variable = { sv_base_due = { value = sv_import_due min = 2 } }
+		clear_variable = sv_import_due
+		clear_variable = sv_due_price
+		clear_variable = sv_hold
+		clear_variable = sv_shipper
+		set_variable = { sv_local_order = global.year }
+		set_variable = { sv_install = 1 }
+		sv_update_foundry = yes
+		sv_refresh = yes
+	}
+}
