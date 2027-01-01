@@ -1,0 +1,267 @@
+@venture_slots = 7
+# Days a company waits for the government's answer before the review carries on without it.
+@venture_answer_days = 14
+@venture_listing_wait = 365
+@venture_trade_sale_share = 0.8
+# A buyer pressed for more pays a quarter more or a fifth less.
+@venture_pressed_gain = 1.25
+@venture_pressed_loss = 0.8
+# Share of the round's target that a rescue or a government order costs the treasury.
+@venture_rescue_share = 0.5
+@venture_order_share = 0.25
+@venture_order_risk = 6
+# Share of the money raised that anchoring a listing costs, and the demand it guarantees.
+@venture_anchor_share = 0.1
+@venture_anchor_demand = 1.5
+
+# Effect: venture_count_stake
+# Purpose: Adds up what the scoped country's funds have paid into a company.
+# Parameters:
+# - venture_c (set by venture_review_portfolio): company slot from 0 to 6.
+# Output: venture_stake_m in millions of US dollars.
+venture_count_stake = {
+	set_temp_variable = { venture_stake_m = 0 }
+	for_loop_effect = {
+		start = 1
+		end = venture_sector^num
+		value = venture_stake_fund
+		set_temp_variable = { venture_stake_pos = { value = venture_stake_fund multiply = @venture_slots add = venture_c } }
+		add_to_temp_variable = { venture_stake_m = venture_basis^venture_stake_pos }
+	}
+}
+
+# Effect: venture_ask_takeover
+# Purpose: Asks a human government whether a stalled company may be sold to its foreign buyer.
+# Parameters:
+# - venture_c (set by venture_review_portfolio): company slot from 0 to 6.
+venture_ask_takeover = {
+	venture_count_stake = yes
+	if = {
+		limit = {
+			is_ai = no
+			NOT = { has_country_flag = venture_takeover_pending }
+			check_variable = { venture_stake_m > 0 }
+		}
+		set_country_flag = venture_takeover_pending
+		set_variable = { venture_takeover_slot = venture_c }
+		set_variable = { venture_takeover_firm = venture_firm^venture_c }
+		set_variable = { venture_takeover_name = venture_name^venture_c }
+		# The sale waits for the government's answer.
+		set_variable = { venture_due^venture_c = { value = global.num_days add = @venture_answer_days } }
+		country_event = md_venture.30
+	}
+}
+
+venture_accept_takeover = {
+	set_temp_variable = { venture_c = venture_takeover_slot }
+	if = {
+		limit = {
+			check_variable = { venture_firm^venture_c = venture_takeover_firm }
+			check_variable = { venture_news^venture_c = 14 }
+		}
+		set_variable = { venture_due^venture_c = global.num_days }
+	}
+}
+
+venture_block_takeover = {
+	set_temp_variable = { venture_c = venture_takeover_slot }
+	# The company may have left its slot while the event waited.
+	if = {
+		limit = {
+			check_variable = { venture_firm^venture_c = venture_takeover_firm }
+			check_variable = { venture_news^venture_c = 14 }
+		}
+		set_variable = { venture_stage^venture_c = 5 }
+		set_variable = { venture_news^venture_c = 20 }
+		set_variable = { venture_deadline^venture_c = { value = global.num_days add = @venture_listing_wait } }
+		set_variable = { venture_due^venture_c = global.num_days }
+	}
+}
+
+venture_press_takeover = {
+	set_temp_variable = { venture_c = venture_takeover_slot }
+	if = {
+		limit = {
+			check_variable = { venture_firm^venture_c = venture_takeover_firm }
+			check_variable = { venture_news^venture_c = 14 }
+		}
+		random_list = {
+			50 = { multiply_variable = { venture_price^venture_c = @venture_pressed_gain } }
+			50 = { multiply_variable = { venture_price^venture_c = @venture_pressed_loss } }
+		}
+		set_variable = { venture_due^venture_c = global.num_days }
+	}
+}
+
+# Effect: venture_ask_rescue
+# Purpose: Holds a failed company for a human government that could pay for a second attempt.
+# Parameters:
+# - venture_c (set by venture_review_portfolio): company slot from 0 to 6.
+# Output: venture_asked is 1 when the write-off waits for the government's answer.
+venture_ask_rescue = {
+	set_temp_variable = { venture_asked = 0 }
+	venture_count_stake = yes
+	if = {
+		limit = {
+			is_ai = no
+			NOT = { has_country_flag = venture_rescue_pending }
+			check_variable = { venture_stake_m > 0 }
+		}
+		set_country_flag = venture_rescue_pending
+		set_variable = { venture_rescue_slot = venture_c }
+		set_variable = { venture_rescue_firm = venture_firm^venture_c }
+		set_variable = { venture_rescue_name = venture_name^venture_c }
+		set_variable = { venture_rescue_stage = venture_stage^venture_c }
+		set_variable = { venture_rescue_price = venture_price^venture_c }
+		set_variable = { venture_rescue_cost_m = { value = venture_need^venture_c multiply = @venture_rescue_share round = yes } }
+		set_variable = { venture_rescue_cost = { value = venture_rescue_cost_m divide = 1000 } }
+		# Left alone, the review writes the company off once the wait is over.
+		set_variable = { venture_stage^venture_c = 4 }
+		set_variable = { venture_price^venture_c = 0 }
+		set_variable = { venture_news^venture_c = 19 }
+		set_variable = { venture_due^venture_c = { value = global.num_days add = @venture_answer_days } }
+		set_temp_variable = { venture_asked = 1 }
+		country_event = md_venture.31
+	}
+}
+
+venture_decline_rescue = {
+	set_temp_variable = { venture_c = venture_rescue_slot }
+	if = {
+		limit = {
+			check_variable = { venture_firm^venture_c = venture_rescue_firm }
+			check_variable = { venture_news^venture_c = 19 }
+		}
+		venture_exit_project = yes
+	}
+}
+
+venture_pay_rescue = {
+	set_temp_variable = { venture_c = venture_rescue_slot }
+	if = {
+		limit = {
+			check_variable = { venture_firm^venture_c = venture_rescue_firm }
+			check_variable = { venture_news^venture_c = 19 }
+		}
+		set_temp_variable = { treasury_change = { value = venture_rescue_cost multiply = -1 } }
+		modify_treasury_effect = yes
+		set_variable = { venture_stage^venture_c = venture_rescue_stage }
+		set_variable = { venture_price^venture_c = venture_rescue_price }
+		set_variable = { venture_news^venture_c = 22 }
+		set_variable = { venture_due^venture_c = { value = venture_duration^venture_c multiply = 0.5 round = yes add = global.num_days } }
+	}
+}
+
+# Effect: venture_ask_listing
+# Purpose: Asks a human government how a mature company should leave private hands.
+# Parameters:
+# - venture_c (set by venture_review_portfolio): company slot from 0 to 6.
+venture_ask_listing = {
+	venture_count_stake = yes
+	if = {
+		limit = {
+			is_ai = no
+			NOT = { has_country_flag = venture_listing_pending }
+			check_variable = { venture_stake_m > 0 }
+		}
+		set_country_flag = venture_listing_pending
+		set_variable = { venture_listing_slot = venture_c }
+		set_variable = { venture_listing_firm = venture_firm^venture_c }
+		set_variable = { venture_listing_name = venture_name^venture_c }
+		set_variable = { venture_anchor_cost_m = { value = venture_funded^venture_c multiply = @venture_anchor_share round = yes max = 1 } }
+		set_variable = { venture_anchor_cost = { value = venture_anchor_cost_m divide = 1000 } }
+		# The listing waits for the government's answer.
+		set_variable = { venture_due^venture_c = { value = global.num_days add = @venture_answer_days } }
+		country_event = md_venture.32
+	}
+}
+
+venture_accept_listing = {
+	set_temp_variable = { venture_c = venture_listing_slot }
+	if = {
+		limit = {
+			check_variable = { venture_firm^venture_c = venture_listing_firm }
+			check_variable = { venture_stage^venture_c = 5 }
+		}
+		set_variable = { venture_due^venture_c = global.num_days }
+	}
+}
+
+venture_sell_mature = {
+	set_temp_variable = { venture_c = venture_listing_slot }
+	if = {
+		limit = {
+			check_variable = { venture_firm^venture_c = venture_listing_firm }
+			check_variable = { venture_stage^venture_c = 5 }
+		}
+		multiply_variable = { venture_price^venture_c = @venture_trade_sale_share }
+		set_variable = { venture_news^venture_c = 21 }
+		set_variable = { venture_stage^venture_c = 4 }
+		set_variable = { venture_due^venture_c = global.num_days }
+	}
+}
+
+venture_anchor_listing = {
+	set_temp_variable = { venture_c = venture_listing_slot }
+	if = {
+		limit = {
+			check_variable = { venture_firm^venture_c = venture_listing_firm }
+			check_variable = { venture_stage^venture_c = 5 }
+		}
+		set_temp_variable = { treasury_change = { value = venture_anchor_cost multiply = -1 } }
+		modify_treasury_effect = yes
+		set_variable = { venture_anchor_firm = venture_listing_firm }
+		set_variable = { venture_due^venture_c = global.num_days }
+	}
+}
+
+# Effect: venture_use_anchor
+# Purpose: Lifts first-day demand for a listing the government anchored.
+# Parameters:
+# - venture_c (set by venture_review_portfolio): company slot from 0 to 6.
+# - venture_demand (set by venture_list_company): multiple of the private price.
+venture_use_anchor = {
+	if = {
+		limit = {
+			has_variable = venture_anchor_firm
+			check_variable = { venture_anchor_firm = venture_firm^venture_c }
+		}
+		set_temp_variable = { venture_demand = { value = venture_demand max = @venture_anchor_demand } }
+		clear_variable = venture_anchor_firm
+	}
+}
+
+# Effect: venture_ask_order
+# Purpose: Tells a human government that a growth round closed and offers it the chance to place an order.
+# Parameters:
+# - venture_c (set by venture_review_portfolio): company slot from 0 to 6.
+venture_ask_order = {
+	venture_count_stake = yes
+	if = {
+		limit = {
+			is_ai = no
+			NOT = { has_country_flag = venture_order_pending }
+			check_variable = { venture_stake_m > 0 }
+		}
+		set_country_flag = venture_order_pending
+		set_variable = { venture_order_slot = venture_c }
+		set_variable = { venture_order_firm = venture_firm^venture_c }
+		set_variable = { venture_order_name = venture_name^venture_c }
+		set_variable = { venture_order_cost_m = { value = venture_need^venture_c multiply = @venture_order_share round = yes max = 1 } }
+		set_variable = { venture_order_cost = { value = venture_order_cost_m divide = 1000 } }
+		country_event = md_venture.33
+	}
+}
+
+venture_place_order = {
+	set_temp_variable = { venture_c = venture_order_slot }
+	if = {
+		limit = {
+			check_variable = { venture_firm^venture_c = venture_order_firm }
+			check_variable = { venture_stage^venture_c = 3 }
+		}
+		set_temp_variable = { treasury_change = { value = venture_order_cost multiply = -1 } }
+		modify_treasury_effect = yes
+		set_variable = { venture_risk^venture_c = { value = venture_risk^venture_c subtract = @venture_order_risk max = 1 } }
+	}
+}

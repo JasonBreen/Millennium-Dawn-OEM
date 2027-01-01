@@ -13,12 +13,14 @@ There are four sectors and seven lines of business. A line that belongs to two s
 | Life Sciences      | Biotech                                      |
 | Energy and Defense | Clean energy, defense tech                   |
 
-1. On the **Funds** page, select a sector, choose a commitment of $10, $20, $50 or $100 million and open a diversified or concentrated fund. A diversified manager can put up to half the original budget into each first round and holds back 30% of its cash. A concentrated manager holds back 40% and backs one company at a time.
-2. Set a priority before the first weekly review. A diversified fund puts at most $3 million into first rounds outside its priority. A concentrated fund waits for the chosen line.
+1. On the **Funds** page, select a sector, choose one of four commitments and open a diversified or concentrated fund. In 2000 the commitments are $10, $20, $50 and $100 million. A diversified manager can put up to half the original budget into each first round and holds back 30% of its cash. A concentrated manager holds back 40% and backs one company at a time.
+2. Set a priority before the first weekly review. A diversified fund puts at most $3 million, at the 2000 scale, into first rounds outside its priority. A concentrated fund waits for the chosen line.
 3. Use the map decision to recommend a state. Every line looks for network infrastructure. Software, internet and biotech teams also want offices, automation, machinery and clean energy firms want civilian factories, and defense firms want arms factories. A company can choose a better equipped state elsewhere.
 4. On the **Deals** page, compare the offers with the target before a round closes. Add capital to a fund if the offers fall short, or press **Pass** to turn the round down.
 5. On the **Portfolio** page, follow each company's stage, value, risk and next review.
 6. Wind down a fund to release its unused cash. A replacement can start immediately. The old fund keeps its shares until settlement and pays all later proceeds to the treasury.
+
+Round targets, lead minimums and the four commitments grow by a tenth of their 2000 size every year. They are half again as large in an economy above $500 billion and twice as large above $2 trillion.
 
 ## Follow a round
 
@@ -30,7 +32,27 @@ A round stays open for 13 days and closes at the next weekly review. It needs on
 | Commercial launch |              $2 | Growth round opens at $3, or a small first order pays $1   | The company buys its investors out at $3    |
 | Growth plan       |              $3 | The company goes public, or a rival takes it over at $2.50 |                                             |
 
-Every milestone can also fail, which writes the stake off. Founders start with 40 million shares. For example, $6 million from Technology and $2 million from Industrials in a first round give the funds 12.5% and about 4.17% of the company. Selling new shares dilutes earlier investors. The treasury receives no cash from a change in estimated value.
+Every milestone can also fail, which writes the stake off.
+
+A real company's history shapes its odds. The Portfolio page shows the resulting risk.
+
+| What happened to it   | Failure risk | Growth rolls                            |
+| --------------------- | -----------: | --------------------------------------- |
+| Went public           |    -4 points | +8 points, so it wins growth more often |
+| Was bought            |    -4 points | -8 points, so a takeover is more likely |
+| Went bankrupt         |   +10 points | -12 points                              |
+| Still private in 2026 |    -6 points | +4 points                               |
+
+Invented companies have no history and no adjustment.
+
+An event asks you to decide at four points, but only when your funds hold a stake in the company. A failure, a sale and a listing each wait two weeks for your answer and then go ahead without it:
+
+- **A company fails.** Write it off, or pay half the round's target from the treasury to repeat the stage in about half the time at the same risk.
+- **A growth round closes.** A government order costs a quarter of the round's target and takes 6 points off the growth plan's risk.
+- **A rival offers $2.50 a share.** Take the offer, ask for more on an even chance of a quarter more or a fifth less, or spend 25 political power to keep the company independent. An independent company tries to list within a year at its current price.
+- **A company is ready to list.** Wait for the market, sell to a strategic buyer for 80% of the price, or anchor the listing. Anchoring costs 10% of the money the company raised and guarantees first-day demand of one and a half times the price before the exchange's mood is counted. The money is lost if no listing window opens within a year, and only one listing can be anchored at a time.
+
+Founders start with 40 million shares. For example, $6 million from Technology and $2 million from Industrials in a first round give the funds 12.5% and about 4.17% of the company. Selling new shares dilutes earlier investors. The treasury receives no cash from a change in estimated value.
 
 ## Take a company public
 
@@ -52,7 +74,7 @@ Sites can expand into a different state after 90 days. Expanding in the first ye
 
 ## Foreign funds
 
-AI governments run venture funds in 11 startup hubs: the United States, the United Kingdom, Germany, France, Israel, Japan, South Korea, China, India, Sweden and Singapore. Each hub opens one sector at a time while its treasury holds more than 2% of GDP, commits $20 to $100 million by the size of its economy, and refills a fund that runs dry. A hub facing bankruptcy winds its funds down. The same rules apply to them and to you.
+AI governments run venture funds in 16 startup hubs: the United States, the United Kingdom, Germany, France, Israel, Japan, South Korea, China, India, Sweden, Singapore, Canada, the Netherlands, Finland, Taiwan and the United Arab Emirates. Each hub opens one sector at a time while its treasury holds more than 2% of GDP, commits $20 to $100 million by the size of its economy, plus a tenth of that for every year since 2000, and refills a fund that runs dry. A hub facing bankruptcy winds its funds down. The same rules apply to them and to you.
 
 A round can take one foreign fund for up to half its target. The home funds still have to supply a lead. On the **Deals** page, click a country in the partner list to invite its fund. AI governments answer at once: friendly ones accept more often and risky companies put them off. AI governments also invite you into their rounds and ask to join yours, and an event lets you accept or decline. After a refusal, that country is out of reach for 45 days.
 
@@ -62,6 +84,6 @@ Defense rounds only take allies, subjects, overlords or countries with an opinio
 
 ## Real companies and campaign assumptions
 
-`startups.csv` lists 96 private companies from 22 countries with their line of business, founding year and the date they listed, were sold or stopped being independent. A company can pitch only in its own country, only between those dates and only once per campaign. Fictional businesses fill every other opportunity. Campaign sites, checks, valuations, investment terms and results are simulated.
+`startups.csv` lists 172 private companies from 24 countries with their line of business, founding year and the date they listed, were sold or stopped being independent. A company can pitch only in its own country, only between those dates and only once per campaign. Fictional businesses fill every other opportunity. Campaign sites, checks, valuations, investment terms and results are simulated.
 
 To change the list, edit the table and run `python market_tools/build_startups.py` from the checkout. It rewrites the name picker, the English names and their dynamic tokens. `python market_tools/build_wire_chrome.py` redraws the window art shared with World Markets.

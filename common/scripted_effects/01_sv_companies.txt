@@ -23,6 +23,10 @@ sv_startup = {
 		add_to_array = { global.sv_industries = HOL }
 		add_to_array = { global.sv_industries = GER }
 		add_to_array = { global.sv_industries = FRA }
+		add_to_array = { global.sv_industries = RAJ }
+		add_to_array = { global.sv_industries = ISR }
+		add_to_array = { global.sv_industries = SWE }
+		add_to_array = { global.sv_industries = FIN }
 		for_each_loop = {
 			array = global.sv_industries
 			value = sv_industry_country
@@ -404,7 +408,8 @@ sv_launch = {
 	}
 	if = {
 		limit = { check_variable = { sv_flagship = sv_id } }
-		set_variable = { sv_return = { value = sv_profit^sv_id multiply = 0.2 max = 0 } }
+		# The state's share of the profit grows with each step it funded.
+		set_variable = { sv_return = { value = sv_profit^sv_id multiply = 0.2 multiply = sv_budget max = 0 } }
 		set_temp_variable = { treasury_change = sv_return }
 		modify_treasury_effect = yes
 	}
@@ -509,6 +514,10 @@ sv_find_buyout = {
 						check_variable = { sv_id = 97 }
 						check_variable = { sv_id = 103 }
 						check_variable = { sv_id = 109 }
+						check_variable = { sv_id = 116 }
+						check_variable = { sv_id = 123 }
+						check_variable = { sv_id = 130 }
+						check_variable = { sv_id = 137 }
 					}
 					NOT = { check_variable = { sv_id = sv_winner } }
 					NOT = { check_variable = { sv_id = sv_contractor } }
@@ -627,6 +636,29 @@ sv_open_rivalry = {
 		if = {
 			limit = { date > 2021.12.31 }
 			set_variable = { sv_duel_b = 31 }
+		}
+	}
+	else = {
+		# Elsewhere the two strongest firms in one line of business fight for the same buyers.
+		set_temp_variable = { sv_pair_best = 0 }
+		for_each_loop = {
+			array = sv_firms
+			value = sv_seller
+			for_each_loop = {
+				array = sv_firms
+				value = sv_other_seller
+				set_temp_variable = { sv_pair = { value = sv_sales^sv_seller add = sv_sales^sv_other_seller add = 1 } }
+				if = {
+					limit = {
+						check_variable = { sv_other_seller > sv_seller }
+						check_variable = { global.sv_role^sv_seller = global.sv_role^sv_other_seller }
+						check_variable = { sv_pair > sv_pair_best }
+					}
+					set_temp_variable = { sv_pair_best = sv_pair }
+					set_variable = { sv_duel_a = sv_seller }
+					set_variable = { sv_duel_b = sv_other_seller }
+				}
+			}
 		}
 	}
 	if = {

@@ -205,6 +205,17 @@ sv_partnership_tick = {
 						limit = { sv_can_supply = yes }
 						sv_sign_supply = yes
 					}
+					# Rent compute only from a partner that has more ready than we do.
+					set_temp_variable = { sv_host_ready = 0 }
+					var:sv_partner = { set_temp_variable = { sv_host_ready = ai_race_current_readiness } }
+					if = {
+						limit = {
+							sv_can_rent = yes
+							check_variable = { treasury > 50 }
+							check_variable = { sv_host_ready > ai_race_current_readiness }
+						}
+						sv_rent_compute = yes
+					}
 					if = {
 						limit = { check_variable = { treasury > 50 } }
 						random_list = {

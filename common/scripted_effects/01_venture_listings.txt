@@ -44,6 +44,10 @@ venture_try_listing = {
 	}
 	else = {
 		multiply_variable = { venture_price^venture_c = @venture_trade_sale_share }
+		if = {
+			limit = { has_variable = venture_anchor_firm check_variable = { venture_anchor_firm = venture_firm^venture_c } }
+			clear_variable = venture_anchor_firm
+		}
 		set_variable = { venture_news^venture_c = 18 }
 		set_variable = { venture_stage^venture_c = 4 }
 		set_variable = { venture_due^venture_c = { value = global.num_days add = 28 } }
@@ -71,6 +75,7 @@ venture_list_company = {
 		limit = { check_variable = { venture_roll > 64 } }
 		set_temp_variable = { venture_demand = 1.5 }
 	}
+	venture_use_anchor = yes
 	set_variable = {
 		venture_price^venture_c = {
 			value = global.world_market_pressure^market_venue
@@ -156,6 +161,8 @@ venture_listings_week = {
 					add = 1
 					multiply = venture_quote
 					max = 0.01
+					# A holding worth more than $1 trillion would overflow the engine's numbers, and so would the cap on a tiny one.
+					min = { value = 1000000 divide = { value = venture_listed_units^venture_row max = 1 } }
 				}
 			}
 		}
