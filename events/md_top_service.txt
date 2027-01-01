@@ -20,6 +20,7 @@ country_event = {
 	trigger = { TOP_enabled = yes original_tag = CHL country_exists = PRU NOT = { has_war_with = PRU } PRU = { has_country_flag = TOP_extradition_request NOT = { has_country_leader = { name = "Alberto Fujimori" ruling_only = yes } } } }
 	option = {
 		name = top_service.2.a
+		log = "[GetDateText] [This.GetTag] top_service.2.a"
 		PRU = { clr_country_flag = TOP_extradition_request set_country_flag = TOP_fujimori_in_custody country_event = { id = top_service.10 days = 14 } }
 		ai_chance = { base = 60 }
 	}
@@ -35,6 +36,7 @@ country_event = {
 	trigger = { TOP_enabled = yes original_tag = SOV country_exists = USA NOT = { has_war_with = USA } USA = { has_country_flag = TOP_exchange_window } }
 	option = {
 		name = top_service.3.a
+		log = "[GetDateText] [This.GetTag] top_service.3.a"
 		add_political_power = 10 USA = { add_political_power = 10 clr_country_flag = TOP_exchange_window }
 		ai_chance = { base = 60 }
 	}
@@ -156,7 +158,16 @@ country_event = {
 		else = { add_political_power = 5 }
 		clear_variable = TOP_papers_leader
 		clear_variable = TOP_papers_term
-		ai_chance = { base = 65 }
+		ai_chance = {
+			base = 65
+			modifier = {
+				factor = 0
+				has_elections = yes
+				check_variable = { TOP_papers_leader = country_leader }
+				check_variable = { TOP_papers_term = TOP_current_term }
+				OR = { has_political_power < 20 has_stability < 0.03 }
+			}
+		}
 	}
 	option = {
 		name = top_service.7.b
@@ -184,7 +195,10 @@ country_event = {
 		log = "[GetDateText] [This.GetTag] top_service.8.a"
 		add_war_support = -0.02
 		add_political_power = 5
-		ai_chance = { base = 70 }
+		ai_chance = {
+			base = 70
+			modifier = { factor = 0 has_war_support < 0.02 }
+		}
 	}
 	option = {
 		name = top_service.8.b
@@ -210,7 +224,10 @@ country_event = {
 		log = "[GetDateText] [This.GetTag] top_service.9.a"
 		add_political_power = -10
 		CHI = { set_country_flag = { flag = TOP_export_review value = 1 days = 180 } add_political_power = -5 }
-		ai_chance = { base = 65 }
+		ai_chance = {
+			base = 65
+			modifier = { factor = 0 has_political_power < 10 }
+		}
 	}
 	option = {
 		name = top_service.9.b
