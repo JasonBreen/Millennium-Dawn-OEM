@@ -1,0 +1,471 @@
+# Each country keeps its own append-only archive. Only CSP_live is scanned daily.
+# File references use immutable rows. The same global serial follows shared copies.
+# State 1 preparation, 2 emergency, 3 inquiry, 4 closed, 5 liaison copy.
+# Effect: CSP_allocate
+# Purpose: Append a private record and return its row in cs_i.
+# Parameters:
+# - cs_sender, cs_blame: actual initiator and initial lead
+# - cs_job, cs_person, cs_net, cs_due: objective, subject, institution and date
+CSP_allocate = {
+	set_temp_variable = { cs_i = CSP_ids^num }
+	add_to_array = { CSP_ids = global.TOP_case_count }
+	add_to_array = { CSP_job = cs_job }
+	add_to_array = { CSP_actor = cs_sender }
+	add_to_array = { CSP_host = THIS }
+	add_to_array = { CSP_suspect = cs_blame }
+	add_to_array = { CSP_person = cs_person }
+	add_to_array = { CSP_politician = country_leader }
+	add_to_array = { CSP_party = ruling_party }
+	add_to_array = { CSP_state = 1 }
+	add_to_array = { CSP_due = cs_due }
+	add_to_array = { CSP_response = 0 }
+	add_to_array = { CSP_severe = 0 }
+	add_to_array = { CSP_success = 0 }
+	add_to_array = { CSP_verdict = 0 }
+	add_to_array = { CSP_review = 0 }
+	add_to_array = { CSP_public = 0 }
+	add_to_array = { CSP_support = 0 }
+	add_to_array = { CSP_belief = 0 }
+	add_to_array = { CSP_grassroots = 0 }
+	add_to_array = { CSP_elite = 0 }
+	add_to_array = { CSP_deadline = 0 }
+	add_to_array = { CSP_bargain = 0 }
+	add_to_array = { CSP_claim = 0 }
+	add_to_array = { CSP_leak = 0 }
+	add_to_array = { CSP_papers = 0 }
+	add_to_array = { CSP_proof = 0 }
+	add_to_array = { CSP_clues = 0 }
+	add_to_array = { CSP_witness = global.TOP_case_count }
+	add_to_array = { CSP_network = cs_net }
+	add_to_array = { CSP_link = 0 }
+	add_to_array = { CSP_sponsor = 0 }
+	add_to_array = { CSP_field_a = 0 }
+	add_to_array = { CSP_field_b = 0 }
+	add_to_array = { CSP_field_c = 0 }
+	add_to_array = { CSP_field_d = 0 }
+	add_to_array = { CSP_field_e = 0 }
+	add_to_array = { CSP_field_f = 0 }
+	add_to_array = { CSP_pin = 0 }
+	add_to_array = { CSP_first = 0 }
+	add_to_array = { CSP_second = 0 }
+	add_to_array = { CSP_words = 0 }
+	add_to_array = { CSP_redacted = 0 }
+	add_to_array = { CSP_press = 0 }
+	add_to_array = { CSP_paid = 0 }
+	add_to_array = { CSP_protected = 0 }
+	add_to_array = { CSP_signal = 0 }
+	add_to_array = { CSP_branch = 0 }
+	add_to_array = { CSP_war = 0 }
+	add_to_array = { CSP_origin = cs_sender }
+	add_to_array = { CSP_cleared = 0 }
+	add_to_array = { CSP_source = 0 }
+	add_to_array = { CSP_interview = 0 }
+	add_to_array = { CSP_statement = 0 }
+	add_to_array = { CSP_editor = 0 }
+	add_to_array = { CSP_entry_date = global.num_days }
+	add_to_array = { CSP_challenge = 0 }
+	add_to_array = { CSP_service_check = 0 }
+}
+
+CSP_activate = {
+	if = {
+		limit = { NOT = { is_in_array = { CSP_live = cs_i } } }
+		add_to_array = { CSP_live = cs_i }
+	}
+}
+
+# Effect: CSP_prepare
+# Purpose: Start one assignment from the sponsor's scope.
+# Parameters:
+# - cs_country: country of the incident
+# - cs_job: objective code
+# - cs_person: TOP subject number
+# - cs_days: remaining days, including the response period
+CSP_prepare = {
+	set_temp_variable = { cs_sender = THIS }
+	set_temp_variable = { cs_due = global.num_days }
+	add_to_temp_variable = { cs_due = cs_days }
+	set_temp_variable = { cs_net = 0 }
+	set_temp_variable = { cs_personnel = 0 }
+	if = {
+		limit = {
+			has_country_flag = CSP_has_network
+			check_variable = { CSP_chosen > 0 }
+			check_variable = { CSP_access^CSP_chosen > 0 }
+			NOT = { check_variable = { cs_job = 9 } }
+		}
+		set_temp_variable = { cs_net = CSP_chosen }
+		set_temp_variable = { cs_personnel = CSP_chief^cs_net }
+	}
+	set_temp_variable = { cs_blame = THIS }
+	var:cs_country = {
+		if = {
+			limit = { CSP_target_eligible = yes }
+			add_to_variable = { global.TOP_case_count = 1 }
+			if = {
+				limit = { check_variable = { cs_sender = THIS } }
+				random_other_country = {
+					limit = { exists = yes is_major = yes NOT = { tag = PREV } }
+					set_temp_variable = { cs_blame = THIS }
+				}
+			}
+			else_if = {
+				limit = { NOT = { check_variable = { cs_job = 8 } } }
+				random = {
+					chance = 30
+					random_other_country = {
+						limit = { exists = yes is_major = yes NOT = { tag = PREV } NOT = { tag = var:cs_sender } }
+						set_temp_variable = { cs_blame = THIS }
+					}
+				}
+			}
+			CSP_allocate = yes
+			set_variable = { CSP_source^cs_i = cs_personnel }
+			CSP_activate = yes
+			if = {
+				limit = { OR = { check_variable = { cs_job < 4 } check_variable = { cs_job = 9 } } }
+				set_variable = { CSP_severe^cs_i = 1 }
+			}
+			if = {
+				limit = { check_variable = { cs_job = 9 } }
+				set_country_flag = CSP_bell_played
+				set_variable = { CSP_papers^cs_i = 1 }
+				set_variable = { CSP_witness^cs_i = -17 }
+				# The older election record is related by testimony, never by the culprit.
+				set_temp_variable = { cs_main = cs_i }
+				add_to_variable = { global.TOP_case_count = 1 }
+				set_temp_variable = { cs_job = 4 }
+				CSP_allocate = yes
+				set_variable = { CSP_election_file = cs_i }
+				set_variable = { CSP_state^cs_i = 5 }
+				set_variable = { CSP_redacted^cs_i = 1 }
+				set_variable = { CSP_witness^cs_i = -17 }
+				set_temp_variable = { cs_i = cs_main }
+				set_temp_variable = { cs_job = 9 }
+			}
+			if = {
+				limit = { NOT = { check_variable = { cs_job = 8 } } }
+				if = {
+					limit = { check_variable = { cs_days = 7 } }
+					CSP_warn = yes
+				}
+				else = {
+					set_temp_variable = { cs_chance = 18 }
+					if = { limit = { has_intelligence_agency = yes } add_to_temp_variable = { cs_chance = 32 } }
+					if = { limit = { has_country_flag = CSP_watch } add_to_temp_variable = { cs_chance = 25 } }
+					if = { limit = { has_stability > 0.7 } add_to_temp_variable = { cs_chance = 15 } }
+					set_temp_variable_to_random = { var = cs_roll min = 0 max = 100 integer = yes }
+					if = {
+						limit = { check_variable = { cs_roll < cs_chance } }
+						set_variable = { CSP_signal^cs_i = 1 }
+						if = {
+							limit = { is_ai = no }
+							set_variable = { CSP_urgent = cs_i }
+							if = { limit = { has_variable = CSP_tab } CSP_files = yes }
+							country_event = { id = csp.1 hours = 1 }
+						}
+					}
+				}
+			}
+			set_temp_variable = { cs_order_id = CSP_ids^cs_i }
+			# Domestic opponents leave no receipt on the government's orders page.
+			if = {
+				limit = { OR = { NOT = { check_variable = { cs_sender = THIS } } check_variable = { cs_player_order = 1 } } }
+				var:cs_sender = {
+					set_variable = { CSP_last_order = cs_order_id }
+					set_variable = { CSP_last_target = cs_country }
+					set_variable = { CSP_last_due = cs_due }
+					set_variable = { CSP_last_result = 0 }
+				}
+			}
+		}
+	}
+}
+
+CSP_pilot = {
+	if = {
+		limit = { CSP_can_pilot = yes }
+		set_temp_variable = { cs_country = THIS }
+		set_temp_variable = { cs_job = 9 }
+		set_temp_variable = { cs_person = 1 }
+		set_temp_variable = { cs_days = 7 }
+		CSP_prepare = yes
+		set_variable = { CSP_row = cs_i }
+		set_variable = { CSP_tab = 1 }
+	}
+}
+
+CSP_order_action = {
+	if = {
+		limit = { CSP_can_launch = yes }
+		set_temp_variable = { cs_player_order = 1 }
+		set_temp_variable = { cs_country = CSP_target }
+		set_temp_variable = { cs_job = CSP_order }
+		set_temp_variable = { cs_person = CSP_subject }
+		set_temp_variable = { cs_days = 45 }
+		if = {
+			limit = { check_variable = { cs_job = 4 } }
+			set_temp_variable = { cs_days = 9 }
+		}
+		else_if = {
+			limit = { check_variable = { cs_job < 3 } }
+			if = {
+				limit = { check_variable = { cs_person = 1 } }
+				add_to_temp_variable = { cs_days = 15 }
+			}
+			if = {
+				limit = { check_variable = { cs_job = 2 } }
+				add_to_temp_variable = { cs_days = 15 }
+			}
+		}
+		add_political_power = -50
+		set_variable = { CSP_team_due = global.num_days }
+		add_to_variable = { CSP_team_due = cs_days }
+		CSP_prepare = yes
+	}
+}
+
+# Effect: CSP_native
+# Purpose: Native preparation has completed. Hand off only a still-valid target.
+# Parameters:
+# - TOP_case_country, TOP_case_kind, TOP_case_method: native assignment
+CSP_native = {
+	if = {
+		limit = {
+			TOP_person_case_binding_valid = yes
+			var:TOP_case_country = { check_variable = { CSP_ids^num < 999 } check_variable = { CSP_live^num < 6 } }
+		}
+		set_temp_variable = { cs_country = TOP_case_country }
+		set_temp_variable = { cs_person = TOP_case_kind }
+		set_temp_variable = { cs_job = 3 }
+		subtract_from_temp_variable = { cs_job = TOP_case_method }
+		set_temp_variable = { cs_days = 7 }
+		CSP_prepare = yes
+	}
+	else = {
+		country_event = { id = csp.9 hours = 1 }
+	}
+	TOP_clear_person_binding = yes
+}
+
+CSP_warn = {
+	set_variable = { CSP_state^cs_i = 2 }
+	set_variable = { CSP_signal^cs_i = 1 }
+	if = { limit = { has_variable = CSP_tab } CSP_files = yes }
+	if = {
+		limit = { is_ai = no }
+		set_variable = { CSP_urgent = cs_i }
+		country_event = { id = csp.2 hours = 1 }
+	}
+	else_if = {
+		limit = { has_political_power > 9 }
+		random_list = {
+			45 = { set_variable = { CSP_response^cs_i = 1 } add_political_power = -10 }
+			25 = { set_variable = { CSP_response^cs_i = 2 } add_political_power = -10 }
+			30 = { }
+		}
+	}
+}
+
+CSP_tick = {
+	clear_array = CSP_next
+	for_each_loop = {
+		array = CSP_live
+		value = cs_i
+		if = {
+			limit = { check_variable = { CSP_state^cs_i < 3 } }
+			set_temp_variable = { cs_left = CSP_due^cs_i }
+			subtract_from_temp_variable = { cs_left = global.num_days }
+			if = {
+				limit = {
+					check_variable = { CSP_state^cs_i = 1 }
+					NOT = { check_variable = { CSP_job^cs_i = 8 } }
+					check_variable = { cs_left < 8 }
+				}
+				CSP_warn = yes
+			}
+			if = {
+				limit = { check_variable = { cs_left < 1 } }
+				CSP_resolve = yes
+			}
+		}
+		if = {
+			limit = { check_variable = { CSP_state^cs_i = 3 } }
+			CSP_aftercare = yes
+		}
+		if = {
+			limit = {
+				OR = {
+					check_variable = { CSP_state^cs_i < 3 }
+					check_variable = { CSP_deadline^cs_i > 0 }
+					check_variable = { CSP_review^cs_i > 0 }
+					check_variable = { CSP_paid^cs_i > 0 }
+					check_variable = { CSP_leak^cs_i > 0 }
+					check_variable = { CSP_claim^cs_i = 1 }
+					check_variable = { CSP_claim^cs_i = 3 }
+				}
+			}
+			add_to_array = { CSP_next = cs_i }
+		}
+	}
+	clear_array = CSP_live
+	for_each_loop = {
+		array = CSP_next
+		value = cs_keep
+		add_to_array = { CSP_live = cs_keep }
+	}
+	if = {
+		limit = { has_country_flag = CSP_has_network NOT = { check_variable = { CSP_patron = country_leader } } }
+		CSP_succession = yes
+	}
+	if = {
+		limit = { has_country_flag = CSP_return_bid NOT = { has_country_flag = elections_in_progress } }
+		clr_country_flag = CSP_return_bid
+		if = {
+			limit = { CSP_alive = yes check_variable = { CSP_former_party = ruling_party } check_variable = { CSP_fate = 1 } }
+			var:CSP_former = { promote_character = yes }
+			clear_variable = CSP_former
+		}
+	}
+}
+
+CSP_assess = {
+	set_temp_variable = { TOP_subject = THIS }
+	set_temp_variable = { TOP_date = global.date }
+	set_temp_variable = { TOP_band = 3 }
+	if = { limit = { has_stability < 0.4 } set_temp_variable = { TOP_band = 1 } }
+	else_if = { limit = { has_stability < 0.7 } set_temp_variable = { TOP_band = 2 } }
+	var:cs_sender = {
+		set_temp_variable = { TOP_source = THIS }
+		TOP_file_report = yes
+		if = {
+			limit = { is_ai = no }
+			var:TOP_subject = { save_event_target_as = top_assessed_country }
+			country_event = { id = top_political_intelligence.1 hours = 1 }
+		}
+	}
+	set_variable = { CSP_signal^cs_i = 0 }
+	set_variable = { CSP_state^cs_i = 4 }
+}
+
+CSP_resolve = {
+	set_temp_variable = { cs_sender = CSP_actor^cs_i }
+	set_temp_variable = { cs_job = CSP_job^cs_i }
+	set_temp_variable = { cs_person = CSP_person^cs_i }
+	set_variable = { CSP_state^cs_i = 4 }
+	if = {
+		limit = {
+			var:cs_sender = { exists = yes }
+			OR = {
+				check_variable = { cs_sender = THIS }
+				CSP_foreign_allowed = yes
+			}
+			OR = {
+				AND = { check_variable = { cs_job > 2 } NOT = { check_variable = { cs_job = 6 } } }
+				NOT = { check_variable = { cs_person = 1 } }
+				AND = {
+					check_variable = { CSP_politician^cs_i = country_leader }
+					check_variable = { CSP_party^cs_i = ruling_party }
+				}
+			}
+			if = {
+				limit = { check_variable = { cs_job = 4 } }
+				CSP_election_open = yes
+				check_variable = { CSP_party^cs_i = ruling_party }
+			}
+			if = {
+				limit = { check_variable = { cs_job < 3 } }
+				if = { limit = { check_variable = { cs_person = 2 } } has_global_flag = GLOBAL_bin_laden_at_large check_variable = { global.wot_bin_laden_hideout = THIS } }
+				else_if = { limit = { check_variable = { cs_person = 3 } } TOP_soleimani_serves_here = yes }
+				else = { OR = { TOP_full_sandbox = yes original_tag = ISI } }
+			}
+		}
+		if = {
+			limit = { check_variable = { cs_job = 8 } }
+			CSP_assess = yes
+		}
+		else = {
+			set_variable = { CSP_state^cs_i = 3 }
+			set_variable = { CSP_signal^cs_i = 1 }
+			set_variable = { CSP_entry_date^cs_i = global.num_days }
+			set_variable = { CSP_support^cs_i = 48 }
+			set_variable = { CSP_belief^cs_i = 40 }
+			set_variable = { CSP_elite^cs_i = 33 }
+			set_variable = { CSP_grassroots^cs_i = 45 }
+			if = { limit = { has_stability > 0.6 } add_to_variable = { CSP_support^cs_i = 12 } }
+			if = { limit = { has_stability < 0.35 } add_to_variable = { CSP_support^cs_i = -12 } }
+			if = { limit = { check_variable = { CSP_response^cs_i = 2 } } add_to_variable = { CSP_clues^cs_i = 1 } }
+			# A foreign backer can withdraw without terminating a domestic conspiracy.
+			if = {
+				limit = { NOT = { check_variable = { CSP_sponsor^cs_i = 0 } } }
+				set_temp_variable = { cs_sender = CSP_sponsor^cs_i }
+				if = {
+					limit = { var:cs_sender = { exists = yes } CSP_foreign_allowed = yes }
+					set_variable = { CSP_actor^cs_i = cs_sender }
+					set_variable = { CSP_suspect^cs_i = cs_sender }
+				}
+				else = {
+					set_variable = { CSP_sponsor^cs_i = 0 }
+					set_temp_variable = { cs_sender = CSP_actor^cs_i }
+				}
+			}
+			set_temp_variable = { cs_chance = 62 }
+			if = {
+				limit = { var:cs_sender = { has_equipment = { cnc_equipment_type > 1 } } }
+				add_to_temp_variable = { cs_chance = 6 }
+			}
+			set_temp_variable = { cs_site = THIS }
+			set_temp_variable = { cs_affiliation = CSP_network^cs_i }
+			if = {
+				limit = {
+					check_variable = { cs_affiliation > 0 }
+					var:cs_sender = { check_variable = { CSP_station^cs_affiliation = cs_site } }
+				}
+				add_to_temp_variable = { cs_chance = 10 }
+			}
+			if = { limit = { NOT = { check_variable = { CSP_sponsor^cs_i = 0 } } } add_to_temp_variable = { cs_chance = 16 } }
+			if = { limit = { check_variable = { CSP_network^cs_i > 0 } } add_to_temp_variable = { cs_chance = 10 } }
+			if = { limit = { check_variable = { CSP_response^cs_i = 1 } } add_to_temp_variable = { cs_chance = -45 } }
+			if = { limit = { has_country_flag = CSP_watch } add_to_temp_variable = { cs_chance = -10 } }
+			set_temp_variable_to_random = { var = cs_roll min = 0 max = 100 integer = yes }
+			if = {
+				limit = { check_variable = { cs_roll < cs_chance } }
+				set_variable = { CSP_success^cs_i = 1 }
+			}
+			if = {
+				limit = { check_variable = { cs_job = 9 } }
+				set_variable = { CSP_success^cs_i = 0 }
+				set_variable = { CSP_signal^CSP_election_file = 1 }
+				if = { limit = { check_variable = { CSP_response^cs_i = 1 } } add_to_variable = { CSP_support^cs_i = 12 } }
+				set_variable = { CSP_paid^cs_i = global.num_days }
+				add_to_variable = { CSP_paid^cs_i = 90 }
+				CSP_crisis = yes
+			}
+			else_if = { limit = { check_variable = { CSP_success^cs_i = 1 } } CSP_impact = yes }
+			if = {
+				limit = { is_ai = no }
+				set_variable = { CSP_urgent = cs_i }
+				if = { limit = { check_variable = { cs_job = 9 } } country_event = { id = csp.18 hours = 1 } }
+				else = { country_event = { id = csp.3 hours = 1 } }
+			}
+			else = { CSP_ai_investigate = yes }
+			if = { limit = { has_variable = CSP_tab } CSP_files = yes }
+		}
+	}
+	set_temp_variable = { cs_serial = CSP_ids^cs_i }
+	set_temp_variable = { cs_outcome = CSP_success^cs_i }
+	if = { limit = { check_variable = { CSP_state^cs_i = 4 } } set_temp_variable = { cs_outcome = -1 } }
+	if = { limit = { check_variable = { cs_job = 8 } } set_temp_variable = { cs_outcome = 1 } }
+	var:cs_sender = {
+		if = {
+			limit = { check_variable = { CSP_last_order = cs_serial } }
+			set_variable = { CSP_last_result = cs_outcome }
+			add_to_variable = { CSP_last_result = 2 }
+		}
+		if = {
+			limit = { is_ai = no NOT = { tag = PREV } NOT = { check_variable = { cs_job = 8 } } }
+			if = { limit = { check_variable = { cs_outcome = 1 } } country_event = { id = csp.8 hours = 1 } }
+			else = { country_event = { id = csp.9 hours = 1 } }
+		}
+	}
+}

@@ -1,30 +1,50 @@
 ---
 title: Intelligence Agencies
-description: Stub guide to what Millennium Dawn adds to intelligence agencies
+description: Run Targeted Operations, investigate conspiracies and defend your government
 ---
 
-This page is a stub. It covers the basics and will grow.
+Start a fresh campaign and check **Targeted Operations** and **Conspiracies** in the game rules. Conspiracies is enabled by default. Turning Targeted Operations off disables both systems. Leave Targeted Operations on and disable Conspiracies to keep the original agency missions and automatic investigations.
 
-Intelligence agencies, operatives, and operations come from the La Résistance expansion and work as they do in the base game. Millennium Dawn adds its own agency upgrades and operations. Agency upgrades are selected manually in the Intelligence Agency window.
+## Open the case board
 
-## Targeted Operations
+Choose **Decisions > National Intelligence > Open the conspiracy board**. You can also enter from Political Reports. The National Service works without La Résistance. If you own the expansion, agency upgrades and operatives remain in the Intelligence Agency window.
 
-The Targeted Operations game rule adds player-only agency operations against real people. Each subject has a Capture and a Kill operation, listed in the Intelligence Agency when you have a network in the target country.
+For an introduction, choose **Play The Third Bell**. This starts a domestic coup attempt once per country. Its consequences carry into the campaign and can cost your leader their office.
 
-- **Limited Sandbox** (default) allows only authored targets: Osama bin Laden while he is at large in his hideout country, Qasem Soleimani in Iran, or in Hezbollah once the IRGC generals have fled there, and the leader of the Islamic State.
-- **Full Sandbox** also allows the current leader of any country. Removing a leader can break country content written around them.
-- **Off** hides these operations.
+1. **Respond within seven days.** Rally loyalists to protect the government or trace the courier for a lead. Each response costs 10 Political Power. In ordinary cases an early tip can give you more time.
+2. **Check Cabinet.** A political challenge gives you 30 days to keep support at 50 or higher. Rally costs 20 Political Power and adds 12 support, up to twice per crisis. The cabinet can turn on a leader who has been cleared.
+3. **Compare records.** Select two cards on the Case board and use the comparison button. Try the two reports first. Matching accounts may come from one witness. Mark the older election file, return to the coup and connect the files. Each pair opens a different lead.
+4. **Verify a lead.** Spend 10 Political Power for a 14-day independent review. The cabinet deadline keeps running. If the registry changes, compare its dates and seals with another record. Even if the last copy disappears, a witness or a separate inspection may settle the question.
+5. **Decide what to release.** Publish the result, hold it back, answer the press or hear a defector. Verified evidence, public belief and political support can move independently. In other cases, correcting a mistaken accusation can open a second inquiry into the sponsor.
 
-An operation resolves only if its target is still there at completion. The same person must still lead the country under the same governing party. Otherwise the team withdraws and nothing happens.
+## Run an operation
 
-While an exchange offer waits for an answer, that detainee's other actions are locked. You can withdraw the offer at any time.
+In **Operations**, select a country and an objective. The National Service lists the time required before you spend 50 Political Power. Choose your own country to work through domestic insiders. Choose a foreign government to support a partner, interfere in an election, engineer a scandal, press for a resignation, destabilize institutions or organize a coup. Rules for foreign coups and party boosting apply to foreign involvement. Domestic opponents can still act.
 
-Political Reports holds two more sections:
+Use **Next subject** to choose a person for Capture or Kill. With a La Résistance agency, use the native operations for person missions and political assessments. Finish a pending National Service assignment before starting a native mission. With Conspiracies enabled, a valid native person mission gives the target seven days to respond after agency preparation.
 
-- **Custody** lists the people your capture operations seized. You can interrogate each detainee once for a political report and intelligence on their country. You can also put them on trial, offer them back to their country in exchange for Political Power, or release them.
-- **Investigations** lists attacks on your own soil. Each investigation finishes 14 days after the attack. It may find nothing, credible evidence, or confirmation of the service responsible.
+- **Limited Sandbox** (default) permits Capture and Kill against Osama bin Laden in his hideout country while at large, Qasem Soleimani in Iran or in Hezbollah after the IRGC generals flee there, and the Islamic State leader. A political crisis can still remove other leaders from office.
+- **Full Sandbox** also permits Capture and Kill against any current national leader. This can disrupt country stories written around them.
 
-Exposure has consequences. Credible or confirmed evidence angers the target country. A confirmed attack on a national leader gives that country a war goal against you.
+If the target leader or governing party changes before the attempt, the team withdraws. Political removal can leave the former leader in opposition, exile, a network, prosecution or retirement. Look in Cabinet for a possible return during an election.
+
+## Work with contacts
+
+Select an institution in **Networks**. Establish contact, fund the network and recruit people to improve loyalty. Infiltration can open a leadership contest. Control lets you appoint a director or change the network's priority. A government change can split the staff and funds. Institutions are real. The people running these networks, their decisions and the allegations in each case are campaign fiction.
+
+A funded contact can provide a favor on your selected case. A defense contact can check a disputed receipt. A technology contact can safeguard the archive. Select a destination in Operations to open a foreign station. In **Dispatches**, you can send a redacted excerpt to a faction partner. A copy adds no independent witness.
+
+## Accusations and war
+
+In Cabinet you can accuse a foreign suspect before verification. An assassination, kidnapping, coup or coordinated campaign causing institutional breakdown can give you a war goal. A scandal or election dispute alone cannot. You still decide whether to declare war through diplomacy.
+
+If a review clears the accused before war, the government must deliberately cover up the finding to retain that justification. An exposure can provoke another confidence vote. If the claim collapses during war, choose whether to reveal the finding, seek terms, change the justification, suppress the report or blame officials. Use Conditional Peace Deals in diplomacy to propose terms when enabled. The other side can refuse.
+
+## Political Reports
+
+Choose **Reports** for assessments and custody. Interrogate a detainee once for intelligence, put them on trial, offer an exchange or release them. While an exchange is pending, withdraw it before taking another action.
+
+With Conspiracies disabled, the original agency system investigates attacks automatically after 14 days. Credible evidence affects relations. Confirming an attack against a national leader gives the target a war goal.
 
 ## Related Documentation
 

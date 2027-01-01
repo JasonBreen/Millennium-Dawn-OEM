@@ -1,0 +1,194 @@
+CSP_enabled = {
+	TOP_enabled = yes
+	has_game_rule = { rule = CSP_rule option = CSP_on }
+}
+
+# A service assignment stays with its original team if an agency is founded.
+CSP_native_available = {
+	TOP_human_offense = yes
+	OR = { CSP_enabled = no NOT = { check_variable = { CSP_team_due > global.num_days } } }
+}
+
+CSP_board_available = {
+	CSP_enabled = yes
+	is_ai = no
+}
+
+CSP_has_file = {
+	has_variable = CSP_row
+	check_variable = { CSP_row < CSP_ids^num }
+}
+
+CSP_home = {
+	CSP_has_file = yes
+	check_variable = { CSP_state^CSP_row = 3 }
+}
+
+CSP_election_open = {
+	has_elections = yes
+	OR = {
+		has_country_flag = elections_in_progress
+		has_country_flag = election_campaign
+	}
+}
+
+# Trigger: CSP_foreign_allowed
+# Purpose: Recheck sponsorship, including when an intermediary is involved.
+# Parameters:
+# - cs_job: objective number
+# - cs_sender: state providing foreign support
+CSP_foreign_allowed = {
+	if = {
+		limit = { check_variable = { cs_job = 3 } }
+		coup_game_rule_allows_target = yes
+		if = {
+			limit = { var:cs_sender = { is_ai = yes } }
+			ai_influence_historical_mode = no
+			NOT = { is_ally_with = var:cs_sender }
+			has_war = no
+		}
+	}
+	else_if = {
+		limit = { check_variable = { cs_job = 4 } }
+		NOT = { has_game_rule = { rule = allow_party_boosting option = BLOCKED } }
+		if = {
+			limit = { has_game_rule = { rule = allow_party_boosting option = AI_ONLY } }
+			is_ai = yes
+		}
+		else_if = {
+			limit = { has_game_rule = { rule = allow_party_boosting option = PLAYER_ONLY } }
+			is_ai = no
+		}
+	}
+}
+
+# Trigger: CSP_target_eligible
+# Purpose: Decide whether a service may act in THIS country.
+# Parameters:
+# - cs_sender: sponsoring country
+# - cs_job: objective, 1 Kill, 2 Capture, 3–7 political, 8 assessment, 9 pilot
+# - cs_person: existing TOP subject number
+CSP_target_eligible = {
+	exists = yes
+	check_variable = { CSP_ids^num < 999 }
+	check_variable = { CSP_live^num < 6 }
+	if = {
+		limit = { NOT = { check_variable = { cs_sender = THIS } } }
+		CSP_foreign_allowed = yes
+	}
+	if = {
+		limit = { check_variable = { cs_job < 3 } }
+		if = {
+			limit = { check_variable = { cs_person = 1 } }
+			OR = { original_tag = ISI TOP_full_sandbox = yes }
+		}
+		else_if = {
+			limit = { check_variable = { cs_person = 2 } }
+			has_global_flag = GLOBAL_bin_laden_at_large
+			check_variable = { global.wot_bin_laden_hideout = THIS }
+		}
+		else = { TOP_soleimani_serves_here = yes }
+		NOT = { check_variable = { cs_sender = THIS } }
+	}
+	else_if = {
+		limit = { check_variable = { cs_job = 4 } }
+		CSP_election_open = yes
+	}
+	else_if = {
+		limit = { check_variable = { cs_job = 8 } }
+		NOT = { check_variable = { cs_sender = THIS } }
+	}
+}
+
+CSP_can_launch = {
+	CSP_board_available = yes
+	has_variable = CSP_target
+	check_variable = { CSP_order > 0 }
+	has_political_power > 49
+	NOT = { check_variable = { CSP_team_due > global.num_days } }
+	set_temp_variable = { cs_sender = THIS }
+	set_temp_variable = { cs_job = CSP_order }
+	set_temp_variable = { cs_person = CSP_subject }
+	var:CSP_target = { CSP_target_eligible = yes }
+	if = {
+		limit = { check_variable = { CSP_order < 3 } }
+		OR = { NOT = { has_dlc = "La Resistance" } has_intelligence_agency = no }
+	}
+	if = {
+		limit = { check_variable = { CSP_order = 8 } }
+		OR = { NOT = { has_dlc = "La Resistance" } has_intelligence_agency = no }
+	}
+}
+
+CSP_can_pilot = {
+	CSP_board_available = yes
+	NOT = { has_country_flag = CSP_bell_played }
+	check_variable = { CSP_live^num < 6 }
+	check_variable = { CSP_ids^num < 998 }
+}
+
+CSP_can_accuse = {
+	CSP_home = yes
+	check_variable = { CSP_claim^CSP_row = 0 }
+	check_variable = { CSP_verdict^CSP_row < 2 }
+	check_variable = { CSP_public^CSP_row = 0 }
+	has_political_power > 14
+	var:CSP_suspect^CSP_row = { exists = yes NOT = { tag = PREV } }
+}
+
+CSP_can_review = {
+	CSP_home = yes
+	check_variable = { CSP_verdict^CSP_row = 0 }
+	check_variable = { CSP_review^CSP_row = 0 }
+	check_variable = { CSP_clues^CSP_row > 0 }
+	has_political_power > 9
+}
+
+CSP_can_bargain = {
+	CSP_home = yes
+	check_variable = { CSP_deadline^CSP_row > global.num_days }
+	check_variable = { CSP_bargain^CSP_row < 2 }
+	has_political_power > 19
+}
+
+CSP_alive = {
+	has_variable = CSP_former
+	has_character = var:CSP_former
+	NOT = { check_variable = { CSP_former = country_leader } }
+	check_variable = { CSP_fate < 5 }
+}
+
+CSP_can_return = {
+	CSP_alive = yes
+	check_variable = { CSP_fate = 1 }
+	check_variable = { CSP_former_party = ruling_party }
+	has_elections = yes
+	has_country_flag = elections_in_progress
+	has_political_power > 74
+	NOT = { has_country_flag = CSP_return_bid }
+}
+
+CSP_linkable = {
+	OR = {
+		CSP_home = yes
+		AND = { has_variable = CSP_election_file check_variable = { CSP_row = CSP_election_file } }
+	}
+}
+
+CSP_can_trace = {
+	CSP_home = yes
+	check_variable = { CSP_verdict^CSP_row = 2 }
+	check_variable = { CSP_leak^CSP_row = 0 }
+	check_variable = { CSP_public^CSP_row = 2 }
+	OR = { check_variable = { CSP_claim^CSP_row = 0 } check_variable = { CSP_claim^CSP_row = 4 } }
+	check_variable = { CSP_clues^CSP_row > 1 }
+	check_variable = { CSP_field_a^CSP_row = 1 }
+	NOT = { check_variable = { CSP_job^CSP_row = 9 } }
+	has_political_power > 9
+}
+
+CSP_can_respond = {
+	CSP_home = yes
+	check_variable = { CSP_statement^CSP_row = 0 }
+	has_political_power > 9
+}

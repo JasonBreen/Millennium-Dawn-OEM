@@ -1,0 +1,313 @@
+# Effect: CSP_pin_record
+# Purpose: Form an unordered pair of player-selected documents.
+# Parameters:
+# - cs_card: identifier of the clicked document (1 to 4)
+CSP_pin_record = {
+	set_temp_variable = { cs_i = CSP_row }
+	if = {
+		limit = { OR = { check_variable = { CSP_second^cs_i > 0 } check_variable = { CSP_first^cs_i = 0 } } }
+		set_variable = { CSP_first^cs_i = cs_card }
+		set_variable = { CSP_second^cs_i = 0 }
+		set_variable = { CSP_pin^cs_i = 0 }
+	}
+	else_if = {
+		limit = { check_variable = { CSP_first^cs_i = cs_card } }
+		set_variable = { CSP_first^cs_i = 0 }
+	}
+	else = { set_variable = { CSP_second^cs_i = cs_card } }
+	if = {
+		limit = {
+			OR = {
+				AND = { check_variable = { CSP_first^cs_i = 1 } check_variable = { CSP_second^cs_i = 2 } }
+				AND = { check_variable = { CSP_first^cs_i = 2 } check_variable = { CSP_second^cs_i = 1 } }
+			}
+		}
+		set_variable = { CSP_pin^cs_i = 1 }
+	}
+	else_if = {
+		limit = {
+			OR = {
+				AND = { check_variable = { CSP_first^cs_i = 1 } check_variable = { CSP_second^cs_i = 3 } }
+				AND = { check_variable = { CSP_first^cs_i = 3 } check_variable = { CSP_second^cs_i = 1 } }
+			}
+		}
+		set_variable = { CSP_pin^cs_i = 2 }
+	}
+	else_if = {
+		limit = {
+			OR = {
+				AND = { check_variable = { CSP_first^cs_i = 1 } check_variable = { CSP_second^cs_i = 4 } }
+				AND = { check_variable = { CSP_first^cs_i = 4 } check_variable = { CSP_second^cs_i = 1 } }
+			}
+		}
+		set_variable = { CSP_pin^cs_i = 3 }
+	}
+	else_if = {
+		limit = {
+			OR = {
+				AND = { check_variable = { CSP_first^cs_i = 2 } check_variable = { CSP_second^cs_i = 3 } }
+				AND = { check_variable = { CSP_first^cs_i = 3 } check_variable = { CSP_second^cs_i = 2 } }
+			}
+		}
+		set_variable = { CSP_pin^cs_i = 4 }
+	}
+	else_if = {
+		limit = {
+			OR = {
+				AND = { check_variable = { CSP_first^cs_i = 2 } check_variable = { CSP_second^cs_i = 4 } }
+				AND = { check_variable = { CSP_first^cs_i = 4 } check_variable = { CSP_second^cs_i = 2 } }
+			}
+		}
+		set_variable = { CSP_pin^cs_i = 5 }
+	}
+	else_if = {
+		limit = {
+			OR = {
+				AND = { check_variable = { CSP_first^cs_i = 3 } check_variable = { CSP_second^cs_i = 4 } }
+				AND = { check_variable = { CSP_first^cs_i = 4 } check_variable = { CSP_second^cs_i = 3 } }
+			}
+		}
+		set_variable = { CSP_pin^cs_i = 6 }
+	}
+}
+
+CSP_examine = {
+	set_temp_variable = { cs_i = CSP_row }
+	set_variable = { CSP_proof^cs_i = CSP_pin^cs_i }
+	if = {
+		limit = { check_variable = { CSP_pin^cs_i = 1 } }
+		if = {
+			limit = { check_variable = { CSP_field_a^cs_i = 0 } }
+			set_variable = { CSP_field_a^cs_i = 1 }
+			set_variable = { CSP_redacted^cs_i = 0 }
+		}
+	}
+	else_if = {
+		limit = { check_variable = { CSP_pin^cs_i = 2 } }
+		if = {
+			limit = { check_variable = { CSP_field_b^cs_i = 0 } }
+			set_variable = { CSP_field_b^cs_i = 1 }
+			add_to_variable = { CSP_clues^cs_i = 1 }
+		}
+	}
+	else_if = {
+		limit = { check_variable = { CSP_pin^cs_i = 3 } }
+		if = {
+			limit = { check_variable = { CSP_field_c^cs_i = 0 } }
+			set_variable = { CSP_field_c^cs_i = 1 }
+			add_to_variable = { CSP_clues^cs_i = 1 }
+		}
+	}
+	else_if = {
+		limit = { check_variable = { CSP_pin^cs_i = 4 } }
+		if = {
+			limit = { check_variable = { CSP_field_d^cs_i = 0 } }
+			set_variable = { CSP_field_d^cs_i = 1 }
+			add_to_variable = { CSP_clues^cs_i = 1 }
+		}
+	}
+	else_if = {
+		limit = { check_variable = { CSP_pin^cs_i = 5 } }
+		if = {
+			limit = { check_variable = { CSP_field_e^cs_i = 0 } }
+			set_variable = { CSP_field_e^cs_i = 1 }
+			set_variable = { CSP_redacted^cs_i = 0 }
+		}
+	}
+	else_if = {
+		limit = { check_variable = { CSP_pin^cs_i = 6 } }
+		if = {
+			limit = { check_variable = { CSP_field_f^cs_i = 0 } }
+			set_variable = { CSP_field_f^cs_i = 1 }
+			add_to_variable = { CSP_clues^cs_i = 1 }
+		}
+	}
+	if = {
+		limit = {
+			check_variable = { CSP_papers^cs_i > 1 }
+			OR = { check_variable = { CSP_pin^cs_i = 3 } check_variable = { CSP_pin^cs_i > 4 } }
+			check_variable = { CSP_press^cs_i = 0 }
+		}
+		set_variable = { CSP_press^cs_i = 1 }
+		country_event = { id = csp.17 hours = 1 }
+	}
+}
+
+CSP_compare = {
+	if = {
+		limit = { has_variable = CSP_bookmark NOT = { check_variable = { CSP_row = CSP_bookmark } } }
+		set_variable = { CSP_link^CSP_row = CSP_ids^CSP_bookmark }
+		set_variable = { CSP_link^CSP_bookmark = CSP_ids^CSP_row }
+		if = {
+			limit = {
+				check_variable = { CSP_field_a^CSP_row = 1 }
+				check_variable = { CSP_field_a^CSP_bookmark = 1 }
+				check_variable = { CSP_source^CSP_row > 0 }
+				check_variable = { CSP_source^CSP_row = CSP_source^CSP_bookmark }
+				check_variable = { CSP_origin^CSP_row = CSP_origin^CSP_bookmark }
+			}
+			set_variable = { CSP_connection = 3 }
+		}
+		else_if = {
+			limit = {
+				check_variable = { CSP_network^CSP_row > 0 }
+				check_variable = { CSP_network^CSP_row = CSP_network^CSP_bookmark }
+				check_variable = { CSP_field_a^CSP_row = 1 }
+				check_variable = { CSP_field_a^CSP_bookmark = 1 }
+			}
+			set_variable = { CSP_connection = 2 }
+		}
+		else_if = {
+			limit = {
+				check_variable = { CSP_witness^CSP_row = CSP_witness^CSP_bookmark }
+				OR = { check_variable = { CSP_field_a^CSP_row = 1 } check_variable = { CSP_field_a^CSP_bookmark = 1 } }
+			}
+			set_variable = { CSP_connection = 3 }
+		}
+		else = { set_variable = { CSP_connection = 1 } }
+		clear_variable = CSP_bookmark
+	}
+	else = {
+		set_variable = { CSP_bookmark = CSP_row }
+		set_variable = { CSP_connection = 0 }
+	}
+}
+
+CSP_publish = {
+	set_temp_variable = { cs_i = CSP_row }
+	if = {
+		limit = { check_variable = { CSP_verdict^cs_i = 2 } }
+		CSP_correct = yes
+	}
+	else = {
+		set_variable = { CSP_public^cs_i = 2 }
+		add_to_variable = { CSP_belief^cs_i = 10 }
+		add_to_variable = { CSP_support^cs_i = 4 }
+		CSP_broadcast = yes
+	}
+}
+
+CSP_test_case = {
+	set_temp_variable = { cs_i = CSP_row }
+	add_political_power = -10
+	set_variable = { CSP_review^cs_i = global.num_days }
+	add_to_variable = { CSP_review^cs_i = 14 }
+	CSP_activate = yes
+}
+
+CSP_defend = {
+	add_political_power = -20
+	add_to_variable = { CSP_support^CSP_row = 12 }
+	add_to_variable = { CSP_bargain^CSP_row = 1 }
+	add_to_variable = { CSP_elite^CSP_row = -5 }
+}
+
+# Effect: CSP_war_choice
+# Purpose: Commit the response of the government that made the claim.
+# Parameters:
+# - cs_action: 1 disclose, 2 talks, 3 change grounds, 4 suppress, 5 inquiry into officials
+CSP_war_choice = {
+	set_temp_variable = { cs_i = CSP_row }
+	set_variable = { CSP_branch^cs_i = cs_action }
+	if = { limit = { check_variable = { cs_action = 1 } } CSP_correct = yes add_war_support = -0.05 }
+	else_if = {
+		limit = { check_variable = { cs_action = 2 } }
+		add_to_variable = { CSP_support^cs_i = 10 }
+		add_war_support = -0.03
+		country_event = { id = csp.16 hours = 1 }
+	}
+	else_if = {
+		limit = { check_variable = { cs_action = 3 } }
+		add_to_variable = { CSP_support^cs_i = 7 }
+		add_political_power = -25
+		add_war_support = 0.03
+	}
+	else_if = { limit = { check_variable = { cs_action = 4 } } CSP_hide = yes }
+	else = {
+		add_to_variable = { CSP_support^cs_i = 10 }
+		add_stability = -0.02
+		set_country_flag = { flag = CSP_schism days = 180 }
+	}
+}
+
+CSP_find_partner = {
+	set_variable = { CSP_backable = -1 }
+	set_temp_variable = { cs_sender = THIS }
+	if = {
+		limit = { check_variable = { CSP_access^CSP_chosen > 0 } NOT = { check_variable = { CSP_target = THIS } } }
+		var:CSP_target = {
+			for_each_loop = {
+				array = CSP_live
+				value = cs_idx
+				if = {
+					limit = {
+						check_variable = { CSP_actor^cs_idx = THIS }
+						check_variable = { CSP_state^cs_idx < 3 }
+						check_variable = { CSP_job^cs_idx < 8 }
+						check_variable = { CSP_sponsor^cs_idx = 0 }
+						set_temp_variable = { cs_job = CSP_job^cs_idx }
+						CSP_foreign_allowed = yes
+					}
+					var:cs_sender = { set_variable = { CSP_backable = cs_idx } }
+				}
+			}
+		}
+	}
+}
+
+CSP_back = {
+	set_temp_variable = { cs_sender = THIS }
+	set_temp_variable = { cs_idx = CSP_backable }
+	var:CSP_target = {
+		set_temp_variable = { cs_job = CSP_job^cs_idx }
+		if = {
+			limit = {
+				check_variable = { CSP_actor^cs_idx = THIS }
+				check_variable = { CSP_state^cs_idx < 3 }
+				check_variable = { CSP_sponsor^cs_idx = 0 }
+				CSP_foreign_allowed = yes
+			}
+			set_variable = { CSP_sponsor^cs_idx = cs_sender }
+			var:cs_sender = { add_political_power = -30 }
+		}
+	}
+	set_variable = { CSP_backable = -1 }
+}
+# A second inquiry requires public correction of the first accusation.
+# The original suspect and any withdrawn claim remain in the archive.
+CSP_trace = {
+	set_temp_variable = { cs_i = CSP_row }
+	set_variable = { CSP_suspect^cs_i = CSP_actor^cs_i }
+	set_variable = { CSP_claim^cs_i = 0 }
+	set_variable = { CSP_public^cs_i = 0 }
+	set_variable = { CSP_branch^cs_i = 0 }
+	set_variable = { CSP_verdict^cs_i = 0 }
+	set_variable = { CSP_interview^cs_i = 1 }
+	CSP_test_case = yes
+}
+
+CSP_press_response = {
+	add_political_power = -10
+	set_temp_variable = { cs_i = CSP_row }
+	if = {
+		limit = { check_variable = { CSP_statement^cs_i = 1 } }
+		subtract_from_variable = { CSP_grassroots^cs_i = 18 }
+		subtract_from_variable = { CSP_belief^cs_i = 8 }
+		add_to_variable = { CSP_support^cs_i = 5 }
+		if = { limit = { check_variable = { CSP_verdict^cs_i = 0 } } add_to_variable = { CSP_elite^cs_i = 15 } }
+	}
+	else = {
+		add_to_variable = { CSP_grassroots^cs_i = 12 }
+		subtract_from_variable = { CSP_elite^cs_i = 15 }
+		add_to_variable = { CSP_support^cs_i = 9 }
+		if = { limit = { check_variable = { CSP_leak^cs_i > 0 } } CSP_correct = yes }
+	}
+	CSP_clamp = yes
+}
+
+CSP_clamp = {
+	clamp_variable = { var = CSP_belief^cs_i min = 0 max = 100 }
+	clamp_variable = { var = CSP_grassroots^cs_i min = 0 max = 100 }
+	clamp_variable = { var = CSP_elite^cs_i min = 0 max = 100 }
+	clamp_variable = { var = CSP_support^cs_i min = 0 max = 100 }
+}

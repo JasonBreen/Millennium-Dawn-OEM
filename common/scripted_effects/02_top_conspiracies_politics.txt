@@ -1,0 +1,366 @@
+# cs_i is always the host country's case row. Political support is evaluated
+# independently of what the investigator knows and what the public believes.
+CSP_crisis = {
+	if = {
+		limit = { check_variable = { CSP_deadline^cs_i = 0 } }
+		set_variable = { CSP_challenge^cs_i = 1 }
+		set_variable = { CSP_deadline^cs_i = global.num_days }
+		add_to_variable = { CSP_deadline^cs_i = 30 }
+		set_variable = { CSP_politician^cs_i = country_leader }
+		set_variable = { CSP_party^cs_i = ruling_party }
+		set_variable = { CSP_bargain^cs_i = 0 }
+		CSP_activate = yes
+		if = {
+			limit = { is_ai = no }
+			set_variable = { CSP_urgent = cs_i }
+			country_event = { id = csp.4 hours = 2 }
+		}
+	}
+}
+
+# Use a caretaker of the same outlook. set_leader would kill the outgoing leader.
+CSP_replace = {
+	set_variable = { CSP_former = country_leader }
+	set_variable = { CSP_former_party = ruling_party }
+	set_variable = { TOP_leader_removed_day = global.num_days }
+	clr_country_flag = CSP_return_bid
+	CSP_interim_government = yes
+	CSP_former_future = yes
+}
+
+CSP_interim_government = {
+	if = {
+		limit = { has_government = democratic }
+		create_country_leader = { name = "CSP_interim" picture = "gfx/leaders/leader_unknown.dds" ideology = liberalism expire = "2099.1.1" }
+	}
+	else_if = {
+		limit = { has_government = communism }
+		create_country_leader = { name = "CSP_interim" picture = "gfx/leaders/leader_unknown.dds" ideology = communist_state expire = "2099.1.1" }
+	}
+	else_if = {
+		limit = { has_government = neutrality }
+		create_country_leader = { name = "CSP_interim" picture = "gfx/leaders/leader_unknown.dds" ideology = Neutral_conservatism expire = "2099.1.1" }
+	}
+	else_if = {
+		limit = { has_government = nationalist }
+		create_country_leader = { name = "CSP_interim" picture = "gfx/leaders/leader_unknown.dds" ideology = Nat_Autocracy expire = "2099.1.1" }
+	}
+	else_if = {
+		limit = { has_government = fascism }
+		create_country_leader = { name = "CSP_interim" picture = "gfx/leaders/leader_unknown.dds" ideology = Kingdom expire = "2099.1.1" }
+	}
+}
+
+CSP_former_future = {
+	random_list = {
+		50 = { set_variable = { CSP_fate = 1 } }
+		20 = { set_variable = { CSP_fate = 2 } }
+		15 = { set_variable = { CSP_fate = 3 } }
+		10 = { set_variable = { CSP_fate = 4 } }
+		5 = { set_variable = { CSP_fate = 5 } }
+	}
+	set_variable = { CSP_displaced_in = CSP_ids^cs_i }
+	add_stability = -0.04
+	if = { limit = { is_ai = no } country_event = { id = csp.6 hours = 1 } }
+}
+
+CSP_decide = {
+	set_variable = { CSP_deadline^cs_i = 0 }
+	if = {
+		limit = {
+			check_variable = { CSP_politician^cs_i = country_leader }
+			check_variable = { CSP_party^cs_i = ruling_party }
+		}
+		if = {
+			limit = { check_variable = { CSP_support^cs_i < 50 } }
+			set_variable = { CSP_challenge^cs_i = 3 }
+			CSP_replace = yes
+		}
+		else = {
+			set_variable = { CSP_challenge^cs_i = 2 }
+			add_stability = 0.02
+			if = { limit = { is_ai = no } country_event = { id = csp.5 hours = 1 } }
+		}
+	}
+	else = {
+		set_variable = { CSP_challenge^cs_i = 4 }
+		if = { limit = { check_variable = { CSP_support^cs_i < 50 } } add_stability = -0.02 }
+		if = { limit = { is_ai = no } country_event = { id = csp.7 hours = 1 } }
+	}
+}
+
+CSP_impact = {
+	if = {
+		limit = { check_variable = { cs_job < 3 } }
+		set_temp_variable = { TOP_case_country = THIS }
+		set_temp_variable = { TOP_case_kind = cs_person }
+		set_temp_variable = { TOP_case_method = 3 }
+		subtract_from_temp_variable = { TOP_case_method = cs_job }
+		set_temp_variable = { TOP_case_sequence = CSP_ids^cs_i }
+		if = {
+			limit = { check_variable = { cs_person = 1 } check_variable = { cs_job = 2 } }
+			CSP_interim_government = yes
+			set_variable = { TOP_leader_removed_day = global.num_days }
+			if = {
+				limit = { original_tag = ISI }
+				add_timed_idea = { idea = ISI_decapitated_leadership days = 120 }
+			}
+		}
+		else = { var:cs_sender = { TOP_remove_case_subject = yes } }
+		var:cs_sender = {
+			if = { limit = { check_variable = { TOP_case_method = 1 } } TOP_take_custody = yes }
+		}
+	}
+	else_if = {
+		limit = { check_variable = { cs_job = 3 } }
+		add_political_power = -50
+		CSP_replace = yes
+	}
+	else_if = {
+		limit = { check_variable = { cs_job = 4 } }
+		set_temp_variable = { party_index = ruling_party }
+		set_temp_variable = { party_popularity_increase = -0.025 }
+		set_temp_variable = { temp_outlook_increase = 0 }
+		change_relative_party_popularity = yes
+		add_stability = -0.02
+		add_to_variable = { CSP_support^cs_i = -5 }
+	}
+	else_if = {
+		limit = { check_variable = { cs_job = 5 } }
+		add_to_variable = { CSP_belief^cs_i = 28 }
+		add_to_variable = { CSP_support^cs_i = -12 }
+		add_stability = -0.025
+		CSP_crisis = yes
+	}
+	else_if = {
+		limit = { check_variable = { cs_job = 6 } }
+		add_to_variable = { CSP_support^cs_i = -16 }
+		CSP_crisis = yes
+	}
+	else_if = {
+		limit = { check_variable = { cs_job = 7 } }
+		add_political_power = -35
+		add_stability = -0.06
+		if = {
+			limit = {
+				check_variable = { CSP_disruption@var:cs_sender > global.num_days }
+				OR = {
+					has_stability < 0.35
+					has_country_flag = elections_in_progress
+					has_political_power < 0
+				}
+			}
+			set_variable = { CSP_severe^cs_i = 1 }
+			set_country_flag = { flag = CSP_paralysis days = 30 }
+			add_political_power = -60
+			add_to_variable = { CSP_support^cs_i = -18 }
+			CSP_crisis = yes
+		}
+	}
+	if = {
+		limit = { check_variable = { cs_job > 3 } }
+		set_variable = { CSP_disruption@var:cs_sender = global.num_days }
+		add_to_variable = { CSP_disruption@var:cs_sender = 365 }
+	}
+}
+
+# Only a declaration by the claimant can invoke its justification. Use the
+# government's most recent active claim when several share the same goal.
+CSP_declaration = {
+	set_temp_variable = { cs_case = -1 }
+	for_each_loop = {
+		array = CSP_live
+		value = cs_candidate
+		if = {
+			limit = {
+				OR = { check_variable = { CSP_claim^cs_candidate = 1 } check_variable = { CSP_claim^cs_candidate = 3 } }
+				check_variable = { CSP_suspect^cs_candidate = FROM }
+			}
+			set_temp_variable = { cs_case = cs_candidate }
+		}
+	}
+	if = {
+		limit = { check_variable = { cs_case > -1 } }
+		set_variable = { CSP_war^cs_case = 1 }
+	}
+}
+
+# Claim 1 active, 2 invoked, 3 concealed, 4 withdrawn, 5 wartime inquiry, 6 suspended.
+CSP_accusation = {
+	set_temp_variable = { cs_accused = CSP_suspect^cs_i }
+	set_variable = { CSP_public^cs_i = 1 }
+	add_to_variable = { CSP_belief^cs_i = 18 }
+	var:cs_accused = { PREV = { add_opinion_modifier = { target = PREV modifier = violated_territorial_sovereignty } } }
+	if = {
+		limit = {
+			check_variable = { CSP_severe^cs_i = 1 }
+			NOT = { has_war_with = var:cs_accused }
+		}
+		if = {
+			limit = { check_variable = { CSP_grants@var:cs_accused = 0 } }
+			create_wargoal = { type = CSP_sovereignty target = var:cs_accused }
+		}
+		add_to_variable = { CSP_grants@var:cs_accused = 1 }
+		set_variable = { CSP_claim^cs_i = 1 }
+		CSP_activate = yes
+	}
+	CSP_broadcast = yes
+}
+
+CSP_revoke = {
+	if = {
+		limit = { OR = { check_variable = { CSP_claim^cs_i = 1 } check_variable = { CSP_claim^cs_i = 3 } } }
+		set_temp_variable = { cs_accused = CSP_suspect^cs_i }
+		add_to_variable = { CSP_grants@var:cs_accused = -1 }
+		if = {
+			limit = {
+				check_variable = { CSP_grants@var:cs_accused < 1 }
+				var:cs_accused = { exists = yes }
+				NOT = { has_war_with = var:cs_accused }
+			}
+			remove_wargoal = { type = CSP_sovereignty target = var:cs_accused }
+		}
+		set_variable = { CSP_claim^cs_i = 4 }
+	}
+}
+
+CSP_war_crisis = {
+	if = {
+		limit = { check_variable = { CSP_claim^cs_i = 2 } has_war_with = var:CSP_suspect^cs_i }
+		set_variable = { CSP_claim^cs_i = 5 }
+		set_variable = { CSP_branch^cs_i = 0 }
+		set_variable = { CSP_deadline^cs_i = 0 }
+		add_to_variable = { CSP_support^cs_i = -24 }
+		add_war_support = -0.05
+		CSP_crisis = yes
+	}
+}
+
+CSP_correct = {
+	if = { limit = { check_variable = { CSP_claim^cs_i = 6 } } set_variable = { CSP_claim^cs_i = 4 } }
+	CSP_revoke = yes
+	set_variable = { CSP_public^cs_i = 2 }
+	set_variable = { CSP_leak^cs_i = 0 }
+	subtract_from_variable = { CSP_belief^cs_i = 21 }
+	add_to_variable = { CSP_elite^cs_i = -15 }
+	clamp_variable = { var = CSP_belief^cs_i min = 0 max = 100 }
+	if = {
+		limit = { check_variable = { CSP_verdict^cs_i = 2 } }
+		add_to_variable = { CSP_support^cs_i = 8 }
+		if = {
+			limit = { check_variable = { CSP_displaced_in = CSP_ids^cs_i } CSP_alive = yes }
+			set_variable = { CSP_fate = 1 }
+		}
+	}
+	CSP_broadcast = yes
+}
+
+CSP_hide = {
+	if = {
+		limit = { check_variable = { CSP_claim^cs_i = 6 } NOT = { has_war_with = var:CSP_suspect^cs_i } }
+		set_temp_variable = { cs_accused = CSP_suspect^cs_i }
+		if = {
+			limit = { check_variable = { CSP_grants@var:cs_accused = 0 } }
+			create_wargoal = { type = CSP_sovereignty target = var:cs_accused }
+		}
+		add_to_variable = { CSP_grants@var:cs_accused = 1 }
+		set_variable = { CSP_claim^cs_i = 1 }
+	}
+	set_variable = { CSP_branch^cs_i = 4 }
+	set_variable = { CSP_leak^cs_i = global.num_days }
+	add_to_variable = { CSP_leak^cs_i = 120 }
+	set_variable = { CSP_words^cs_i = country_leader }
+	if = { limit = { check_variable = { CSP_claim^cs_i = 1 } } set_variable = { CSP_claim^cs_i = 3 } }
+	CSP_activate = yes
+}
+
+CSP_verify = {
+	set_variable = { CSP_review^cs_i = 0 }
+	set_variable = { CSP_verdict^cs_i = 1 }
+	if = {
+		limit = {
+			OR = {
+				NOT = { check_variable = { CSP_suspect^cs_i = CSP_actor^cs_i } }
+				check_variable = { CSP_job^cs_i = 9 }
+			}
+		}
+		set_variable = { CSP_verdict^cs_i = 2 }
+		set_variable = { CSP_cleared^cs_i = CSP_suspect^cs_i }
+		if = {
+			limit = { check_variable = { CSP_claim^cs_i = 1 } }
+			# Suspend an unused goal immediately. Only an explicit concealment restores it.
+			CSP_revoke = yes
+			set_variable = { CSP_claim^cs_i = 6 }
+		}
+		CSP_war_crisis = yes
+	}
+	if = {
+		limit = { is_ai = no }
+		set_variable = { CSP_urgent = cs_i }
+		country_event = { id = csp.10 hours = 1 }
+	}
+	else_if = {
+		limit = { check_variable = { CSP_verdict^cs_i = 2 } }
+		CSP_correct = yes
+	}
+}
+
+CSP_aftercare = {
+	if = {
+		limit = {
+			OR = { check_variable = { CSP_claim^cs_i = 1 } check_variable = { CSP_claim^cs_i = 3 } }
+		}
+		if = {
+			limit = { NOT = { var:CSP_suspect^cs_i = { exists = yes } } }
+			CSP_revoke = yes
+		}
+		else_if = {
+			limit = { has_war_with = var:CSP_suspect^cs_i }
+			CSP_revoke = yes
+			if = {
+				limit = { check_variable = { CSP_war^cs_i = 1 } }
+				set_variable = { CSP_claim^cs_i = 2 }
+				CSP_war_crisis_if_cleared = yes
+			}
+		}
+	}
+	if = {
+		limit = { check_variable = { CSP_review^cs_i > 0 } NOT = { check_variable = { CSP_review^cs_i > global.num_days } } }
+		CSP_verify = yes
+	}
+	if = {
+		limit = { check_variable = { CSP_paid^cs_i > 0 } NOT = { check_variable = { CSP_paid^cs_i > global.num_days } } }
+		if = {
+			limit = { check_variable = { CSP_papers^cs_i = 1 } }
+			set_variable = { CSP_papers^cs_i = 2 }
+			if = { limit = { is_ai = no } country_event = { id = csp.19 hours = 1 } }
+			add_to_variable = { CSP_paid^cs_i = 30 }
+		}
+		else = {
+			set_variable = { CSP_papers^cs_i = 3 }
+			if = { limit = { is_ai = no } country_event = { id = csp.20 hours = 1 } }
+			set_variable = { CSP_paid^cs_i = 0 }
+		}
+	}
+	if = {
+		limit = { check_variable = { CSP_leak^cs_i > 0 } NOT = { check_variable = { CSP_leak^cs_i > global.num_days } } }
+		set_variable = { CSP_leak^cs_i = 0 }
+		random = {
+			chance = 60
+			CSP_correct = yes
+			add_to_variable = { CSP_support^cs_i = -25 }
+			add_stability = -0.04
+			CSP_crisis = yes
+			if = { limit = { is_ai = no } country_event = { id = csp.11 hours = 1 } }
+		}
+	}
+	if = {
+		limit = { check_variable = { CSP_deadline^cs_i > 0 } NOT = { check_variable = { CSP_deadline^cs_i > global.num_days } } }
+		CSP_decide = yes
+	}
+	CSP_clamp = yes
+}
+
+CSP_war_crisis_if_cleared = {
+	if = { limit = { check_variable = { CSP_verdict^cs_i = 2 } } CSP_war_crisis = yes }
+}

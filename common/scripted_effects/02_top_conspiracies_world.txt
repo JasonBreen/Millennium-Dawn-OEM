@@ -1,0 +1,276 @@
+# A recipient keeps a separate copy. Learning a claim never reveals the actor.
+# Effect: CSP_copy
+# Purpose: Append a redacted liaison note only once per serial.
+# Parameters:
+# - cs_serial, cs_host, cs_blame, cs_job: public incident data
+# - cs_original: previous sender, distinct from the original source
+# - cs_lineage: hidden provenance, never displayed by the liaison page
+CSP_copy = {
+	if = {
+		limit = {
+			check_variable = { CSP_ids^num < 999 }
+			NOT = { is_in_array = { CSP_ids = cs_serial } }
+		}
+		set_temp_variable = { cs_saved = cs_i }
+		set_temp_variable = { cs_sender = cs_original }
+		set_temp_variable = { cs_due = global.num_days }
+		set_temp_variable = { cs_person = 0 }
+		set_temp_variable = { cs_net = 0 }
+		CSP_allocate = yes
+		set_variable = { CSP_ids^cs_i = cs_serial }
+		set_variable = { CSP_state^cs_i = 5 }
+		set_variable = { CSP_host^cs_i = cs_host }
+		set_variable = { CSP_witness^cs_i = cs_lineage }
+		set_variable = { CSP_signal^cs_i = 1 }
+		set_variable = { CSP_redacted^cs_i = 1 }
+		set_temp_variable = { cs_i = cs_saved }
+		if = { limit = { is_ai = no } country_event = { id = csp.12 hours = 1 } }
+	}
+}
+
+CSP_share = {
+	set_temp_variable = { cs_i = CSP_row }
+	set_temp_variable = { cs_original = THIS }
+	set_temp_variable = { cs_serial = CSP_ids^cs_i }
+	set_temp_variable = { cs_lineage = CSP_witness^cs_i }
+	set_temp_variable = { cs_blame = CSP_suspect^cs_i }
+	set_temp_variable = { cs_host = CSP_host^cs_i }
+	set_temp_variable = { cs_job = CSP_job^cs_i }
+	var:CSP_target = {
+		if = {
+			limit = { exists = yes is_in_faction_with = PREV }
+			CSP_copy = yes
+		}
+	}
+}
+
+# Audience memory is bilateral. Syndication carries the same serial and
+# does not create more evidence. A correction can reach an earlier audience.
+CSP_audience = {
+	if = {
+		limit = { NOT = { is_in_array = { CSP_heard = cs_serial } } }
+		if = { limit = { check_variable = { CSP_heard^num > 47 } } remove_from_array = { array = CSP_heard index = 0 } }
+		add_to_array = { CSP_heard = cs_serial }
+	}
+	set_variable = { CSP_story = cs_serial }
+	set_variable = { CSP_publisher = cs_publisher }
+	set_variable = { CSP_named = cs_blame }
+	set_variable = { CSP_news = cs_news }
+	if = {
+		limit = { check_variable = { cs_news = 1 } }
+		add_to_variable = { CSP_trust@var:cs_publisher = 16 }
+		if = { limit = { is_in_faction_with = var:cs_publisher } add_to_variable = { CSP_trust@var:cs_publisher = 10 } }
+		if = { limit = { check_variable = { cs_blame = THIS } } add_to_variable = { CSP_trust@var:cs_publisher = -24 } add_war_support = 0.01 }
+	}
+	else_if = {
+		limit = { check_variable = { cs_news = 3 } }
+		add_to_variable = { CSP_trust@var:cs_publisher = 8 }
+	}
+	else = {
+		add_to_variable = { CSP_trust@var:cs_publisher = -14 }
+		if = { limit = { check_variable = { cs_blame = THIS } } var:cs_publisher = { PREV = { add_opinion_modifier = { target = PREV modifier = violated_territorial_sovereignty } } } }
+	}
+	clamp_variable = { var = CSP_trust@var:cs_publisher min = -100 max = 100 }
+	set_variable = { CSP_reception = CSP_trust@var:cs_publisher }
+	if = {
+		limit = { is_ai = no }
+		if = {
+			limit = { check_variable = { CSP_bulletins^num > 23 } }
+			remove_from_array = { array = CSP_bulletins index = 0 }
+			remove_from_array = { array = CSP_senders index = 0 }
+			remove_from_array = { array = CSP_parties index = 0 }
+			remove_from_array = { array = CSP_editions index = 0 }
+			remove_from_array = { array = CSP_scores index = 0 }
+			remove_from_array = { array = CSP_dates index = 0 }
+		}
+		set_variable = { CSP_page = CSP_bulletins^num }
+		set_variable = { CSP_end_page = CSP_page }
+		add_to_array = { CSP_bulletins = CSP_story }
+		add_to_array = { CSP_senders = CSP_publisher }
+		add_to_array = { CSP_parties = CSP_named }
+		add_to_array = { CSP_editions = CSP_news }
+		add_to_array = { CSP_scores = CSP_reception }
+		add_to_array = { CSP_dates = global.num_days }
+		if = {
+			limit = { NOT = { has_country_flag = CSP_news_alert } }
+			set_country_flag = { flag = CSP_news_alert days = 7 }
+			country_event = { id = csp.13 hours = 1 }
+		}
+	}
+}
+
+CSP_broadcast = {
+	set_temp_variable = { cs_publisher = THIS }
+	set_temp_variable = { cs_blame = CSP_suspect^cs_i }
+	set_temp_variable = { cs_serial = CSP_ids^cs_i }
+	set_temp_variable = { cs_news = CSP_public^cs_i }
+	if = {
+		limit = { check_variable = { cs_news = 2 } check_variable = { CSP_verdict^cs_i = 1 } }
+		set_temp_variable = { cs_news = 3 }
+	}
+	every_other_country = {
+		limit = { exists = yes }
+		if = {
+			limit = {
+				OR = {
+					check_variable = { cs_blame = THIS }
+					is_in_faction_with = var:cs_publisher
+					is_neighbor_of = var:cs_publisher
+					is_in_array = { CSP_heard = cs_serial }
+				}
+			}
+			CSP_audience = yes
+		}
+		else = {
+			set_temp_variable = { cs_chance = 8 }
+			if = { limit = { has_tech = internet_1 } add_to_temp_variable = { cs_chance = 5 } }
+			if = { limit = { has_tech = internet_3 } add_to_temp_variable = { cs_chance = 10 } }
+			if = { limit = { has_tech = internet_5 } add_to_temp_variable = { cs_chance = 10 } }
+			if = { limit = { date > 2007.1.1 } add_to_temp_variable = { cs_chance = 22 } }
+			if = { limit = { date > 2013.1.1 } add_to_temp_variable = { cs_chance = 15 } }
+			set_temp_variable_to_random = { var = cs_roll min = 0 max = 100 integer = yes }
+			if = {
+				limit = { check_variable = { cs_roll < cs_chance } }
+				CSP_audience = yes
+			}
+		}
+	}
+}
+
+CSP_ai_investigate = {
+	if = {
+		limit = { has_political_power > 9 }
+		add_political_power = -10
+		set_variable = { CSP_clues^cs_i = 1 }
+		set_variable = { CSP_review^cs_i = global.num_days }
+		add_to_variable = { CSP_review^cs_i = 14 }
+		if = {
+			limit = {
+				check_variable = { CSP_severe^cs_i = 1 }
+				var:CSP_suspect^cs_i = { exists = yes NOT = { tag = PREV } }
+				ai_influence_historical_mode = no
+				has_political_power > 14
+			}
+			random = { chance = 12 add_political_power = -15 CSP_accusation = yes }
+		}
+	}
+	if = {
+		limit = { check_variable = { CSP_deadline^cs_i > 0 } has_political_power > 19 }
+		random = { chance = 65 add_political_power = -20 add_to_variable = { CSP_support^cs_i = 12 } }
+	}
+}
+
+# A willing domestic faction exists before outside support is solicited.
+CSP_internal = {
+	set_temp_variable = { cs_country = THIS }
+	set_temp_variable = { cs_sender = THIS }
+	set_temp_variable = { cs_job = 5 }
+	random_list = {
+		20 = { set_temp_variable = { cs_job = 3 } }
+		30 = { set_temp_variable = { cs_job = 5 } }
+		25 = { set_temp_variable = { cs_job = 6 } }
+		25 = { set_temp_variable = { cs_job = 7 } }
+	}
+	set_temp_variable = { cs_days = 42 }
+	set_temp_variable = { cs_person = 1 }
+	CSP_prepare = yes
+	set_country_flag = { flag = CSP_unrest_cooldown days = 300 }
+}
+
+CSP_month = {
+	if = {
+		limit = { has_country_flag = CSP_paralysis }
+		add_political_power = -10
+	}
+	if = {
+		limit = {
+			is_ai = yes
+			NOT = { has_country_flag = CSP_has_network }
+			is_major = yes
+			has_political_power > 60
+		}
+		CSP_roster = yes
+		set_variable_to_random = { var = CSP_chosen min = 1 max = 9 integer = yes }
+		for_each_loop = {
+			array = CSP_roster
+			value = cs_org
+			if = {
+				limit = { check_variable = { global.CSP_base^cs_org = THIS } check_variable = { global.CSP_sector^cs_org = 1 } }
+				set_variable = { CSP_chosen = cs_org }
+			}
+		}
+		CSP_recruit = yes
+	}
+	if = {
+		limit = { has_country_flag = CSP_has_network }
+		CSP_rivals = yes
+	}
+	if = {
+		limit = {
+			check_variable = { CSP_ids^num < 990 }
+			check_variable = { CSP_live^num < 3 }
+			NOT = { has_country_flag = CSP_unrest_cooldown }
+			OR = { has_stability < 0.50 has_country_flag = CSP_schism is_ai = no }
+		}
+		set_temp_variable = { cs_chance = 1 }
+		if = { limit = { has_stability < 0.25 } add_to_temp_variable = { cs_chance = 3 } }
+		if = { limit = { has_country_flag = CSP_schism } add_to_temp_variable = { cs_chance = 4 } }
+		if = { limit = { ai_influence_historical_mode = yes has_stability > 0.40 } multiply_temp_variable = { cs_chance = 0.2 } }
+		set_temp_variable_to_random = { var = cs_roll min = 0 max = 100 integer = yes }
+		if = {
+			limit = { check_variable = { cs_roll < cs_chance } }
+			CSP_internal = yes
+		}
+	}
+	if = {
+		limit = {
+			is_ai = yes
+			has_political_power > 99
+			NOT = { has_country_flag = CSP_ai_busy }
+			OR = { is_major = yes has_war = yes has_intelligence_agency = yes }
+		}
+		set_temp_variable = { cs_chance = 6 }
+		if = { limit = { ai_influence_historical_mode = yes has_war = no } multiply_temp_variable = { cs_chance = 0.2 } }
+		set_temp_variable_to_random = { var = cs_roll min = 0 max = 100 integer = yes }
+		if = {
+			limit = { check_variable = { cs_roll < cs_chance } }
+			set_temp_variable = { cs_sender = THIS }
+			set_temp_variable = { cs_person = 1 }
+			set_temp_variable = { cs_days = 45 }
+			random_list = {
+				10 = { modifier = { factor = 0 TOP_full_sandbox = no } set_temp_variable = { cs_job = 1 } }
+				10 = { modifier = { factor = 0 TOP_full_sandbox = no } set_temp_variable = { cs_job = 2 } }
+				10 = { set_temp_variable = { cs_job = 3 } }
+				35 = { set_temp_variable = { cs_job = 5 } }
+				15 = { set_temp_variable = { cs_job = 6 } }
+				20 = { set_temp_variable = { cs_job = 7 } }
+			}
+			random_other_country = {
+				limit = {
+					exists = yes
+					NOT = { is_ally_with = ROOT }
+					OR = { is_neighbor_of = ROOT is_major = yes has_war_with = ROOT }
+					OR = { has_opinion = { target = ROOT value < 0 } has_war_with = ROOT }
+					if = { limit = { check_variable = { cs_job = 3 } } ai_coup_target_allowed = yes }
+					CSP_target_eligible = yes
+					NOT = { has_country_flag = CSP_recent_target }
+				}
+				set_temp_variable = { cs_country = THIS }
+				set_country_flag = { flag = CSP_recent_target days = 150 }
+				if = {
+					limit = { CSP_election_open = yes }
+					set_temp_variable = { cs_job = 4 }
+					set_temp_variable = { cs_days = 9 }
+				}
+				if = {
+					limit = { CSP_foreign_allowed = yes }
+					ROOT = {
+						add_political_power = -50
+						set_country_flag = { flag = CSP_ai_busy days = 180 }
+						CSP_prepare = yes
+					}
+				}
+			}
+		}
+	}
+}

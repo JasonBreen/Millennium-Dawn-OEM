@@ -1,0 +1,64 @@
+CSP_favor = {
+	set_temp_variable = { cs_i = CSP_row }
+	set_temp_variable = { cs_skill = global.CSP_sector^CSP_chosen }
+	set_variable = { CSP_favor_due^CSP_chosen = global.num_days }
+	add_to_variable = { CSP_favor_due^CSP_chosen = 90 }
+	subtract_from_variable = { CSP_fund^CSP_chosen = 1 }
+	if = {
+		limit = { check_variable = { CSP_loyal^CSP_chosen < 25 } }
+		country_event = { id = csp.14 hours = 1 }
+	}
+	else_if = {
+		limit = { check_variable = { cs_skill = 1 } }
+		if = {
+			limit = { check_variable = { CSP_service_check^cs_i = 0 } }
+			set_variable = { CSP_service_check^cs_i = 1 }
+			add_to_variable = { CSP_clues^cs_i = 1 }
+		}
+	}
+	else_if = {
+		limit = { check_variable = { cs_skill = 2 } }
+		if = {
+			limit = { check_variable = { CSP_field_f^cs_i = 0 } }
+			set_variable = { CSP_field_f^cs_i = 1 }
+			add_to_variable = { CSP_clues^cs_i = 1 }
+		}
+		if = {
+			limit = { check_variable = { CSP_papers^cs_i > 1 } }
+			set_variable = { CSP_press^cs_i = 1 }
+			country_event = { id = csp.17 hours = 1 }
+		}
+	}
+	else_if = {
+		limit = { check_variable = { cs_skill = 3 } }
+		set_variable = { CSP_paid^cs_i = 0 }
+		set_variable = { CSP_protected^cs_i = 1 }
+		if = { limit = { check_variable = { CSP_papers^cs_i > 1 } } set_variable = { CSP_press^cs_i = 1 } }
+	}
+	else_if = {
+		limit = { check_variable = { cs_skill = 4 } }
+		add_political_power = 15
+	}
+	else_if = {
+		limit = { check_variable = { cs_skill = 5 } }
+		if = {
+			limit = { check_variable = { CSP_public^cs_i > 0 } }
+			CSP_broadcast = yes
+		}
+		else = { add_to_variable = { CSP_support^cs_i = 6 } }
+	}
+	else_if = {
+		limit = { check_variable = { cs_skill = 6 } }
+		add_to_variable = { CSP_support^cs_i = 7 }
+		subtract_from_variable = { CSP_grassroots^cs_i = 10 }
+	}
+	else = {
+		if = {
+			limit = { check_variable = { CSP_field_d^cs_i = 0 } }
+			set_variable = { CSP_field_d^cs_i = 1 }
+			add_to_variable = { CSP_clues^cs_i = 1 }
+		}
+		subtract_from_variable = { CSP_loyal^CSP_chosen = 5 }
+	}
+	CSP_clamp = yes
+}
