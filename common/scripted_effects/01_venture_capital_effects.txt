@@ -503,8 +503,12 @@ venture_resolve_project = {
 	set_temp_variable_to_random = { var = venture_roll min = 0 max = 100 integer = yes }
 	if = {
 		limit = { check_variable = { venture_roll < venture_risk^venture_c } }
-		set_variable = { venture_price^venture_c = 0 }
-		venture_exit_project = yes
+		venture_ask_rescue = yes
+		if = {
+			limit = { check_variable = { venture_asked = 0 } }
+			set_variable = { venture_price^venture_c = 0 }
+			venture_exit_project = yes
+		}
 	}
 	else = {
 		venture_record_progress = yes
@@ -542,6 +546,7 @@ venture_resolve_project = {
 				set_variable = { venture_price^venture_c = @venture_growth_price }
 				set_variable = { venture_news^venture_c = 11 }
 				venture_open_round = yes
+				venture_ask_order = yes
 			}
 			else = {
 				set_temp_variable = { venture_jobs = 15 }
@@ -568,11 +573,13 @@ venture_resolve_project = {
 			set_variable = { venture_news^venture_c = 13 }
 			set_variable = { venture_stage^venture_c = 5 }
 			set_variable = { venture_deadline^venture_c = { value = global.num_days add = @venture_listing_wait } }
+			venture_ask_listing = yes
 		}
 		else = {
 			set_variable = { venture_price^venture_c = @venture_takeover_price }
 			set_variable = { venture_news^venture_c = 14 }
 			set_variable = { venture_stage^venture_c = 4 }
+			venture_ask_takeover = yes
 		}
 	}
 	log = "[GetDateText]: [This.GetName] Venture result company [?venture_c] outcome [?venture_news^venture_c] price [?venture_price^venture_c] sites [?venture_live_sites]"
