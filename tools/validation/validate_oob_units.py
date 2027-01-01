@@ -11,8 +11,10 @@ import os
 import re
 import subprocess
 import sys
+from bisect import bisect_right
 from difflib import get_close_matches
 from functools import lru_cache, partial
+from operator import itemgetter
 from typing import (
     AbstractSet,
     Any,
@@ -104,6 +106,7 @@ _VARIANT_SOURCE_PATTERNS = [
     "common/decisions/*.txt",
     "common/special_projects/*.txt",
     "common/scripted_effects/*.txt",
+    "common/military_industrial_organization/**/*.txt",
 ]
 _NAMED_VARIANT_CONSUMER_PATTERNS = _VARIANT_SOURCE_PATTERNS + [
     "history/units/*.txt",
@@ -112,7 +115,6 @@ _NAMED_VARIANT_CONSUMER_PATTERNS = _VARIANT_SOURCE_PATTERNS + [
     "common/resistance_compliance_modifiers/*.txt",
     "common/scripted_guis/**/*.txt",
     "common/ideas/**/*.txt",
-    "common/military_industrial_organization/**/*.txt",
 ]
 _VARIANT_SOURCE_ROOTS = (
     "history/countries/",
@@ -121,6 +123,7 @@ _VARIANT_SOURCE_ROOTS = (
     "common/decisions/",
     "common/special_projects/",
     "common/scripted_effects/",
+    "common/military_industrial_organization/",
 )
 _DLC_PATH_CONSTRAINTS = (
     ("_bba.txt", "By Blood Alone", True),
@@ -796,27 +799,40 @@ def _variant_record_status(
     return True, uncertain_context or uncertain_date
 
 
-def _dlc_context_at_offset(
+def _blocks_at_offset(nodes: List[Dict], offset: int) -> List[int]:
+    """Containing blocks, innermost first, including their opening and closing braces."""
+    # Nodes are in opening order. A closed sibling can only lead up to its parents.
+    index = bisect_right(nodes, offset, key=itemgetter("start")) - 1
+    while index != -1 and nodes[index]["end"] < offset:
+        index = nodes[index]["parent"]
+    return [] if index == -1 else [index, *_ancestors(nodes, index)]
+
+
+def _preceding_if_siblings(nodes: List[Dict[str, Any]], index: int) -> List[Dict]:
+    """The if/else_if blocks written right before an else, nearest first."""
+    parent = nodes[index]["parent"]
+    siblings = (
+        nodes[parent]["children"]
+        if parent != -1
+        else [i for i, candidate in enumerate(nodes) if candidate["parent"] == -1]
+    )
+    position = siblings.index(index) if index in siblings else 0
+    previous = []
+    for sibling in reversed(siblings[:position]):
+        if nodes[sibling]["label"] not in {"if", "else_if"}:
+            break
+        previous.append(nodes[sibling])
+    return previous
+
+
+def _dlc_context(
     text: str,
     nodes: List[Dict[str, Any]],
-    offset: int,
-    source_path: str = "",
+    chain: List[int],
+    source_path: str,
 ) -> Optional[Dict[str, bool]]:
     context = _path_dlc_context(source_path)
-    candidates = [
-        index
-        for index, node in enumerate(nodes)
-        if node["start"] <= offset <= node["end"]
-    ]
-    if candidates:
-        index = min(
-            candidates,
-            key=lambda candidate: nodes[candidate]["end"] - nodes[candidate]["start"],
-        )
-        chain = []
-        while index != -1:
-            chain.append(index)
-            index = nodes[index]["parent"]
+    if chain:
         chain_set = set(chain)
         for index in reversed(chain):
             node = nodes[index]
@@ -825,6 +841,7 @@ def _dlc_context_at_offset(
                     child in chain_set
                     and nodes[child]["label"] in {"else", "else_if"}
                     and nodes[child]["parent"] == index
+                    and not _preceding_if_siblings(nodes, child)
                     for child in chain_set
                 )
                 if not is_else_branch:
@@ -835,24 +852,9 @@ def _dlc_context_at_offset(
                         return None
             elif node["label"] in {"else", "else_if"}:
                 parent = node["parent"]
-                if parent != -1 and nodes[parent]["label"] == "if":
+                previous = _preceding_if_siblings(nodes, index)
+                if not previous and parent != -1 and nodes[parent]["label"] == "if":
                     previous = [nodes[parent]]
-                else:
-                    siblings = (
-                        nodes[parent]["children"]
-                        if parent != -1
-                        else [
-                            i
-                            for i, candidate in enumerate(nodes)
-                            if candidate["parent"] == -1
-                        ]
-                    )
-                    position = siblings.index(index) if index in siblings else 0
-                    previous = []
-                    for sibling in reversed(siblings[:position]):
-                        if nodes[sibling]["label"] not in {"if", "else_if"}:
-                            break
-                        previous.append(nodes[sibling])
                 for prior in previous:
                     gate = _if_dlc_gate(text, prior)
                     if gate:
@@ -869,24 +871,17 @@ def _dlc_context_at_offset(
     return context
 
 
-def _history_date_at_offset(
-    text: str, nodes: List[Dict[str, Any]], offset: int, source_path: str = ""
+def _history_date(
+    nodes: List[Dict[str, Any]], chain: List[int], source_path: str
 ) -> Optional[Tuple[int, int, int]]:
     normalized_path = source_path.replace("\\", "/")
     if normalized_path.startswith("history/units/"):
         match = re.search(r"_(\d{4})(?:_|\.)", os.path.basename(source_path))
         if match:
             return int(match.group(1)), 1, 1
-    candidates = [
-        node
-        for node in nodes
-        if node["start"] <= offset <= node["end"]
-        and _HISTORY_DATE_RE.fullmatch(node["label"] or "")
-    ]
-    if candidates:
-        date = min(candidates, key=lambda node: node["end"] - node["start"])["label"]
-        year, month, day = date.split(".")
-        return int(year), int(month), int(day)
+    for index in chain:
+        if match := _HISTORY_DATE_RE.fullmatch(nodes[index]["label"] or ""):
+            return int(match[1]), int(match[2]), int(match[3])
     return None
 
 
@@ -943,19 +938,18 @@ def _parse_variant_definitions(
         equipment = _literal_variant_type(variants.text, lo, hi)
         if not name:
             continue
-        context = _dlc_context_at_offset(variants.text, nodes, lo, rel)
+        chain = _blocks_at_offset(nodes, lo)
+        context = _dlc_context(variants.text, nodes, chain, rel)
         if context is None:
             continue
-        source_date = _history_date_at_offset(variants.text, nodes, lo, rel)
+        source_date = _history_date(nodes, chain, rel)
         if source_date is None and rel.replace("\\", "/").startswith(
             "history/countries/"
         ):
             source_date = (1, 1, 1)
-        variant_idx = min(
-            (i for i, node in enumerate(nodes) if node["start"] <= lo <= node["end"]),
-            key=lambda i: nodes[i]["end"] - nodes[i]["start"],
-        )
-        chain = [variant_idx, *_ancestors(nodes, variant_idx)]
+        if not chain:
+            raise ValueError(f"No enclosing variant block in {rel} at {lo}")
+        variant_idx = chain[0]
         if any(
             nodes[i]["label"] in {"effect_tooltip", "custom_effect_tooltip"}
             for i in chain
@@ -1257,6 +1251,8 @@ def _named_variant_reference(
 
 def _masked_create_unit_divisions(text: str) -> str:
     """Hide serialized division strings before scanning ordinary game blocks."""
+    if "create_unit" not in text:
+        return text
     masked = list(text)
     for blo, bhi in _iter_named_blocks(text, 0, len(text), "create_unit"):
         match = _DIVISION_VALUE_RE.search(text, blo, bhi)
@@ -1463,7 +1459,7 @@ def check_named_variant_refs(
     """Check literal non-ship named-variant consumers against their producer."""
     findings = []
     text = blank_comments(content)
-    nodes = _build_block_nodes(text) if variant_registry is not None else []
+    nodes = None
     default_names = default_equipment_names or {}
     for offset, line, producer, equipment, name in _literal_named_variant_refs(content):
         if name == default_names.get(
@@ -1473,11 +1469,14 @@ def check_named_variant_refs(
         consumer_context = {}
         consumer_date = None
         if variant_registry is not None:
-            context = _dlc_context_at_offset(text, nodes, offset, source_path)
+            if nodes is None:
+                nodes = _build_block_nodes(text)
+            chain = _blocks_at_offset(nodes, offset)
+            context = _dlc_context(text, nodes, chain, source_path)
             if context is None:
                 continue
             consumer_context = context
-            consumer_date = _history_date_at_offset(text, nodes, offset, source_path)
+            consumer_date = _history_date(nodes, chain, source_path)
 
         if variant_registry is None:
             available = by_tag.get(producer, set())
@@ -1686,14 +1685,17 @@ def check_start_variant_consumers(
         return bool(techs & possible[key])
 
     for rel, content in sources:
+        refs = _literal_named_variant_refs(content, _ANY_CREATOR)
+        if "version_name" in content:
+            refs.extend(_oob_ship_refs(content))
+        if not refs:
+            continue
         text = blank_comments(content)
         nodes = _build_block_nodes(text)
-        for offset, line, producer, equipment, name in [
-            *_literal_named_variant_refs(content, _ANY_CREATOR),
-            *_oob_ship_refs(content),
-        ]:
-            consumer = _dlc_context_at_offset(text, nodes, offset, rel)
-            date = _history_date_at_offset(text, nodes, offset, rel)
+        for offset, line, producer, equipment, name in refs:
+            chain = _blocks_at_offset(nodes, offset)
+            consumer = _dlc_context(text, nodes, chain, rel)
+            date = _history_date(nodes, chain, rel)
             if (
                 consumer is None
                 or _UNCERTAIN_DLC_CONTEXT in consumer
@@ -2879,12 +2881,10 @@ def build_division_template_index(
 
 
 def _deepest_node_at(nodes: List[Dict], pos: int) -> int:
-    candidates = [
-        i for i, node in enumerate(nodes) if node["start"] < pos < node["end"]
-    ]
-    if not candidates:
-        return -1
-    return min(candidates, key=lambda i: nodes[i]["end"] - nodes[i]["start"])
+    for index in _blocks_at_offset(nodes, pos):
+        if nodes[index]["start"] < pos < nodes[index]["end"]:
+            return index
+    return -1
 
 
 def _closest_if(nodes: List[Dict], idx: int) -> int:
@@ -3614,7 +3614,6 @@ class Validator(BaseValidator):
     STAGED_EXTENSIONS = [".txt", ".yml"]
 
     def __init__(self, *args, **kwargs):
-        self.missing_equipment_factor = kwargs.pop("missing_equipment_factor", False)
         super().__init__(*args, **kwargs)
         self.canonical = set()
         self.canonical_lower = {}
@@ -4384,14 +4383,6 @@ class Validator(BaseValidator):
         ]
         results = self._pool_flat_map(_check_created_units, args_list, chunksize=20)
 
-        if not self.missing_equipment_factor:
-            self.log(
-                "  Skipping missing-equipment-factor check "
-                "(pass --missing-equipment-factor to enable)"
-            )
-            skip_cat = _CREATE_UNIT_CATEGORIES["missing-equipment-factor"]
-            results = [issue for issue in results if issue.category != skip_cat]
-
         self._report(
             results,
             "✓ All create_unit effects are well-formed",
@@ -4548,18 +4539,8 @@ class Validator(BaseValidator):
         self.validate_airbase_capacity()
 
 
-def _add_extra_args(parser):
-    parser.add_argument(
-        "--missing-equipment-factor",
-        action="store_true",
-        dest="missing_equipment_factor",
-        help=("Warn when a create_unit division string omits start_equipment_factor"),
-    )
-
-
 if __name__ == "__main__":
     run_validator_main(
         Validator,
         "Validate unit names in OOB files and AI templates against canonical definitions",
-        extra_args_fn=_add_extra_args,
     )

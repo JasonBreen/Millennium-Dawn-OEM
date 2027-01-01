@@ -156,28 +156,6 @@ SOV_influences_this_30 = {
 }
 
 # AI Has Treasury Rate +-
-ai_has_acceptable_deficit = {
-	OR = {
-		AND = {
-			has_communist_government = yes
-			check_variable = { ai_budget_balance > -7.50 }
-		}
-		AND = {
-			has_socialist_government = yes
-			check_variable = { ai_budget_balance > -6.75 }
-		}
-		AND = {
-			has_liberal_government = yes
-			check_variable = { ai_budget_balance > -5.50 }
-		}
-		AND = {
-			has_conservative_government = yes
-			check_variable = { ai_budget_balance > -3.00 }
-		}
-	}
-	# The amounts above are sized for large economies; small ones also stay within 10% of income.
-	check_variable = { budget_balance_ratio > -0.10 }
-}
 ai_has_acceptable_surplus = {
 	OR = {
 		AND = {
@@ -395,6 +373,28 @@ ai_is_fiscally_stressed = {
 	}
 }
 
+ai_should_limit_project_spending = {
+	OR = {
+		ai_is_fiscally_stressed = yes
+		check_variable = { debt_ratio > 1 }
+	}
+}
+
+# Price bands keep the AI from treating a weekly surplus as cash for a one-off bill.
+ai_should_delay_project = {
+	OR = {
+		ai_should_limit_project_spending = yes
+		check_expr = { value = gdp_total multiply = 0.01 greater_than = treasury }
+	}
+}
+
+ai_should_delay_major_project = {
+	OR = {
+		ai_should_limit_project_spending = yes
+		check_expr = { value = gdp_total multiply = 0.03 greater_than = treasury }
+	}
+}
+
 ai_should_delay_civilian_factory_focus = {
 	ai_is_fiscally_stressed = yes
 	check_expr = {
@@ -567,30 +567,56 @@ ai_workforce_too_small_for_farm = {
 	}
 }
 
+ai_staffing_window_open = {
+	is_ai = yes
+	has_country_flag = { flag = ai_staffing_window days < 14 }
+}
+
 # Employment — total_unemployed_k and workers_per_X_display are both in thousands
 can_staff_an_industrial_complex = {
-	check_variable = { total_unemployed_k > workers_per_civ_fac_display }
+	if = {
+		limit = { ai_staffing_window_open = no }
+		check_variable = { total_unemployed_k > workers_per_civ_fac_display }
+	}
 }
 can_staff_an_arms_industry = {
-	check_variable = { total_unemployed_k > workers_per_mil_fac_display }
+	if = {
+		limit = { ai_staffing_window_open = no }
+		check_variable = { total_unemployed_k > workers_per_mil_fac_display }
+	}
 }
 can_staff_an_dockyard = {
 	custom_trigger_tooltip = {
 		tooltip = can_staff_an_dockyard_tt
-		check_variable = { total_unemployed_k > workers_per_dockyard_display }
+		if = {
+			limit = { ai_staffing_window_open = no }
+			check_variable = { total_unemployed_k > workers_per_dockyard_display }
+		}
 	}
 }
 can_staff_an_offices = {
-	check_variable = { total_unemployed_k > workers_per_office_display }
+	if = {
+		limit = { ai_staffing_window_open = no }
+		check_variable = { total_unemployed_k > workers_per_office_display }
+	}
 }
 can_staff_an_agriculture_district = {
-	check_variable = { total_unemployed_k > workers_per_agriculture_district_display }
+	if = {
+		limit = { ai_staffing_window_open = no }
+		check_variable = { total_unemployed_k > workers_per_agriculture_district_display }
+	}
 }
 can_staff_an_microchip_plant = {
-	check_variable = { total_unemployed_k > workers_per_microchip_plant_display }
+	if = {
+		limit = { ai_staffing_window_open = no }
+		check_variable = { total_unemployed_k > workers_per_microchip_plant_display }
+	}
 }
 can_staff_an_composite_plant = {
-	check_variable = { total_unemployed_k > workers_per_composite_plant_display }
+	if = {
+		limit = { ai_staffing_window_open = no }
+		check_variable = { total_unemployed_k > workers_per_composite_plant_display }
+	}
 }
 
 # Interest Rate Checks
@@ -701,6 +727,21 @@ inflation_rate_higher_than_3 = {
 }
 
 # Treasury / Debt Checks
+calculate_weekly_treasury_change = {
+	NOT = { has_country_flag = disabled_economic_system }
+	has_capitulated = no
+	set_temp_variable = {
+		weekly_debt_repayment = {
+			value = treasury_rate
+			multiply = auto_debt_repayment_rate
+			min = debt
+			max = 0
+			multiply = -1
+		}
+	}
+	set_temp_variable = { weekly_net_treasury_change = { value = treasury_rate add = weekly_debt_repayment } }
+}
+
 treasury_lower_than_5 = {
 	custom_trigger_tooltip = {
 		tooltip = treasury_lower_than_5_tt

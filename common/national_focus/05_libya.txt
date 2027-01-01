@@ -892,12 +892,12 @@ focus_tree = {
 					producer = SOV
 				}
 				add_equipment_to_stockpile = {
-					type = Anti_tank_1
+					type = anti_tank_1
 					amount = 50
 					producer = SOV
 				}
 				add_equipment_to_stockpile = {
-					type = Anti_Air_0
+					type = anti_air_0
 					amount = 50
 					producer = SOV
 				}
@@ -4351,17 +4351,20 @@ focus_tree = {
 			for_each_scope_loop = {
 				array = global.arab_league_members
 				tooltip = TT_ALL_ARAB_LEAGUE_MEMBER_NATIONS_GAIN
-				add_opinion_modifier = {
-					target = ROOT
-					modifier = declaration_of_friendship
+				if = {
+					limit = { NOT = { tag = ROOT } }
+					add_opinion_modifier = {
+						target = ROOT
+						modifier = declaration_of_friendship
+					}
+					reverse_add_opinion_modifier = {
+						target = ROOT
+						modifier = declaration_of_friendship
+					}
+					set_temp_variable = { percent_change = 1 }
+					set_temp_variable = { influence_target = THIS }
+					change_influence_percentage = yes
 				}
-				reverse_add_opinion_modifier = {
-					target = ROOT
-					modifier = declaration_of_friendship
-				}
-				set_temp_variable = { percent_change = 1 }
-				set_temp_variable = { influence_target = THIS }
-				change_influence_percentage = yes
 			}
 		}
 
@@ -4903,11 +4906,22 @@ focus_tree = {
 				amount = 350
 				producer = SOV
 			}
-			add_equipment_to_stockpile = {
-				type = medium_tank_amphibious_chassis_0
-				variant_name = "BTR-60PB"
-				amount = 250
-				producer = SOV
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				add_equipment_to_stockpile = {
+					type = medium_tank_amphibious_chassis_0
+					variant_name = "BTR-60PB"
+					amount = 250
+					producer = SOV
+				}
+			}
+			else = {
+				add_equipment_to_stockpile = {
+					type = APC_1
+					variant_name = "BTR-60PB"
+					amount = 250
+					producer = SOV
+				}
 			}
 			add_equipment_to_stockpile = {
 				type = artillery_1 #D-30
@@ -5328,7 +5342,7 @@ focus_tree = {
 				limit = { has_idea = LBA_foreign_procurement_boosted }
 				custom_effect_tooltip = LBA_foreign_procurement_lines_cheap_tt
 				add_equipment_to_stockpile = {
-					type = artillery_equipment
+					type = artillery_type
 					amount = 100
 					producer = var:tag_index
 				}
@@ -5340,7 +5354,7 @@ focus_tree = {
 			}
 			else = {
 				add_equipment_to_stockpile = {
-					type = artillery_equipment
+					type = artillery_type
 					amount = 80
 					producer = var:tag_index
 				}
@@ -5947,13 +5961,13 @@ focus_tree = {
 			modify_treasury_effect = yes
 			create_ship = {
 				type = attack_submarine_hull_1
-				equipment_variant = "Foxtrot Class"
+				equipment_variant = "Pr. 641"
 				creator = SOV
 				name = "Al Badr"
 			}
 			create_ship = {
 				type = attack_submarine_hull_1
-				equipment_variant = "Foxtrot Class"
+				equipment_variant = "Pr. 641"
 				creator = SOV
 				name = "Al Fatah"
 			}
@@ -6112,17 +6126,17 @@ focus_tree = {
 				}
 				create_ship = {
 					type = corvette_hull_2
-					equipment_variant = "Tarantul Class"
+					equipment_variant = "Pr. 1242.1"
 					creator = SOV
 				}
 				create_ship = {
 					type = corvette_hull_2
-					equipment_variant = "Tarantul Class"
+					equipment_variant = "Pr. 1242.1"
 					creator = SOV
 				}
 				create_ship = {
 					type = corvette_hull_2
-					equipment_variant = "Tarantul Class"
+					equipment_variant = "Pr. 1242.1"
 					creator = SOV
 				}
 			}
@@ -9103,17 +9117,17 @@ focus_tree = {
 				producer = SOV
 			}
 			add_equipment_to_stockpile = {
-				type = Anti_Air_0
+				type = anti_air_0
 				amount = 100
 				producer = SOV
 			}
 			add_equipment_to_stockpile = {
-				type = Anti_tank_1
+				type = anti_tank_1
 				amount = 150
 				producer = SOV
 			}
 			add_equipment_to_stockpile = {
-				type = Heavy_Anti_tank_1
+				type = heavy_anti_tank_1
 				amount = 50
 				producer = SOV
 			}
@@ -11548,7 +11562,7 @@ focus_tree = {
 						add_stability = 0.05
 						capital_scope = {
 							create_unit = {
-								division = "name = \"Murtaziqat Libiun\" division_template = \"Libyan Mercenaries\" start_experience_factor = 0.4"
+								division = "name = \"Murtaziqat Libiun\" division_template = \"Libyan Mercenaries\" start_experience_factor = 0.4 start_equipment_factor = 1"
 								owner = DAR
 							}
 						}
@@ -11564,7 +11578,7 @@ focus_tree = {
 						add_stability = 0.05
 						capital_scope = {
 							create_unit = {
-								division = "name = \"Murtaziqat Libiun\" division_template = \"Libyan Mercenaries\" start_experience_factor = 0.4"
+								division = "name = \"Murtaziqat Libiun\" division_template = \"Libyan Mercenaries\" start_experience_factor = 0.4 start_equipment_factor = 1"
 								owner = SUD
 							}
 						}
@@ -11580,7 +11594,7 @@ focus_tree = {
 						add_stability = 0.05
 						capital_scope = {
 							create_unit = {
-								division = "name = \"Murtaziqat Libiun\" division_template = \"Libyan Mercenaries\" start_experience_factor = 0.4"
+								division = "name = \"Murtaziqat Libiun\" division_template = \"Libyan Mercenaries\" start_experience_factor = 0.4 start_equipment_factor = 1"
 								owner = SSU
 							}
 						}
@@ -11599,7 +11613,7 @@ focus_tree = {
 							add_stability = 0.05
 							capital_scope = {
 								create_unit = {
-									division = "name = \"Murtaziqat Libiun\" division_template = \"Libyan Mercenaries\" start_experience_factor = 0.4"
+									division = "name = \"Murtaziqat Libiun\" division_template = \"Libyan Mercenaries\" start_experience_factor = 0.4 start_equipment_factor = 1"
 									owner = DAR
 								}
 							}
@@ -11617,7 +11631,7 @@ focus_tree = {
 							add_stability = 0.05
 							capital_scope = {
 								create_unit = {
-									division = "name = \"Murtaziqat Libiun\" division_template = \"Libyan Mercenaries\" start_experience_factor = 0.4"
+									division = "name = \"Murtaziqat Libiun\" division_template = \"Libyan Mercenaries\" start_experience_factor = 0.4 start_equipment_factor = 1"
 									owner = SUD
 								}
 							}
@@ -11634,7 +11648,7 @@ focus_tree = {
 							add_stability = 0.05
 							capital_scope = {
 								create_unit = {
-									division = "name = \"Murtaziqat Libiun\" division_template = \"Libyan Mercenaries\" start_experience_factor = 0.4"
+									division = "name = \"Murtaziqat Libiun\" division_template = \"Libyan Mercenaries\" start_experience_factor = 0.4 start_equipment_factor = 1"
 									owner = SSU
 								}
 							}
@@ -11878,7 +11892,7 @@ focus_tree = {
 					add_stability = 0.05
 					capital_scope = {
 						create_unit = {
-							division = "name = \"Murtaziqat Libiun\" division_template = \"Libyan Mercenaries\" start_experience_factor = 0.4"
+							division = "name = \"Murtaziqat Libiun\" division_template = \"Libyan Mercenaries\" start_experience_factor = 0.4 start_equipment_factor = 1"
 							owner = CAR
 						}
 					}
@@ -12626,7 +12640,7 @@ focus_tree = {
 					add_stability = 0.05
 					capital_scope = {
 						create_unit = {
-							division = "name = \"Murtaziqat Libiun\" division_template = \"Libyan Mercenaries\" start_experience_factor = 0.4"
+							division = "name = \"Murtaziqat Libiun\" division_template = \"Libyan Mercenaries\" start_experience_factor = 0.4 start_equipment_factor = 1"
 							owner = CAR
 						}
 					}
@@ -16113,18 +16127,18 @@ focus_tree = {
 				producer = SOV
 			}
 			add_equipment_to_stockpile = {
-				type = Anti_tank_1
+				type = anti_tank_1
 				variant_name = "RPG-7V"
 				amount = 100
 				producer = SOV
 			}
 			add_equipment_to_stockpile = {
-				type = H_AT_Equipment
+				type = heavy_anti_tank_type
 				amount = 100
 				producer = SOV
 			}
 			add_equipment_to_stockpile = {
-				type = AA_Equipment
+				type = anti_air_type
 				amount = 100
 				producer = SOV
 			}
@@ -16246,7 +16260,7 @@ focus_tree = {
 				}
 				395 = {
 					create_unit = {
-						division = "name = \"Al-Saiqa\" division_template = \"Al-Saiqa\" start_experience_factor = 0.8 start_equipment_factor = 1.0 force_equipment_variants = { infantry_weapons_1 = { owner = SOV } cnc_equipment_1 = { owner = SOV } Anti_tank_1 = { owner = SOV } Anti_Air_0 = { owner = SOV } } "
+						division = "name = \"Al-Saiqa\" division_template = \"Al-Saiqa\" start_experience_factor = 0.8 start_equipment_factor = 1.0 force_equipment_variants = { infantry_weapons_1 = { owner = SOV } cnc_equipment_1 = { owner = SOV } anti_tank_1 = { owner = SOV } anti_air_0 = { owner = SOV } } "
 						owner = ROOT
 						prioritize_location = 11954
 					}
@@ -16418,15 +16432,15 @@ focus_tree = {
 					custom_effect_tooltip = LBA_mobilise_the_tribes_tripolitania_tt
 					hidden_effect = {
 						create_unit = {
-							division = "name = \"Misurata\" division_template = \"Tripolitanian Militia Brigade\" start_experience_factor = 0.2"
+							division = "name = \"Misurata\" division_template = \"Tripolitanian Militia Brigade\" start_experience_factor = 0.2 start_equipment_factor = 1"
 							owner = ROOT
 						}
 						create_unit = {
-							division = "name = \"Geryan\" division_template = \"Tripolitanian Militia Brigade\" start_experience_factor = 0.2"
+							division = "name = \"Geryan\" division_template = \"Tripolitanian Militia Brigade\" start_experience_factor = 0.2 start_equipment_factor = 1"
 							owner = ROOT
 						}
 						create_unit = {
-							division = "name = \"Zawia\" division_template = \"Tripolitanian Militia Brigade\" start_experience_factor = 0.2"
+							division = "name = \"Zawia\" division_template = \"Tripolitanian Militia Brigade\" start_experience_factor = 0.2 start_equipment_factor = 1"
 							owner = ROOT
 						}
 					}
@@ -16450,11 +16464,11 @@ focus_tree = {
 					custom_effect_tooltip = LBA_mobilise_the_tribes_cyrenaica_tt
 					hidden_effect = {
 						create_unit = {
-							division = "name = \"Al-Awagir\" division_template = \"Cyrenaican Militia Brigade\" start_experience_factor = 0.2"
+							division = "name = \"Al-Awagir\" division_template = \"Cyrenaican Militia Brigade\" start_experience_factor = 0.2 start_equipment_factor = 1"
 							owner = ROOT
 						}
 						create_unit = {
-							division = "name = \"Al-Zuwayya\" division_template = \"Cyrenaican Militia Brigade\" start_experience_factor = 0.2"
+							division = "name = \"Al-Zuwayya\" division_template = \"Cyrenaican Militia Brigade\" start_experience_factor = 0.2 start_equipment_factor = 1"
 							owner = ROOT
 						}
 					}
@@ -16477,7 +16491,7 @@ focus_tree = {
 					custom_effect_tooltip = LBA_mobilise_the_tribes_fezzan_tt
 					hidden_effect = {
 						create_unit = {
-							division = "name = \"Hutman\" division_template = \"Fezzani Militia Brigade\" start_experience_factor = 0.2"
+							division = "name = \"Hutman\" division_template = \"Fezzani Militia Brigade\" start_experience_factor = 0.2 start_equipment_factor = 1"
 							owner = ROOT
 						}
 					}
@@ -16528,7 +16542,7 @@ focus_tree = {
 				}
 				capital_scope = {
 					create_unit = {
-						division = "name = \"Foreign Mercenaries\" division_template = \"Foreign Mercenaries\" start_experience_factor = 0.8"
+						division = "name = \"Foreign Mercenaries\" division_template = \"Foreign Mercenaries\" start_experience_factor = 0.8 start_equipment_factor = 1"
 						owner = ROOT
 					}
 				}
@@ -18818,12 +18832,12 @@ focus_tree = {
 								producer = SOV
 							}
 							add_equipment_to_stockpile = {
-								type = Anti_tank_1
+								type = anti_tank_1
 								amount = 50
 								producer = SOV
 							}
 							add_equipment_to_stockpile = {
-								type = Anti_Air_0
+								type = anti_air_0
 								amount = 50
 								producer = SOV
 							}
@@ -18851,12 +18865,12 @@ focus_tree = {
 						producer = SOV
 					}
 					add_equipment_to_stockpile = {
-						type = Anti_tank_1
+						type = anti_tank_1
 						amount = 50
 						producer = SOV
 					}
 					add_equipment_to_stockpile = {
-						type = Anti_Air_0
+						type = anti_air_0
 						amount = 50
 						producer = SOV
 					}
