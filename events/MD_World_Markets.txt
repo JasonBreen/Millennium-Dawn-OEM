@@ -536,7 +536,13 @@ country_event = {
 	option = {
 		name = world_markets.9.c
 		log = "[GetDateText]: [Root.GetTag]: world_markets.9.c executed"
-		trigger = { var:world_bond_loss_issuer = { exists = yes } }
+		# War freezes the bonds, so there is nothing to sell.
+		trigger = {
+			var:world_bond_loss_issuer = {
+				exists = yes
+				NOT = { has_war_with = ROOT }
+			}
+		}
 		custom_effect_tooltip = world_markets.9.c_tt
 		hidden_effect = {
 			set_temp_variable = { bond_restored = 0 }
