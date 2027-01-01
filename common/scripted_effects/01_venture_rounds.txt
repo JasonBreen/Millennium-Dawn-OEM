@@ -1,6 +1,27 @@
 @venture_slots = 7
 # Days a round stays open before the managers' offers are counted.
 @venture_pitch_days = 13
+# Rounds grow by a tenth of their 2000 size each year, and run larger in a bigger economy.
+@venture_year_growth = 0.1
+@venture_medium_gdp = 500
+@venture_medium_market = 1.5
+@venture_large_gdp = 2000
+@venture_large_market = 2
+
+# Sets venture_scale, the multiple of a 2000 round that this country's rounds and fund sizes run at.
+# venture_year_scale is left as a temp variable for callers that already size by GDP.
+venture_market_scale = {
+	set_temp_variable = { venture_year_scale = { value = global.year subtract = 2000 max = 0 multiply = @venture_year_growth add = 1 } }
+	set_variable = { venture_scale = venture_year_scale }
+	if = {
+		limit = { check_variable = { gdp_total > @venture_large_gdp } }
+		multiply_variable = { venture_scale = @venture_large_market }
+	}
+	else_if = {
+		limit = { check_variable = { gdp_total > @venture_medium_gdp } }
+		multiply_variable = { venture_scale = @venture_medium_market }
+	}
+}
 
 # Effect: venture_assess_project
 # Purpose: Prices the company's next round in millions of US dollars, days and percentage points.
@@ -103,8 +124,10 @@ venture_assess_project = {
 			add_to_temp_variable = { venture_odds = 2 }
 		}
 	}
+	venture_market_scale = yes
+	set_temp_variable = { venture_floor = { value = venture_floor multiply = venture_scale round = yes } }
 	set_variable = { venture_minimum^venture_c = venture_floor }
-	set_variable = { venture_need^venture_c = { value = venture_base subtract = { value = venture_fit divide = 3 round = yes } max = venture_floor } }
+	set_variable = { venture_need^venture_c = { value = venture_base subtract = { value = venture_fit divide = 3 round = yes } multiply = venture_scale round = yes max = venture_floor } }
 	set_variable = { venture_duration^venture_c = { value = 1 subtract = { value = venture_fit multiply = 0.04 } multiply = venture_days round = yes } }
 	set_variable = { venture_risk^venture_c = { value = venture_odds subtract = venture_fit } }
 }
@@ -142,6 +165,7 @@ venture_close_round = {
 venture_make_offer = {
 	set_temp_variable = { venture_bid = 0 }
 	set_temp_variable = { venture_score = 0 }
+	venture_market_scale = yes
 	if = {
 		limit = { check_variable = { venture_f > 0 } }
 		set_temp_variable = { venture_bid = venture_cash^venture_f }
@@ -185,7 +209,7 @@ venture_make_offer = {
 						check_variable = { venture_priority^venture_f > 0 }
 						NOT = { check_variable = { venture_wanted = venture_c } }
 					}
-					set_temp_variable = { venture_bid = { value = venture_bid min = 3 } }
+					set_temp_variable = { venture_bid = { value = venture_bid min = { value = 3 multiply = venture_scale } } }
 				}
 			}
 		}

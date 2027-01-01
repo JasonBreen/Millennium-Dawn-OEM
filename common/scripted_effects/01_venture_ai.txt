@@ -76,6 +76,10 @@ venture_ai_commit = {
 		limit = { check_variable = { gdp_total > @venture_ai_medium_gdp } }
 		set_temp_variable = { venture_budget = @venture_ai_medium_fund }
 	}
+	# The fund sizes above are 2000 dollars and already follow GDP.
+	venture_market_scale = yes
+	set_temp_variable = { venture_budget = { value = venture_budget multiply = venture_year_scale round = yes } }
+	set_temp_variable = { venture_low_cash = { value = @venture_ai_low_cash multiply = venture_year_scale } }
 	set_temp_variable = { venture_found = 0 }
 	for_loop_effect = {
 		start = 1
@@ -95,7 +99,7 @@ venture_ai_commit = {
 			set_temp_variable = { venture_found = 1 }
 		}
 		else_if = {
-			limit = { check_variable = { venture_cash^venture_f < @venture_ai_low_cash } }
+			limit = { check_variable = { venture_cash^venture_f < venture_low_cash } }
 			venture_add_capital = yes
 			set_temp_variable = { venture_found = 1 }
 		}
