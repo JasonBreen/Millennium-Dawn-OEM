@@ -1,7 +1,6 @@
 @venture_slots = 7
-# Days a failed company waits for its investors' answer before it is written off.
+# Days a company waits for the government's answer before the review carries on without it.
 @venture_answer_days = 14
-@venture_retry_days = 28
 @venture_listing_wait = 365
 @venture_trade_sale_share = 0.8
 # A buyer pressed for more pays a quarter more or a fifth less.
@@ -47,7 +46,20 @@ venture_ask_takeover = {
 		set_variable = { venture_takeover_slot = venture_c }
 		set_variable = { venture_takeover_firm = venture_firm^venture_c }
 		set_variable = { venture_takeover_name = venture_name^venture_c }
+		# The sale waits for the government's answer.
+		set_variable = { venture_due^venture_c = { value = global.num_days add = @venture_answer_days } }
 		country_event = md_venture.30
+	}
+}
+
+venture_accept_takeover = {
+	set_temp_variable = { venture_c = venture_takeover_slot }
+	if = {
+		limit = {
+			check_variable = { venture_firm^venture_c = venture_takeover_firm }
+			check_variable = { venture_news^venture_c = 14 }
+		}
+		set_variable = { venture_due^venture_c = global.num_days }
 	}
 }
 
@@ -62,6 +74,7 @@ venture_block_takeover = {
 		set_variable = { venture_stage^venture_c = 5 }
 		set_variable = { venture_news^venture_c = 20 }
 		set_variable = { venture_deadline^venture_c = { value = global.num_days add = @venture_listing_wait } }
+		set_variable = { venture_due^venture_c = global.num_days }
 	}
 }
 
@@ -76,6 +89,7 @@ venture_press_takeover = {
 			50 = { multiply_variable = { venture_price^venture_c = @venture_pressed_gain } }
 			50 = { multiply_variable = { venture_price^venture_c = @venture_pressed_loss } }
 		}
+		set_variable = { venture_due^venture_c = global.num_days }
 	}
 }
 
@@ -133,7 +147,7 @@ venture_pay_rescue = {
 		modify_treasury_effect = yes
 		set_variable = { venture_stage^venture_c = venture_rescue_stage }
 		set_variable = { venture_price^venture_c = venture_rescue_price }
-		set_variable = { venture_news^venture_c = venture_rescue_stage }
+		set_variable = { venture_news^venture_c = 22 }
 		set_variable = { venture_due^venture_c = { value = venture_duration^venture_c multiply = 0.5 round = yes add = global.num_days } }
 	}
 }
@@ -156,7 +170,20 @@ venture_ask_listing = {
 		set_variable = { venture_listing_name = venture_name^venture_c }
 		set_variable = { venture_anchor_cost_m = { value = venture_funded^venture_c multiply = @venture_anchor_share round = yes max = 1 } }
 		set_variable = { venture_anchor_cost = { value = venture_anchor_cost_m divide = 1000 } }
+		# The listing waits for the government's answer.
+		set_variable = { venture_due^venture_c = { value = global.num_days add = @venture_answer_days } }
 		country_event = md_venture.32
+	}
+}
+
+venture_accept_listing = {
+	set_temp_variable = { venture_c = venture_listing_slot }
+	if = {
+		limit = {
+			check_variable = { venture_firm^venture_c = venture_listing_firm }
+			check_variable = { venture_stage^venture_c = 5 }
+		}
+		set_variable = { venture_due^venture_c = global.num_days }
 	}
 }
 
@@ -170,7 +197,7 @@ venture_sell_mature = {
 		multiply_variable = { venture_price^venture_c = @venture_trade_sale_share }
 		set_variable = { venture_news^venture_c = 21 }
 		set_variable = { venture_stage^venture_c = 4 }
-		set_variable = { venture_due^venture_c = { value = global.num_days add = @venture_retry_days } }
+		set_variable = { venture_due^venture_c = global.num_days }
 	}
 }
 
@@ -184,6 +211,7 @@ venture_anchor_listing = {
 		set_temp_variable = { treasury_change = { value = venture_anchor_cost multiply = -1 } }
 		modify_treasury_effect = yes
 		set_variable = { venture_anchor_firm = venture_listing_firm }
+		set_variable = { venture_due^venture_c = global.num_days }
 	}
 }
 
@@ -204,7 +232,7 @@ venture_use_anchor = {
 }
 
 # Effect: venture_ask_order
-# Purpose: Tells a human government of a strong launch and offers it the chance to place an order.
+# Purpose: Tells a human government that a growth round closed and offers it the chance to place an order.
 # Parameters:
 # - venture_c (set by venture_review_portfolio): company slot from 0 to 6.
 venture_ask_order = {
@@ -230,7 +258,7 @@ venture_place_order = {
 	if = {
 		limit = {
 			check_variable = { venture_firm^venture_c = venture_order_firm }
-			check_variable = { venture_stage^venture_c = 2 }
+			check_variable = { venture_stage^venture_c = 3 }
 		}
 		set_temp_variable = { treasury_change = { value = venture_order_cost multiply = -1 } }
 		modify_treasury_effect = yes

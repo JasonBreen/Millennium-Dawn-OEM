@@ -45,12 +45,12 @@ A real company's history shapes its odds. The Portfolio page shows the resulting
 
 Invented companies have no history and no adjustment.
 
-An event asks you to decide at four points, but only when your funds hold a stake in the company:
+An event asks you to decide at four points, but only when your funds hold a stake in the company. A failure, a sale and a listing each wait two weeks for your answer and then go ahead without it:
 
-- **A company fails.** It waits 14 days for an answer. Write it off, or pay half the round's target from the treasury to repeat the stage in about half the time at the same risk.
-- **A launch goes well and the growth round opens.** A government order costs a quarter of the round's target and takes 6 points off the growth plan's risk.
+- **A company fails.** Write it off, or pay half the round's target from the treasury to repeat the stage in about half the time at the same risk.
+- **A growth round closes.** A government order costs a quarter of the round's target and takes 6 points off the growth plan's risk.
 - **A rival offers $2.50 a share.** Take the offer, ask for more on an even chance of a quarter more or a fifth less, or spend 25 political power to keep the company independent. An independent company tries to list within a year at its current price.
-- **A company is ready to list.** Wait for the market, sell to a strategic buyer for 80% of the price, or anchor the listing. Anchoring costs 10% of the money the company raised and guarantees first-day demand of one and a half times the price before the exchange's mood is counted. The money is lost if no listing window opens within a year.
+- **A company is ready to list.** Wait for the market, sell to a strategic buyer for 80% of the price, or anchor the listing. Anchoring costs 10% of the money the company raised and guarantees first-day demand of one and a half times the price before the exchange's mood is counted. The money is lost if no listing window opens within a year, and only one listing can be anchored at a time.
 
 Founders start with 40 million shares. For example, $6 million from Technology and $2 million from Industrials in a first round give the funds 12.5% and about 4.17% of the company. Selling new shares dilutes earlier investors. The treasury receives no cash from a change in estimated value.
 

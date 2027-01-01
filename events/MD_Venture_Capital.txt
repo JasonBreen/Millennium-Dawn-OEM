@@ -97,6 +97,7 @@ country_event = {
 		log = "[GetDateText]: [Root.GetTag]: md_venture.30.a executed"
 		custom_effect_tooltip = md_venture.30.a_tt
 		clr_country_flag = venture_takeover_pending
+		hidden_effect = { venture_accept_takeover = yes }
 		ai_chance = { base = 1 }
 	}
 
@@ -164,6 +165,7 @@ country_event = {
 		log = "[GetDateText]: [Root.GetTag]: md_venture.32.a executed"
 		custom_effect_tooltip = md_venture.32.a_tt
 		clr_country_flag = venture_listing_pending
+		hidden_effect = { venture_accept_listing = yes }
 		ai_chance = { base = 1 }
 	}
 
@@ -179,7 +181,10 @@ country_event = {
 	option = {
 		name = md_venture.32.c
 		log = "[GetDateText]: [Root.GetTag]: md_venture.32.c executed"
-		trigger = { check_variable = { treasury > venture_anchor_cost } }
+		trigger = {
+			check_variable = { treasury > venture_anchor_cost }
+			NOT = { has_variable = venture_anchor_firm }
+		}
 		custom_effect_tooltip = md_venture.32.c_tt
 		clr_country_flag = venture_listing_pending
 		hidden_effect = { venture_anchor_listing = yes }
@@ -187,7 +192,7 @@ country_event = {
 	}
 }
 
-# Fired by venture_ask_order when a company we hold launched well and opened its growth round.
+# Fired by venture_ask_order when a company we hold closed its growth round.
 country_event = {
 	id = md_venture.33
 	title = md_venture.33.t
