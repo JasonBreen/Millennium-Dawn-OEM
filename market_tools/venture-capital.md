@@ -62,6 +62,6 @@ Defense rounds only take allies, subjects, overlords or countries with an opinio
 
 ## Real companies and campaign assumptions
 
-`startups.csv` lists 96 private companies from 22 countries with their line of business, founding year and the date they listed, were sold or stopped being independent. A company can pitch only in its own country, only between those dates and only once per campaign. Fictional businesses fill every other opportunity. Campaign sites, checks, valuations, investment terms and results are simulated.
+`startups.csv` lists 172 private companies from 24 countries with their line of business, founding year and the date they listed, were sold or stopped being independent. A company can pitch only in its own country, only between those dates and only once per campaign. Fictional businesses fill every other opportunity. Campaign sites, checks, valuations, investment terms and results are simulated.
 
 To change the list, edit the table and run `python market_tools/build_startups.py` from the checkout. It rewrites the name picker, the English names and their dynamic tokens. `python market_tools/build_wire_chrome.py` redraws the window art shared with World Markets.
