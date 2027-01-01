@@ -51,18 +51,11 @@ country_event = {
 	}
 
 	option = {
-		name = sap_finance.1.b
-		trigger = { check_variable = { sap_weekly_cost > 0 } }
-		log = "[GetDateText]: [THIS.GetTag]: sap_finance.1.b executed"
-		custom_effect_tooltip = sap_transfer_tt
-		hidden_effect = {
-			if = {
-				limit = { check_variable = { sap_weekly_cost > 0 } }
-				sap_trim_budget = yes
-			}
-			sap_close_budget = yes
-		}
-		ai_chance = { base = 15 }
+		name = sap_finance.1.reduce
+		trigger = { OR = { check_variable = { sap_weekly_cost > 0 } check_variable = { sap_authority > 10 } } }
+		log = "[GetDateText]: [Root.GetTag]: sap_finance.1.reduce executed"
+		country_event = sap_finance.7
+		ai_chance = { base = 0 modifier = { add = 15 check_variable = { sap_weekly_cost > 0 } } }
 	}
 
 	option = {
@@ -97,22 +90,6 @@ country_event = {
 				}
 			}
 		}
-	}
-
-	option = {
-		name = sap_finance.1.e
-		trigger = { check_variable = { sap_authority > 10 } }
-		log = "[GetDateText]: [THIS.GetTag]: sap_finance.1.e executed"
-		custom_effect_tooltip = sap_return_authority_tt
-		hidden_effect = {
-			if = {
-				limit = { check_variable = { sap_authority > 10 } }
-				subtract_from_variable = { sap_annual_limit = 10 }
-				subtract_from_variable = { sap_authority = 10 }
-			}
-			sap_close_budget = yes
-		}
-		ai_chance = { base = 0 }
 	}
 
 	option = {
@@ -191,31 +168,10 @@ country_event = {
 	}
 
 	option = {
-		name = sap_finance.2.publish
-		log = "[GetDateText]: [THIS.GetTag]: sap_finance.2.publish executed"
-		custom_effect_tooltip = sap_declassify_tt
-		hidden_effect = {
-			sap_add_exposure = yes
-			set_variable = { sap_scrutiny = { value = sap_scrutiny subtract = 12 max = 0 } }
-			sap_refresh = yes
-		}
-		ai_chance = { base = 10 }
-	}
-
-	option = {
-		name = sap_finance.2.e
-		trigger = { check_variable = { sap_weekly_cost > 0 } }
-		log = "[GetDateText]: [THIS.GetTag]: sap_finance.2.e executed"
-		custom_effect_tooltip = sap_suspension_tt
-		hidden_effect = {
-			if = {
-				limit = { check_variable = { sap_weekly_cost > 0 } }
-				sap_trim_budget = yes
-				set_variable = { sap_scrutiny = { value = sap_scrutiny subtract = 25 max = 0 } }
-			}
-			sap_refresh = yes
-		}
-		ai_chance = { base = 25 }
+		name = sap_finance.2.program
+		log = "[GetDateText]: [Root.GetTag]: sap_finance.2.program executed"
+		country_event = sap_finance.8
+		ai_chance = { base = 10 modifier = { add = 25 check_variable = { sap_weekly_cost > 0 } } }
 	}
 }
 
@@ -283,5 +239,94 @@ country_event = {
 
 	option = {
 		name = sap_finance.6.a
+	}
+}
+
+country_event = {
+	id = sap_finance.7
+	title = sap_finance.7.t
+	desc = sap_finance.7.desc
+	picture = GFX_internal_faction_money
+	is_triggered_only = yes
+
+	option = {
+		name = sap_finance.1.b
+		trigger = { check_variable = { sap_weekly_cost > 0 } }
+		log = "[GetDateText]: [THIS.GetTag]: sap_finance.1.b executed"
+		custom_effect_tooltip = sap_transfer_tt
+		hidden_effect = {
+			if = {
+				limit = { check_variable = { sap_weekly_cost > 0 } }
+				sap_trim_budget = yes
+			}
+			sap_close_budget = yes
+		}
+		ai_chance = { base = 15 }
+	}
+
+	option = {
+		name = sap_finance.1.e
+		trigger = { check_variable = { sap_authority > 10 } }
+		log = "[GetDateText]: [THIS.GetTag]: sap_finance.1.e executed"
+		custom_effect_tooltip = sap_return_authority_tt
+		hidden_effect = {
+			if = {
+				limit = { check_variable = { sap_authority > 10 } }
+				subtract_from_variable = { sap_annual_limit = 10 }
+				subtract_from_variable = { sap_authority = 10 }
+			}
+			sap_close_budget = yes
+		}
+		ai_chance = { base = 0 }
+	}
+
+	option = {
+		name = sap_finance.7.back
+		log = "[GetDateText]: [Root.GetTag]: sap_finance.7.back executed"
+		country_event = sap_finance.1
+		ai_chance = { base = 0 }
+	}
+}
+
+country_event = {
+	id = sap_finance.8
+	title = sap_finance.8.t
+	desc = sap_finance.8.desc
+	picture = GFX_internal_faction_too_much_bureaucracy
+	is_triggered_only = yes
+
+	option = {
+		name = sap_finance.2.publish
+		log = "[GetDateText]: [THIS.GetTag]: sap_finance.2.publish executed"
+		custom_effect_tooltip = sap_declassify_tt
+		hidden_effect = {
+			sap_add_exposure = yes
+			set_variable = { sap_scrutiny = { value = sap_scrutiny subtract = 12 max = 0 } }
+			sap_refresh = yes
+		}
+		ai_chance = { base = 10 }
+	}
+
+	option = {
+		name = sap_finance.2.e
+		trigger = { check_variable = { sap_weekly_cost > 0 } }
+		log = "[GetDateText]: [THIS.GetTag]: sap_finance.2.e executed"
+		custom_effect_tooltip = sap_suspension_tt
+		hidden_effect = {
+			if = {
+				limit = { check_variable = { sap_weekly_cost > 0 } }
+				sap_trim_budget = yes
+				set_variable = { sap_scrutiny = { value = sap_scrutiny subtract = 25 max = 0 } }
+			}
+			sap_refresh = yes
+		}
+		ai_chance = { base = 25 }
+	}
+
+	option = {
+		name = sap_finance.8.back
+		log = "[GetDateText]: [Root.GetTag]: sap_finance.8.back executed"
+		country_event = sap_finance.2
+		ai_chance = { base = 0 }
 	}
 }

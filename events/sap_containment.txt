@@ -87,6 +87,7 @@ country_event = {
 	option = {
 		name = sap_incident.2.a
 		trigger = {
+			is_ai = yes
 			sap_has_dossier = yes
 			NOT = { is_in_faction_with = FROM }
 		}
@@ -108,6 +109,7 @@ country_event = {
 	option = {
 		name = sap_incident.2.b
 		trigger = {
+			is_ai = yes
 			sap_has_dossier = yes
 			has_opinion = { target = FROM value > -25 }
 			NOT = { has_war_with = FROM }
@@ -123,7 +125,7 @@ country_event = {
 
 	option = {
 		name = sap_incident.2.c
-		trigger = { sap_has_dossier = yes }
+		trigger = { is_ai = yes sap_has_dossier = yes }
 		log = "[GetDateText]: [This.GetTag]: sap_incident.2.c executed"
 		if = {
 			limit = { FROM = { check_variable = { sap_crisis = 3 } } }
@@ -135,6 +137,13 @@ country_event = {
 			modifier = { add = 35 has_opinion = { target = FROM value < -25 } }
 			modifier = { factor = 0.1 has_opinion = { target = FROM value > 30 } }
 		}
+	}
+
+	option = {
+		name = sap_incident.2.dossier
+		trigger = { is_ai = no sap_has_dossier = yes }
+		log = "[GetDateText]: [This.GetTag]: sap_incident.2.dossier executed"
+		country_event = sap_incident.6
 	}
 
 	option = {
@@ -288,5 +297,55 @@ news_event = {
 	option = {
 		name = sap_crisis_news.1.b
 		trigger = { NOT = { check_variable = { sap_crisis = 4 } } }
+	}
+}
+
+# FROM.FROM is the government that reported the original incident.
+country_event = {
+	id = sap_incident.6
+	title = sap_incident.6.t
+	desc = sap_incident.6.d
+	picture = GFX_military_exercise
+	is_triggered_only = yes
+
+	option = {
+		name = sap_incident.2.a
+		trigger = {
+			NOT = { is_in_faction_with = FROM.FROM }
+		}
+		log = "[GetDateText]: [This.GetTag]: sap_incident.2.a executed"
+		if = {
+			limit = { FROM.FROM = { check_variable = { sap_crisis = 3 } } }
+			sap_research_lead = yes
+			add_to_variable = { sap_scrutiny = 10 }
+			clamp_variable = { var = sap_scrutiny min = 0 max = 100 }
+		}
+	}
+
+	option = {
+		name = sap_incident.2.b
+		trigger = {
+			has_opinion = { target = FROM.FROM value > -25 }
+			NOT = { has_war_with = FROM.FROM }
+		}
+		log = "[GetDateText]: [This.GetTag]: sap_incident.2.b executed"
+		FROM.FROM = { country_event = sap_incident.3 }
+	}
+
+	option = {
+		name = sap_incident.2.c
+		log = "[GetDateText]: [This.GetTag]: sap_incident.2.c executed"
+		if = {
+			limit = { FROM.FROM = { check_variable = { sap_crisis = 3 } } }
+			FROM.FROM = { sap_major_scandal = yes }
+			add_threat = 1
+		}
+	}
+
+	option = {
+		name = sap_incident.2.f
+		log = "[GetDateText]: [This.GetTag]: sap_incident.2.f executed"
+		set_country_flag = { flag = sap_dossier_@FROM.FROM value = 1 days = 365 }
+		custom_effect_tooltip = sap_dossier_only_tt
 	}
 }
