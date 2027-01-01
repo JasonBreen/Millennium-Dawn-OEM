@@ -62,6 +62,33 @@ world_market_shorts_banned = {
 	var:global.world_market_home^market_venue = { has_country_flag = world_market_short_ban }
 }
 
+# Trigger: world_market_falling
+# Purpose: True while a listing is in an announced fall: its exchange is in a crash, or it is
+# a Nasdaq, technology or communication listing during the dot-com bust.
+# Parameters:
+# - market_venue: venue index.
+# - market_asset: asset index.
+world_market_falling = {
+	OR = {
+		check_variable = { global.world_market_crash_left^market_venue > 0 }
+		# The NSE copies Mumbai.
+		AND = {
+			check_variable = { market_venue = 1 }
+			check_variable = { global.world_market_crash_left^0 > 0 }
+		}
+		AND = {
+			check_variable = { global.world_market_tech_drop > 0 }
+			OR = {
+				check_variable = { market_venue = 3 }
+				AND = {
+					check_variable = { global.world_market_asset_sector^market_asset > 0 }
+					check_variable = { global.world_market_asset_sector^market_asset < 3 }
+				}
+			}
+		}
+	}
+}
+
 # Trigger: world_bond_frozen
 # Purpose: True when the scoped bondholder is at war with an issuer.
 # Parameters:
