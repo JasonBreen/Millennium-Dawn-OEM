@@ -1,6 +1,11 @@
 # Buy and sell 0.5% away from the quote.
 @world_market_buy_factor = 1.005
 @world_market_sell_factor = 0.995
+# An order moves a company's quote by this many percent for each percent of the company it
+# trades, up to the cap, and fills at the moved quote. This share of the move fades each week.
+@world_market_impact = 0.5
+@world_market_impact_cap = 10
+@world_market_impact_fade = 0.5
 # Paid on market value every 13 weekly archives.
 @world_market_dividend_rate = 0.005
 @world_market_fire_sale_factor = 0.9
@@ -100,6 +105,7 @@ indian_market_advance_day = {
 		add_to_array = { global.world_wire_venue_order = 3 }
 		set_variable = { global.world_market_oldest_week = 1 }
 		world_company_setup = yes
+		resize_array = { array = global.world_market_displaced size = global.indian_market_quotes^num value = 0 }
 		world_market_count_stakes = yes
 		world_bond_setup = yes
 		set_temp_variable = { market_inr_per_usd = 43.55 }
@@ -429,6 +435,9 @@ world_market_simulate_week = {
 				limit = { check_variable = { global.world_market_asset_sector^market_asset > 0 } }
 				world_market_company_return = yes
 			}
+			set_temp_variable = { market_fade = { value = global.world_market_displaced^market_asset multiply = @world_market_impact_fade } }
+			subtract_from_temp_variable = { market_return = market_fade }
+			subtract_from_variable = { global.world_market_displaced^market_asset = market_fade }
 			clamp_temp_variable = { var = market_return min = -35 max = 20 }
 			set_variable = { global.indian_market_quotes^market_asset = { value = market_quote divide = 100 multiply = market_return add = market_quote max = 1 } }
 		}
@@ -966,7 +975,8 @@ indian_market_fill_order = {
 }
 
 # Effect: world_market_buy
-# Purpose: Spends exactly the order amount and credits the shares it buys above the quote.
+# Purpose: Spends exactly the order amount and credits the shares it buys above the quote
+# that the order itself moves.
 # Parameters:
 # - market_asset (set by indian_market_fill_order): asset index.
 # - market_price (set by indian_market_fill_order): quote in US dollars.
@@ -974,6 +984,9 @@ indian_market_fill_order = {
 # - market_order_m (set by indian_market_fill_order): order size in millions of US dollars.
 world_market_buy = {
 	set_temp_variable = { market_cash_bn = { value = market_order_m divide = 1000 } }
+	set_temp_variable = { market_shares_k = { value = market_order_m multiply = 1000 divide = market_price divide = @world_market_buy_factor } }
+	set_temp_variable = { market_impact_side = 1 }
+	world_market_order_impact = yes
 	set_temp_variable = { market_shares_k = { value = market_order_m multiply = 1000 divide = market_price divide = @world_market_buy_factor } }
 	set_temp_variable = { market_order_stake = 0 }
 	set_temp_variable = { market_new_stake = 0 }
@@ -1018,6 +1031,7 @@ world_market_buy = {
 		set_temp_variable = { wire_asset = market_asset }
 		set_temp_variable = { wire_value = market_order_m }
 		world_wire_desk_post = yes
+		world_market_move_quote = yes
 	}
 }
 
@@ -1039,7 +1053,10 @@ world_market_sell = {
 			limit = { check_variable = { market_order_m < -1 } }
 			set_temp_variable = { market_shares_k = { value = market_order_m multiply = -1000 divide = market_price min = market_held_k } }
 		}
+		set_temp_variable = { market_impact_side = -1 }
+		world_market_order_impact = yes
 		world_market_sell_shares = yes
+		world_market_move_quote = yes
 	}
 }
 
@@ -1066,6 +1083,41 @@ world_market_sell_shares = {
 	set_temp_variable = { wire_asset = market_asset }
 	set_temp_variable = { wire_value = market_value_m }
 	world_wire_desk_post = yes
+}
+
+# Effect: world_market_order_impact
+# Purpose: Prices what one order does to a company's quote, so the order fills at the moved
+# quote. Exchange baskets do not move, and neither does a scripted quote before March 2000.
+# Parameters:
+# - market_asset: asset index.
+# - market_price: quote in US dollars, replaced by the moved quote.
+# - market_shares_k: thousands of shares the order trades at the unmoved quote.
+# - market_impact_side: 1 for a purchase, -1 for a sale.
+# Output: market_impact, the move in percent.
+world_market_order_impact = {
+	set_temp_variable = { market_impact = 0 }
+	set_temp_variable = { market_cap_unit = global.world_market_cap_per_quote^market_asset }
+	if = {
+		limit = {
+			check_variable = { market_cap_unit > 0 }
+			NOT = { date < 2000.3.2 }
+		}
+		set_temp_variable = { market_impact = { value = market_shares_k divide = market_cap_unit divide = 10 multiply = @world_market_impact clamp = { min = 0 max = @world_market_impact_cap } multiply = market_impact_side } }
+		set_temp_variable = { market_price = { value = market_impact divide = 100 add = 1 multiply = market_price } }
+	}
+}
+
+# Effect: world_market_move_quote
+# Purpose: Moves a company's quote once the order that moved it has filled.
+# Parameters:
+# - market_asset: asset index.
+# - market_impact (set by world_market_order_impact): the move in percent.
+world_market_move_quote = {
+	if = {
+		limit = { NOT = { check_variable = { market_impact = 0 } } }
+		set_variable = { global.indian_market_quotes^market_asset = { value = market_impact divide = 100 add = 1 multiply = global.indian_market_quotes^market_asset max = 1 } }
+		add_to_variable = { global.world_market_displaced^market_asset = market_impact }
+	}
 }
 
 # Effect: world_market_value_shares
