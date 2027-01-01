@@ -24,6 +24,7 @@ VENUES = {
     "Sao Paulo": 11,
     "Shanghai": 12,
     "Taipei": 13,
+    "New York": 14,
 }
 # Each exchange basket's asset ID is its venue index, so companies start after the venues.
 FIRST_COMPANY = max(VENUES.values()) + 1
@@ -44,6 +45,7 @@ BASKET_UNITS = {
     "Sao Paulo": Decimal("0.01"),
     "Shanghai": Decimal("1"),
     "Taipei": Decimal("1"),
+    "New York": Decimal("0.01"),
 }
 # Sector IDs start at 1, so 0 marks an exchange basket.
 SECTORS = [

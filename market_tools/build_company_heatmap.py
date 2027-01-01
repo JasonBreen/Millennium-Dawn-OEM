@@ -21,6 +21,7 @@ COLORS = [
 VIEWS = (
     "Global",
     "Nasdaq",
+    "New York",
     "London",
     "Frankfurt",
     "Paris",
@@ -45,10 +46,12 @@ BASKETS = {
     11: ("IBOVESPA", "Sao Paulo basket"),
     12: ("SSE COMP", "Shanghai basket"),
     13: ("TAIEX", "Taipei basket"),
+    14: ("DOW JONES", "New York basket"),
 }
 # Status bar lamps in wire order: venue index and label.
 LAMPS = (
     (3, "NDQ"),
+    (14, "NYS"),
     (4, "LSE"),
     (6, "FWB"),
     (7, "PAR"),

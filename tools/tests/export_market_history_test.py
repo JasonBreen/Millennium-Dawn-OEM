@@ -7,8 +7,8 @@ import pytest
 
 from market_tools.export_market_history import export_csv
 
-# Fourteen archive rows: five original baskets, Infosys, then eight more baskets.
-WORLD_PAIRS = range(1, 29, 2)
+# Fifteen archive rows: five original baskets, Infosys, then nine more baskets.
+WORLD_PAIRS = range(1, 31, 2)
 
 
 def sample_week(week: int, day: str, include_share: bool = True) -> str:

@@ -28,6 +28,7 @@ WORLD_ASSETS = {
     "23": "Sao Paulo Stock Exchange basket",
     "25": "Shanghai Stock Exchange basket",
     "27": "Taiwan Stock Exchange basket",
+    "29": "New York Stock Exchange basket",
 }
 FIELDS = ("week", "week_ending", "asset", "close_usd", "weekly_return_pct")
 ROW = re.compile(

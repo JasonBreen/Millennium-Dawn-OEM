@@ -68,7 +68,8 @@ indian_market_advance_day = {
 		add_to_array = { global.indian_market_inr = 15625 }
 		world_market_venue_setup = yes
 		# Export order: BSE, NSE, Nasdaq, London and Tokyo baskets, Infosys, then the
-		# Frankfurt, Paris, Hong Kong, Seoul, Toronto, Sao Paulo, Shanghai and Taipei baskets.
+		# Frankfurt, Paris, Hong Kong, Seoul, Toronto, Sao Paulo, Shanghai, Taipei and
+		# New York baskets.
 		add_to_array = { global.world_market_archive_assets = 0 }
 		add_to_array = { global.world_market_archive_assets = 1 }
 		add_to_array = { global.world_market_archive_assets = 3 }
@@ -83,6 +84,7 @@ indian_market_advance_day = {
 		add_to_array = { global.world_market_archive_assets = 11 }
 		add_to_array = { global.world_market_archive_assets = 12 }
 		add_to_array = { global.world_market_archive_assets = 13 }
+		add_to_array = { global.world_market_archive_assets = 14 }
 		resize_array = { array = global.world_market_closed size = global.world_market_seat^num value = 0 }
 		resize_array = { array = global.world_market_tape_change size = global.world_market_seat^num value = 0 }
 		resize_array = { array = global.world_market_venue_return size = global.world_market_seat^num value = 0 }
@@ -365,6 +367,8 @@ world_market_venue_setup = {
 	BRA = { add_to_array = { global.world_market_seat = THIS.id } }
 	CHI = { add_to_array = { global.world_market_seat = THIS.id } }
 	TAI = { add_to_array = { global.world_market_seat = THIS.id } }
+	# 14 the New York Stock Exchange.
+	USA = { add_to_array = { global.world_market_seat = THIS.id } }
 	resize_array = { array = global.world_market_regent size = global.world_market_seat^num value = 0 }
 	# Hong Kong follows its own government once released, and China until then.
 	CHI = { set_variable = { global.world_market_regent^8 = THIS.id } }
@@ -377,6 +381,7 @@ world_market_venue_setup = {
 	set_variable = { global.world_market_noise^13 = @world_market_asia_noise }
 	resize_array = { array = global.world_market_spread size = global.world_market_seat^num value = @world_market_spread_minor }
 	set_variable = { global.world_market_spread^3 = @world_market_spread_new_york }
+	set_variable = { global.world_market_spread^14 = @world_market_spread_new_york }
 	set_variable = { global.world_market_spread^4 = @world_market_spread_major }
 	set_variable = { global.world_market_spread^5 = @world_market_spread_major }
 	set_variable = { global.world_market_spread^6 = @world_market_spread_major }
@@ -458,7 +463,17 @@ world_market_simulate_week = {
 # Output: market_signal
 world_market_home_signal = {
 	set_variable = { global.world_market_home^market_venue = THIS.id }
-	set_variable = { world_market_home_venue = market_venue }
+	# A government that hosts two exchanges watches the more overheated one.
+	if = {
+		limit = {
+			OR = {
+				NOT = { has_variable = world_market_home_venue }
+				NOT = { check_variable = { global.world_market_home^world_market_home_venue = THIS.id } }
+				check_variable = { global.world_market_pressure^market_venue > global.world_market_pressure^world_market_home_venue }
+			}
+		}
+		set_variable = { world_market_home_venue = market_venue }
+	}
 	add_to_temp_variable = { market_signal = { value = last_quarter_gdp_growth_rate multiply = @world_market_growth_weight clamp = { min = -1.5 max = 1.5 } } }
 	add_to_temp_variable = { market_signal = { value = stability subtract = 0.5 multiply = @world_market_stability_weight } }
 	if = {
@@ -738,7 +753,7 @@ world_market_company_return = {
 world_market_route_signal = {
 	set_temp_variable = { market_route = 0 }
 	if = {
-		limit = { check_variable = { market_asset = 14 } }
+		limit = { check_variable = { market_asset = 15 } }
 		USA = {
 			if = {
 				limit = { has_country_flag = USA_microsoft_cloud_commitment }
@@ -763,7 +778,7 @@ world_market_route_signal = {
 		}
 	}
 	else_if = {
-		limit = { check_variable = { market_asset = 16 } }
+		limit = { check_variable = { market_asset = 17 } }
 		USA = {
 			if = {
 				limit = { has_country_flag = USA_intel_efficiency_turn }
@@ -784,7 +799,7 @@ world_market_route_signal = {
 		}
 	}
 	else_if = {
-		limit = { check_variable = { market_asset = 19 } }
+		limit = { check_variable = { market_asset = 20 } }
 		USA = {
 			if = {
 				limit = { has_country_flag = USA_apple_retail_flywheel }
@@ -813,7 +828,7 @@ world_market_route_signal = {
 		}
 	}
 	else_if = {
-		limit = { check_variable = { market_asset = 26 } }
+		limit = { check_variable = { market_asset = 27 } }
 		JAP = {
 			if = {
 				limit = { has_country_flag = JAP_sony_sensor_pivot }
@@ -1489,7 +1504,7 @@ world_market_open_terminal = {
 			check_variable = { indian_market_listing < 15 }
 		}
 		# Listing 15 is Microsoft, the first company after the baskets.
-		set_variable = { indian_market_listing = 15 }
+		set_variable = { indian_market_listing = 16 }
 	}
 	set_variable = { indian_market_view_week = global.indian_market_weeks }
 	indian_market_show_week = yes
