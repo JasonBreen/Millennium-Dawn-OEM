@@ -1,0 +1,254 @@
+# A case number follows a file across borders. Rows never move or get reused.
+# Only live row numbers participate in the weekly pulse.
+TOP_add_record = {
+	TOP_staff_if_needed = yes
+	set_variable = { TOP_row = TOP_id^num }
+	add_to_array = { TOP_active = TOP_row }
+	add_to_array = { TOP_id = top_id }
+	if = { limit = { has_variable = TOP_page } TOP_refresh_browser = yes }
+	add_to_array = { TOP_parent = 0 }
+	add_to_array = { TOP_family = top_family }
+	add_to_array = { TOP_phase = top_phase }
+	add_to_array = { TOP_subject = top_target }
+	add_to_array = { TOP_origin = top_target }
+	add_to_array = { TOP_sender = THIS }
+	add_to_array = { TOP_source = top_id }
+	add_to_array = { TOP_act = global.num_days }
+	add_to_array = { TOP_learned = global.num_days }
+	add_to_array = { TOP_due = top_due }
+	add_to_array = { TOP_method = 0 }
+	add_to_array = { TOP_started = global.date }
+	add_to_array = { TOP_owner = THIS }
+	add_to_array = { TOP_official = country_leader }
+	add_to_array = { TOP_party = ruling_party }
+	add_to_array = { TOP_facts = 0 }
+	add_to_array = { TOP_confidence = 0 }
+	add_to_array = { TOP_roots = 0 }
+	add_to_array = { TOP_dissent = 0 }
+	add_to_array = { TOP_deception = 0 }
+	add_to_array = { TOP_certainty = 0 }
+	add_to_array = { TOP_risk = 0 }
+	add_to_array = { TOP_response = 0 }
+	add_to_array = { TOP_adapted = 0 }
+	add_to_array = { TOP_observed = 0 }
+	add_to_array = { TOP_scope = 0 }
+	add_to_array = { TOP_spent = 0 }
+	add_to_array = { TOP_priority = 0 }
+	add_to_array = { TOP_delegated = 0 }
+	add_to_array = { TOP_protected = 0 }
+	add_to_array = { TOP_restriction = 0 }
+	add_to_array = { TOP_joint = 0 }
+	add_to_array = { TOP_trust = 0 }
+	add_to_array = { TOP_reason = 0 }
+	add_to_array = { TOP_review = 0 }
+	add_to_array = { TOP_verdict = 0 }
+	add_to_array = { TOP_term = TOP_current_term }
+	add_to_array = { TOP_warning = 0 }
+	add_to_array = { TOP_level = 1 }
+	add_to_array = { TOP_mandate = 0 }
+	add_to_array = { TOP_severity = 0 }
+	add_to_array = { TOP_counter = 0 }
+	add_to_array = { TOP_sanctions = 0 }
+	add_to_array = { TOP_urgent_threat = 0 }
+	add_to_array = { TOP_cost = 0 }
+	add_to_array = { TOP_responsibility = 0 }
+	add_to_array = { TOP_evidence = 0 }
+	add_to_array = { TOP_objection = 0 }
+	add_to_array = { TOP_act_date = global.date }
+	add_to_array = { TOP_story = 0 }
+	add_to_array = { TOP_appointment = 0 }
+	add_to_array = { TOP_closed = 0 }
+	add_to_array = { TOP_policy = 0 }
+	add_to_array = { TOP_index = 0 }
+	add_to_array = { TOP_staff = 0 }
+	add_to_array = { TOP_decision = 0 }
+
+	set_temp_variable = { top_action = 1 }
+	TOP_log_decision = yes
+
+}
+# Preserve the contemporary mandate, evidence, dissent and officeholder at each choice.
+TOP_log_decision = {
+	TOP_staff_if_needed = yes
+	add_to_array = { TOP_journal_service_name = TOP_serving_director }
+	add_to_array = { TOP_journal_defense_name = TOP_serving_defense }
+	add_to_array = { TOP_journal_foreign_name = TOP_serving_foreign }
+	add_to_array = { TOP_journal_director_since = TOP_since_director }
+	add_to_array = { TOP_journal_defense_since = TOP_since_defense }
+	add_to_array = { TOP_journal_foreign_since = TOP_since_foreign }
+	add_to_array = { TOP_journal_case = TOP_id^TOP_row }
+	add_to_array = { TOP_journal_date = global.date }
+	add_to_array = { TOP_journal_action = top_action }
+	add_to_array = { TOP_journal_leader = country_leader }
+	add_to_array = { TOP_journal_term_start = TOP_term_date }
+	add_to_array = { TOP_journal_term = TOP_current_term }
+	add_to_array = { TOP_journal_party = ruling_party }
+	add_to_array = { TOP_journal_confidence = TOP_confidence^TOP_row }
+	add_to_array = { TOP_journal_claim = TOP_subject^TOP_row }
+	add_to_array = { TOP_journal_disputed = TOP_dissent^TOP_row }
+	add_to_array = { TOP_journal_opposition = TOP_dissent^TOP_row }
+	add_to_array = { TOP_journal_source = TOP_source^TOP_row }
+	add_to_array = { TOP_journal_proof = TOP_roots^TOP_row }
+	add_to_array = { TOP_journal_mandate = TOP_mandate^TOP_row }
+	add_to_array = { TOP_journal_stage = TOP_phase^TOP_row }
+	add_to_array = { TOP_journal_director = TOP_director_term }
+	add_to_array = { TOP_journal_minister = TOP_minister_term }
+
+	set_variable = { TOP_decision^TOP_row = top_action }
+}
+TOP_release_staff = {
+	if = {
+		limit = { check_variable = { TOP_staff^TOP_row > 0 } }
+		subtract_from_variable = { TOP_assigned = 1 }
+		set_variable = { TOP_staff^TOP_row = 0 }
+	}
+}
+TOP_assign_staff = {
+	if = {
+		limit = { check_variable = { TOP_staff^TOP_row = 0 } }
+		add_to_variable = { TOP_assigned = 1 }
+		set_variable = { TOP_staff^TOP_row = 1 }
+	}
+}
+TOP_end_record = {
+	if = {
+		limit = { NOT = { check_variable = { TOP_phase^TOP_row = 10 } } }
+		if = { limit = { NOT = { check_variable = { TOP_joint^TOP_row = 0 } } } TOP_quit_liaison = yes }
+		TOP_release_staff = yes
+		set_variable = { TOP_phase^TOP_row = 10 }
+		set_variable = { TOP_closed^TOP_row = global.date }
+		set_variable = { TOP_due^TOP_row = 0 }
+		set_variable = { TOP_mandate^TOP_row = 0 }
+		set_variable = { TOP_protected^TOP_row = 0 }
+
+		remove_from_array = { array = TOP_active value = TOP_row }
+		if = { limit = { has_variable = TOP_page } TOP_refresh_browser = yes }
+		set_temp_variable = { top_action = 10 }
+		TOP_log_decision = yes
+
+	}
+}
+TOP_focus_urgent = {
+	if = {
+		limit = { check_variable = { TOP_active^num > 0 } }
+		set_variable = { TOP_row = TOP_active^0 }
+		for_loop_effect = {
+			start = 0
+			end = TOP_active^num
+			value = top_cursor
+			set_temp_variable = { top_test = TOP_active^top_cursor }
+			if = {
+				limit = {
+					OR = {
+						check_variable = { TOP_protected^top_test > TOP_protected^TOP_row }
+						AND = {
+							check_variable = { TOP_protected^top_test = TOP_protected^TOP_row }
+							check_variable = { TOP_due^top_test < TOP_due^TOP_row }
+						}
+					}
+				}
+				set_variable = { TOP_row = top_test }
+			}
+		}
+	}
+}
+TOP_open_cases = {
+	TOP_staff_if_needed = yes
+	clear_variable = TOP_report_desk_mode
+	set_variable = { TOP_page = 1 }
+	TOP_reset_browser = yes
+	TOP_focus_urgent = yes
+	if = {
+		limit = { NOT = { has_variable = TOP_budget } }
+		set_variable = { TOP_budget = 20 }
+	}
+}
+
+TOP_open_history = {
+	set_variable = { TOP_j = TOP_journal_case^num }
+	TOP_older = yes
+}
+TOP_older = {
+	set_temp_variable = { top_from = TOP_j }
+	add_to_temp_variable = { top_from = -1 }
+	for_loop_effect = {
+		start = top_from
+		end = -1
+		add = -1
+		compare = greater_than
+		value = top_journal_cursor
+		if = {
+			limit = { check_variable = { TOP_journal_case^top_journal_cursor = TOP_id^TOP_row } }
+			set_variable = { TOP_j = top_journal_cursor }
+			set_temp_variable = { break = 1 }
+		}
+	}
+}
+TOP_newer = {
+	set_temp_variable = { top_from = TOP_j }
+	add_to_temp_variable = { top_from = 1 }
+	for_loop_effect = {
+		start = top_from
+		end = TOP_journal_case^num
+		add = 1
+		compare = less_than
+		value = top_journal_cursor
+		if = {
+			limit = { check_variable = { TOP_journal_case^top_journal_cursor = TOP_id^TOP_row } }
+			set_variable = { TOP_j = top_journal_cursor }
+			set_temp_variable = { break = 1 }
+		}
+	}
+}
+
+TOP_reset_browser = {
+	set_variable = { TOP_browser_offset = 0 }
+	TOP_refresh_browser = yes
+}
+
+# One grid owns the input area so a hidden file cannot cover a country button.
+TOP_refresh_browser = {
+	clear_array = TOP_browser_rows
+	if = {
+		limit = { TOP_country_picker = yes }
+		set_variable = { TOP_browser_total = TOP_public_countries^num }
+	}
+	else_if = {
+		limit = { has_country_flag = TOP_archive }
+		set_variable = { TOP_browser_total = TOP_id^num }
+	}
+	else = { set_variable = { TOP_browser_total = TOP_active^num } }
+	if = {
+		limit = { NOT = { check_variable = { TOP_browser_offset < TOP_browser_total } } }
+		set_variable = { TOP_browser_offset = 0 }
+	}
+	set_variable = { TOP_browser_end = TOP_browser_offset }
+	add_to_variable = { TOP_browser_end = 9 }
+	if = {
+		limit = { check_variable = { TOP_browser_end > TOP_browser_total } }
+		set_variable = { TOP_browser_end = TOP_browser_total }
+	}
+	for_loop_effect = {
+		start = TOP_browser_offset
+		end = TOP_browser_end
+		value = top_item
+		if = {
+			limit = { TOP_country_picker = yes }
+			add_to_array = { TOP_browser_rows = TOP_public_countries^top_item }
+		}
+		else_if = {
+			limit = { has_country_flag = TOP_archive }
+			add_to_array = { TOP_browser_rows = top_item }
+		}
+		else = { add_to_array = { TOP_browser_rows = TOP_active^top_item } }
+	}
+}
+
+TOP_list_governments = {
+	clear_array = TOP_public_countries
+	every_country = {
+		limit = { exists = yes NOT = { tag = PREV } }
+		add_to_array = { PREV.TOP_public_countries = THIS }
+	}
+	TOP_reset_browser = yes
+}

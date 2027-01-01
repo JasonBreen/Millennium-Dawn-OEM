@@ -11,12 +11,12 @@ operation_collect_political_intelligence = {
 
 	visible = {
 		has_dlc = "La Resistance"
-		ROOT = { TOP_human_offense = yes }
+		ROOT = { TOP_enabled = yes TOP_free_staff = yes NOT = { has_variable = TOP_running@FROM } }
 		network_national_coverage = { target = FROM value > 0 }
 	}
 
 	requirements = {
-		ROOT = { TOP_human_offense = yes }
+		ROOT = { TOP_enabled = yes }
 		FROM = { exists = yes }
 	}
 
@@ -28,6 +28,14 @@ operation_collect_political_intelligence = {
 	risk_modifiers = { operation_infiltrate_risk operation_risk }
 	cost_modifiers = { operation_infiltrate_cost operation_cost }
 
+	on_start = {
+		ROOT = {
+			set_temp_variable = { top_mission = 4 }
+			set_temp_variable = { top_method = 1 }
+			TOP_native_start = yes
+		}
+	}
+
 	outcome_potential = {
 		custom_effect_tooltip = operation_collect_political_intelligence_tt
 	}
@@ -35,25 +43,12 @@ operation_collect_political_intelligence = {
 	outcome_execute = {
 		if = {
 			limit = {
-				ROOT = { TOP_human_offense = yes }
+				ROOT = { TOP_enabled = yes }
 				FROM = { exists = yes }
 			}
-			FROM = { save_event_target_as = top_assessed_country }
 			ROOT = {
-				set_temp_variable = { TOP_subject = FROM }
-				set_temp_variable = { TOP_source = THIS }
-				set_temp_variable = { TOP_date = global.date }
-				set_temp_variable = { TOP_band = 3 }
-				if = {
-					limit = { FROM = { has_stability < 0.4 } }
-					set_temp_variable = { TOP_band = 1 }
-				}
-				else_if = {
-					limit = { FROM = { has_stability < 0.7 } }
-					set_temp_variable = { TOP_band = 2 }
-				}
-				TOP_file_report = yes
-				country_event = { id = top_political_intelligence.1 hours = 1 }
+				set_temp_variable = { top_method = 1 }
+				TOP_native_finish = yes
 			}
 		}
 	}

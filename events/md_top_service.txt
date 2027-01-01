@@ -1,0 +1,261 @@
+add_namespace = top_service
+
+country_event = {
+	id = top_service.1
+	title = top_service.1.t
+	desc = top_service.1.d
+	picture = GFX_court
+	is_triggered_only = yes
+	trigger = { TOP_human_offense = yes check_variable = { TOP_active^num > 0 } }
+	option = { name = top_service.1.a TOP_open_cases = yes }
+	option = { name = top_service.1.b }
+}
+
+country_event = {
+	id = top_service.2
+	title = top_service.2.t
+	desc = top_service.2.d
+	picture = GFX_court
+	is_triggered_only = yes
+	trigger = { TOP_enabled = yes original_tag = CHL country_exists = PRU NOT = { has_war_with = PRU } PRU = { has_country_flag = TOP_extradition_request NOT = { has_country_leader = { name = "Alberto Fujimori" ruling_only = yes } } } }
+	option = {
+		name = top_service.2.a
+		log = "[GetDateText] [This.GetTag] top_service.2.a"
+		PRU = { clr_country_flag = TOP_extradition_request set_country_flag = TOP_fujimori_in_custody country_event = { id = top_service.10 days = 14 } }
+		ai_chance = { base = 60 }
+	}
+	option = { name = top_service.2.b PRU = { clr_country_flag = TOP_extradition_request } add_political_power = 5 ai_chance = { base = 40 } }
+}
+
+country_event = {
+	id = top_service.3
+	title = top_service.3.t
+	desc = top_service.3.d
+	picture = GFX_court
+	is_triggered_only = yes
+	trigger = { TOP_enabled = yes original_tag = SOV country_exists = USA NOT = { has_war_with = USA } USA = { has_country_flag = TOP_exchange_window } }
+	option = {
+		name = top_service.3.a
+		log = "[GetDateText] [This.GetTag] top_service.3.a"
+		add_political_power = 10 USA = { add_political_power = 10 clr_country_flag = TOP_exchange_window }
+		ai_chance = { base = 60 }
+	}
+	option = { name = top_service.3.b USA = { clr_country_flag = TOP_exchange_window } add_political_power = 5 ai_chance = { base = 40 } }
+}
+
+country_event = {
+	id = top_service.4
+	title = top_service.4.t
+	desc = top_service.4.d
+	picture = GFX_court
+	is_triggered_only = yes
+	trigger = { TOP_enabled = yes original_tag = USA country_exists = AFG has_global_flag = GLOBAL_bin_laden_at_large }
+	option = {
+		name = top_service.4.a
+		log = "[GetDateText] [This.GetTag] top_service.4.a"
+		if = {
+			limit = { has_global_flag = GLOBAL_bin_laden_at_large }
+			set_temp_variable = { wot_aq_threat_change = 0 }
+			set_temp_variable = { wot_aq_visibility_change = 5 }
+			wot_al_qaeda_shift = yes
+			AFG = { set_country_flag = { flag = TOP_vigilance value = 1 days = 90 } }
+		}
+		ai_chance = { base = 65 }
+	}
+	option = {
+		name = top_service.4.b
+		log = "[GetDateText] [This.GetTag] top_service.4.b"
+		set_country_flag = { flag = TOP_vigilance value = 1 days = 120 }
+		add_political_power = 5
+		ai_chance = { base = 35 }
+	}
+}
+
+country_event = {
+	id = top_service.5
+	title = top_service.5.t
+	desc = top_service.5.d
+	picture = GFX_court
+	is_triggered_only = yes
+	trigger = { TOP_enabled = yes original_tag = USA PER = { TOP_soleimani_serves_here = yes } }
+	option = {
+		name = top_service.5.a
+		log = "[GetDateText] [This.GetTag] top_service.5.a"
+		if = { limit = { PER = { TOP_soleimani_serves_here = yes } } PER = { country_event = { id = top_service.11 days = 5 } } }
+		ai_chance = { base = 40 }
+	}
+	option = {
+		name = top_service.5.b
+		log = "[GetDateText] [This.GetTag] top_service.5.b"
+		set_country_flag = { flag = TOP_command_review value = 1 days = 120 }
+		ai_chance = { base = 60 }
+	}
+}
+
+country_event = {
+	id = top_service.11
+	title = top_service.11.t
+	desc = top_service.11.d
+	picture = GFX_court
+	is_triggered_only = yes
+	trigger = { TOP_enabled = yes original_tag = PER TOP_soleimani_serves_here = yes country_exists = USA }
+	option = {
+		name = top_service.11.a
+		log = "[GetDateText] [This.GetTag] top_service.11.a"
+		add_to_variable = { TOP_trust@USA = 1 }
+		USA = { add_to_variable = { TOP_trust@PER = 1 } }
+		ai_chance = { base = 35 }
+	}
+	option = {
+		name = top_service.11.b
+		log = "[GetDateText] [This.GetTag] top_service.11.b"
+		set_country_flag = { flag = TOP_vigilance value = 1 days = 180 }
+		ai_chance = { base = 65 }
+	}
+}
+
+country_event = {
+	id = top_service.6
+	title = top_service.6.t
+	desc = top_service.6.d
+	picture = GFX_court
+	is_triggered_only = yes
+	trigger = { TOP_enabled = yes original_tag = MOR country_exists = SPR NOT = { has_war_with = SPR } }
+	option = {
+		name = top_service.6.a
+		log = "[GetDateText] [This.GetTag] top_service.6.a"
+		add_to_variable = { TOP_trust@SPR = 1 }
+		set_country_flag = { flag = TOP_vigilance value = 1 days = 365 }
+		SPR = {
+			add_to_variable = { TOP_trust@MOR = 1 }
+			set_country_flag = { flag = TOP_vigilance value = 1 days = 365 }
+		}
+		ai_chance = { base = 75 }
+	}
+	option = {
+		name = top_service.6.b
+		log = "[GetDateText] [This.GetTag] top_service.6.b"
+		SPR = { set_country_flag = { flag = TOP_vigilance value = 1 days = 90 } }
+		ai_chance = { base = 25 }
+	}
+}
+
+country_event = {
+	id = top_service.7
+	title = top_service.7.t
+	desc = top_service.7.d
+	picture = GFX_court
+	is_triggered_only = yes
+	trigger = { TOP_enabled = yes original_tag = PAK has_variable = TOP_papers_leader }
+	option = {
+		name = top_service.7.a
+		log = "[GetDateText] [This.GetTag] top_service.7.a"
+		if = {
+			limit = { has_elections = yes check_variable = { TOP_papers_leader = country_leader } check_variable = { TOP_papers_term = TOP_current_term } }
+			add_stability = -0.03
+			add_political_power = -20
+		}
+		else = { add_political_power = 5 }
+		clear_variable = TOP_papers_leader
+		clear_variable = TOP_papers_term
+		ai_chance = {
+			base = 65
+			modifier = {
+				factor = 0.25
+				has_elections = yes
+				check_variable = { TOP_papers_leader = country_leader }
+				check_variable = { TOP_papers_term = TOP_current_term }
+				OR = { has_active_mission = bankruptcy_incoming_collapse has_stability < 0.03 }
+			}
+		}
+	}
+	option = {
+		name = top_service.7.b
+		log = "[GetDateText] [This.GetTag] top_service.7.b"
+		set_temp_variable = { top_history = 10 }
+		set_temp_variable = { top_resolution = 3 }
+		set_temp_variable = { top_category = 4 }
+		set_temp_variable = { top_subject_state = THIS }
+		TOP_open_domestic_file = yes
+		clear_variable = TOP_papers_leader
+		clear_variable = TOP_papers_term
+		ai_chance = { base = 35 }
+	}
+}
+
+country_event = {
+	id = top_service.8
+	title = top_service.8.t
+	desc = top_service.8.d
+	picture = GFX_court
+	is_triggered_only = yes
+	trigger = { TOP_enabled = yes original_tag = ENG country_exists = IRQ NOT = { has_war_with = IRQ } }
+	option = {
+		name = top_service.8.a
+		log = "[GetDateText] [This.GetTag] top_service.8.a"
+		add_war_support = -0.02
+		add_political_power = 5
+		ai_chance = {
+			base = 70
+			modifier = { factor = 0 has_war_support < 0.02 }
+		}
+	}
+	option = {
+		name = top_service.8.b
+		log = "[GetDateText] [This.GetTag] top_service.8.b"
+		set_temp_variable = { top_history = 11 }
+		set_temp_variable = { top_resolution = 3 }
+		set_temp_variable = { top_category = 5 }
+		set_temp_variable = { top_subject_state = THIS }
+		TOP_open_domestic_file = yes
+		ai_chance = { base = 30 }
+	}
+}
+
+country_event = {
+	id = top_service.9
+	title = top_service.9.t
+	desc = top_service.9.d
+	picture = GFX_court
+	is_triggered_only = yes
+	trigger = { TOP_enabled = yes original_tag = USA country_exists = CHI date < 2024.1.1 }
+	option = {
+		name = top_service.9.a
+		log = "[GetDateText] [This.GetTag] top_service.9.a"
+		add_political_power = -10
+		CHI = { set_country_flag = { flag = TOP_export_review value = 1 days = 180 } add_political_power = -5 }
+		ai_chance = {
+			base = 65
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+	option = {
+		name = top_service.9.b
+		log = "[GetDateText] [This.GetTag] top_service.9.b"
+		add_political_power = 5
+		CHI = { add_to_variable = { TOP_trust@USA = 1 } }
+		ai_chance = { base = 35 }
+	}
+}
+
+country_event = {
+	id = top_service.10
+	title = top_service.10.t
+	desc = top_service.10.d
+	picture = GFX_court
+	is_triggered_only = yes
+	trigger = { TOP_enabled = yes original_tag = PRU has_country_flag = TOP_fujimori_in_custody NOT = { has_country_leader = { name = "Alberto Fujimori" ruling_only = yes } } }
+	option = {
+		name = top_service.10.a
+		log = "[GetDateText] [This.GetTag] top_service.10.a"
+		add_stability = 0.01
+		add_political_power = 5
+		ai_chance = { base = 70 }
+	}
+	option = {
+		name = top_service.10.b
+		log = "[GetDateText] [This.GetTag] top_service.10.b"
+		set_country_flag = { flag = TOP_vigilance value = 1 days = 90 }
+		ai_chance = { base = 30 }
+	}
+}
