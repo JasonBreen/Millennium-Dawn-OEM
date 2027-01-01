@@ -15,10 +15,19 @@
 @world_market_ai_short_cash = 0.005
 # Chance in percent to add to the last company bought instead of picking a new one.
 @world_market_ai_loyalty = 60
+# Chance in percent that an AI with cash to spare buys bonds rather than shares, and its
+# largest bond portfolio in millions of US dollars per billion of GDP.
+@world_market_ai_bond_chance = 35
+@world_market_ai_bond_target = 5
+@world_market_ai_fund_bond_target = 50
+# Bubble pressure at which an AI bets against a foreign exchange, and below which it gives up.
+@world_market_ai_short_pressure = 75
+@world_market_ai_cover_pressure = 50
 
 # Effect: world_market_ai_week
-# Purpose: Lets each AI exchange home and wealth fund trade once every four weeks, a quarter
-# of them each Monday. A government facing bankruptcy sells every week.
+# Purpose: Lets each AI exchange home and wealth fund trade shares, bonds and shorts once
+# every four weeks, a quarter of them each Monday. A government facing bankruptcy sells
+# every week.
 world_market_ai_week = {
 	set_temp_variable = { market_ai_turn = { value = global.indian_market_weeks mod = 4 } }
 	set_temp_variable = { market_ai_crash = 0 }
@@ -50,15 +59,21 @@ world_market_ai_week = {
 }
 
 # Effect: world_market_ai_trade
-# Purpose: Sells the scoped AI's largest open holding when it is short of cash, or buys when
-# it has cash to spare and room in its portfolio.
+# Purpose: Closes the scoped AI's spent shorts, then sells its largest open holding when it is
+# short of cash, or bets against a bubble or buys when it has cash to spare.
 # Parameters:
 # - market_ai_crash (set by world_market_ai_week): 1 while any exchange is crashing.
 world_market_ai_trade = {
 	indian_market_open_account = yes
+	world_market_open_short_book = yes
+	world_bond_open_book = yes
+	world_market_ai_cover = yes
 	if = {
 		limit = {
-			check_variable = { world_market_portfolio_m > world_market_frozen_m }
+			OR = {
+				check_variable = { world_market_portfolio_m > world_market_frozen_m }
+				check_variable = { world_bond_total_m > 0 }
+			}
 			OR = {
 				has_active_mission = bankruptcy_incoming_collapse
 				check_expr = {
@@ -72,7 +87,11 @@ world_market_ai_trade = {
 				}
 			}
 		}
-		world_market_ai_sell = yes
+		if = {
+			limit = { check_variable = { world_market_portfolio_m > world_market_frozen_m } }
+			world_market_ai_sell = yes
+		}
+		else = { world_market_ai_sell_bonds = yes }
 	}
 	else_if = {
 		limit = {
@@ -92,7 +111,163 @@ world_market_ai_trade = {
 				check_variable = { market_ai_crash = 0 }
 			}
 		}
-		world_market_ai_buy = yes
+		world_market_ai_short = yes
+		if = {
+			limit = { check_variable = { market_ai_shorted = 0 } }
+			set_temp_variable_to_random = { var = market_draw_b min = 0 max = 100 }
+			if = {
+				limit = { check_variable = { market_draw_b < @world_market_ai_bond_chance } }
+				world_market_ai_buy_bonds = yes
+			}
+			else = { world_market_ai_buy = yes }
+		}
+	}
+}
+
+# Effect: world_market_ai_size
+# Purpose: Sets the scoped AI's order size from its economy.
+# Parameters:
+# - market_ai_crash (set by world_market_ai_week): 1 while any exchange is crashing.
+# Output: market_order_m, in millions of US dollars before any company limit.
+world_market_ai_size = {
+	set_temp_variable = { market_order_m = { value = gdp_total multiply = @world_market_ai_order } }
+	if = {
+		limit = { world_market_wealth_fund = yes }
+		multiply_temp_variable = { market_order_m = @world_market_ai_fund_order }
+		if = {
+			limit = { check_variable = { market_ai_crash = 1 } }
+			multiply_temp_variable = { market_order_m = @world_market_ai_dip_order }
+		}
+	}
+}
+
+# Effect: world_market_ai_select
+# Purpose: Points the scoped AI's order ticket at a listing of one asset.
+# Parameters:
+# - market_ai_asset: asset index.
+world_market_ai_select = {
+	for_each_loop = {
+		array = global.world_market_assets
+		index = market_ai_listing
+		value = market_ai_listed
+		if = {
+			limit = { check_variable = { market_ai_listed = market_ai_asset } }
+			set_variable = { indian_market_listing = market_ai_listing }
+		}
+	}
+}
+
+# Effect: world_market_ai_short
+# Purpose: Sells short the basket of the most overheated foreign exchange, once per exchange,
+# through the same order rules a player faces.
+# Parameters:
+# - market_ai_crash (set by world_market_ai_week): 1 while any exchange is crashing.
+# Output: market_ai_shorted, 1 when the AI sent a short order.
+world_market_ai_short = {
+	set_temp_variable = { market_ai_shorted = 0 }
+	set_temp_variable = { market_ai_asset = -1 }
+	set_temp_variable = { market_ai_heat = @world_market_ai_short_pressure }
+	# An exchange's basket shares its index.
+	for_each_loop = {
+		array = global.world_market_pressure
+		index = market_venue
+		value = market_heat
+		if = {
+			limit = {
+				check_variable = { market_heat > market_ai_heat }
+				check_variable = { global.world_market_closed^market_venue = 0 }
+				check_variable = { world_market_short_k^market_venue = 0 }
+				NOT = { world_market_is_venue_home = yes }
+			}
+			set_temp_variable = { market_ai_heat = market_heat }
+			set_temp_variable = { market_ai_asset = market_venue }
+		}
+	}
+	if = {
+		limit = { check_variable = { market_ai_asset > -1 } }
+		world_market_ai_size = yes
+		set_temp_variable = { market_order_m = { value = market_order_m round = yes clamp = { min = 10 max = @world_market_ai_order_cap } } }
+		world_market_ai_select = yes
+		world_market_short_order = yes
+		set_temp_variable = { market_ai_shorted = 1 }
+	}
+}
+
+# Effect: world_market_ai_cover
+# Purpose: Buys back each of the scoped AI's shorts once its exchange has crashed and found a
+# floor, or the bubble has deflated without bursting.
+world_market_ai_cover = {
+	for_each_loop = {
+		array = world_market_short_k
+		index = market_ai_asset
+		value = market_ai_short_k
+		set_temp_variable = { market_ai_venue = global.world_market_asset_venue^market_ai_asset }
+		if = {
+			limit = {
+				check_variable = { market_ai_short_k > 0 }
+				check_variable = { global.world_market_crash_left^market_ai_venue = 0 }
+				OR = {
+					check_variable = { global.world_market_rebound_weeks^market_ai_venue > 0 }
+					check_variable = { global.world_market_pressure^market_ai_venue < @world_market_ai_cover_pressure }
+				}
+			}
+			world_market_ai_select = yes
+			set_temp_variable = { market_order_m = -1 }
+			world_market_short_order = yes
+		}
+	}
+}
+
+# Effect: world_market_ai_buy_bonds
+# Purpose: Buys the lower-yielding of two random issuers' bonds for the scoped AI through the
+# same order rules a player faces.
+# Parameters:
+# - market_ai_crash (set by world_market_ai_week): 1 while any exchange is crashing.
+world_market_ai_buy_bonds = {
+	set_temp_variable = { market_ai_limit_m = { value = gdp_total multiply = @world_market_ai_bond_target } }
+	if = {
+		limit = { world_market_wealth_fund = yes }
+		set_temp_variable = { market_ai_limit_m = { value = gdp_total multiply = @world_market_ai_fund_bond_target } }
+	}
+	if = {
+		limit = { check_variable = { world_bond_total_m < market_ai_limit_m } }
+		set_temp_variable_to_random = { var = bond_ai_pick min = 0 max = global.world_bond_issuer^num integer = yes }
+		set_temp_variable_to_random = { var = bond_ai_other min = 0 max = global.world_bond_issuer^num integer = yes }
+		if = {
+			limit = { check_variable = { global.world_bond_yield^bond_ai_other < global.world_bond_yield^bond_ai_pick } }
+			set_temp_variable = { bond_ai_pick = bond_ai_other }
+		}
+		set_variable = { world_bond_selected = bond_ai_pick }
+		world_market_ai_size = yes
+		set_temp_variable = { market_order_m = { value = market_order_m round = yes clamp = { min = 10 max = @world_market_ai_order_cap } } }
+		world_bond_order = yes
+	}
+}
+
+# Effect: world_market_ai_sell_bonds
+# Purpose: Sells the scoped AI's most valuable bond holding that is free to trade.
+world_market_ai_sell_bonds = {
+	set_temp_variable = { bond_ai_best_m = 0 }
+	set_temp_variable = { bond_ai_pick = -1 }
+	for_each_loop = {
+		array = world_bond_value_m
+		index = bond_index
+		value = bond_ai_value_m
+		if = {
+			limit = {
+				check_variable = { bond_ai_value_m > bond_ai_best_m }
+				check_variable = { global.world_bond_status^bond_index = 0 }
+				NOT = { world_bond_frozen = yes }
+			}
+			set_temp_variable = { bond_ai_best_m = bond_ai_value_m }
+			set_temp_variable = { bond_ai_pick = bond_index }
+		}
+	}
+	if = {
+		limit = { check_variable = { bond_ai_pick > -1 } }
+		set_variable = { world_bond_selected = bond_ai_pick }
+		set_temp_variable = { market_order_m = -1 }
+		world_bond_order = yes
 	}
 }
 
@@ -101,16 +276,11 @@ world_market_ai_trade = {
 # Parameters:
 # - market_ai_crash (set by world_market_ai_week): 1 while any exchange is crashing.
 world_market_ai_buy = {
-	set_temp_variable = { market_order_m = { value = gdp_total multiply = @world_market_ai_order } }
+	world_market_ai_size = yes
 	set_temp_variable = { market_ai_limit_m = { value = gdp_total multiply = @world_market_ai_target } }
 	if = {
 		limit = { world_market_wealth_fund = yes }
-		multiply_temp_variable = { market_order_m = @world_market_ai_fund_order }
 		set_temp_variable = { market_ai_limit_m = { value = gdp_total multiply = @world_market_ai_fund_target } }
-		if = {
-			limit = { check_variable = { market_ai_crash = 1 } }
-			multiply_temp_variable = { market_order_m = @world_market_ai_dip_order }
-		}
 	}
 	if = {
 		limit = { check_variable = { world_market_portfolio_m < market_ai_limit_m } }
