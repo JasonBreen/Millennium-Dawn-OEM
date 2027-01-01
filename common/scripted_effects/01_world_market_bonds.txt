@@ -2,8 +2,11 @@
 @world_bond_buy_factor = 1.005
 @world_bond_sell_factor = 0.995
 @world_bond_fire_sale_factor = 0.9
-# price = 100 * (coupon + slope) / (yield + slope), close to a ten-year bond.
-@world_bond_slope = 10
+# Bonds run ten years. price = 100 * (coupon + slope) / (yield + slope), where the slope is
+# 100 over the years left, so the price closes on 100 as the bond matures.
+@world_bond_term = 520
+@world_bond_slope_weeks = 5200
+@world_bond_slope_floor = 13
 # Largest gap between an issuer's yield and its interest rate, in points.
 @world_bond_noise = 0.1
 # Extra yield while the issuer is in default, in points.
@@ -29,6 +32,7 @@ world_bond_setup = {
 	ARG = { add_to_array = { global.world_bond_issuer = THIS.id } }
 	for_each_loop = {
 		array = global.world_bond_issuer
+		index = bond_index
 		value = bond_issuer
 		set_temp_variable = { bond_yield = 1 }
 		var:bond_issuer = {
@@ -39,14 +43,18 @@ world_bond_setup = {
 		add_to_array = { global.world_bond_yield = bond_yield }
 		add_to_array = { global.world_bond_gap = 0 }
 		add_to_array = { global.world_bond_price = 100 }
+		# The bonds in issue at the start mature between 2002 and 2010.
+		set_temp_variable = { bond_weeks = { value = bond_index multiply = 37 add = 130 } }
+		add_to_array = { global.world_bond_weeks_left = bond_weeks }
 		# 1 while the issuer is in default, 2 once it no longer exists.
 		add_to_array = { global.world_bond_status = 0 }
 	}
 }
 
 # Effect: world_bond_week
-# Purpose: Reprices each issuer's bonds. A new default writes 70% off every holding, and an
-# issuer that no longer exists pays nothing.
+# Purpose: Reprices each issuer's bonds and repays those that mature. A new default writes 70%
+# off every holding, and an issuer that no longer exists pays nothing. A bond in default
+# does not mature until the default ends.
 world_bond_week = {
 	for_each_loop = {
 		array = global.world_bond_issuer
@@ -78,6 +86,14 @@ world_bond_week = {
 		}
 		set_variable = { global.world_bond_status^bond_index = bond_status }
 		if = {
+			limit = { check_variable = { bond_status = 0 } }
+			subtract_from_variable = { global.world_bond_weeks_left^bond_index = 1 }
+			if = {
+				limit = { check_variable = { global.world_bond_weeks_left^bond_index < 1 } }
+				world_bond_redeem = yes
+			}
+		}
+		if = {
 			limit = { check_variable = { bond_status < 2 } }
 			set_temp_variable_to_random = { var = market_draw_a min = -1 max = 1 }
 			set_variable = { global.world_bond_gap^bond_index = { value = market_draw_a multiply = @world_bond_noise } }
@@ -102,8 +118,36 @@ world_bond_reprice = {
 	}
 	add_to_temp_variable = { bond_yield = global.world_bond_gap^bond_index }
 	set_variable = { global.world_bond_yield^bond_index = bond_yield }
-	set_temp_variable = { bond_yield_base = { value = bond_yield add = @world_bond_slope } }
-	set_variable = { global.world_bond_price^bond_index = { value = global.world_bond_coupon^bond_index add = @world_bond_slope divide = { value = bond_yield_base max = 1 } multiply = 100 } }
+	set_temp_variable = { bond_slope = { value = @world_bond_slope_weeks divide = { value = global.world_bond_weeks_left^bond_index max = @world_bond_slope_floor } } }
+	set_temp_variable = { bond_yield_base = { value = bond_yield add = bond_slope } }
+	set_variable = { global.world_bond_price^bond_index = { value = global.world_bond_coupon^bond_index add = bond_slope divide = { value = bond_yield_base max = 1 } multiply = 100 } }
+}
+
+# Effect: world_bond_redeem
+# Purpose: Repays every holder of one issuer's matured bonds at face value and opens a new
+# ten-year issue that pays today's yield. A holder at war with the issuer keeps its frozen
+# bonds in the new issue.
+# Parameters:
+# - bond_index (set by world_bond_week): issuer index.
+# - bond_issuer (set by world_bond_week): issuer country id.
+world_bond_redeem = {
+	every_country = {
+		limit = {
+			check_variable = { world_bond_face_m^num > 0 }
+			check_variable = { world_bond_face_m^bond_index > 0 }
+			NOT = { world_bond_frozen = yes }
+		}
+		set_temp_variable = { market_cash_m = world_bond_face_m^bond_index }
+		set_variable = { world_bond_face_m^bond_index = 0 }
+		set_variable = { world_bond_cost_m^bond_index = 0 }
+		world_market_post_cash = yes
+		set_temp_variable = { wire_kind = 13 }
+		set_temp_variable = { wire_asset = bond_issuer }
+		set_temp_variable = { wire_value = market_cash_m }
+		world_wire_desk_post = yes
+	}
+	set_variable = { global.world_bond_coupon^bond_index = { value = global.world_bond_yield^bond_index multiply = 100 round = yes divide = 100 max = 0.5 } }
+	set_variable = { global.world_bond_weeks_left^bond_index = @world_bond_term }
 }
 
 # Effect: world_bond_write_down
@@ -227,7 +271,8 @@ world_bond_order = {
 }
 
 # Effect: world_bond_buy
-# Purpose: Spends exactly the order amount on bonds above the quoted price.
+# Purpose: Spends exactly the order amount on bonds above the quoted price. The issuer gets
+# the cash and owes the face value.
 # Parameters:
 # - bond_index (set by world_bond_order): issuer index.
 # - bond_issuer (set by world_bond_order): issuer country id.
@@ -254,6 +299,15 @@ world_bond_buy = {
 		modify_treasury_effect = yes
 		set_variable = { world_bond_face_m^bond_index = bond_new_m }
 		add_to_variable = { world_bond_cost_m^bond_index = market_order_m }
+		var:bond_issuer = {
+			if = {
+				limit = { NOT = { has_country_flag = MD_skip_treasury_cost } }
+				set_temp_variable = { treasury_change = market_cash_bn }
+				modify_treasury_effect = yes
+				set_temp_variable = { debt_change = { value = bond_face_m divide = 1000 } }
+				modify_debt_effect = yes
+			}
+		}
 		set_variable = { indian_market_fill_quote = { value = bond_paid multiply = 100 } }
 		set_variable = { indian_market_fill_shares_k = bond_face_m }
 		set_variable = { indian_market_fill_value_m = market_order_m }
