@@ -1345,6 +1345,7 @@ On Regular, an AI country pays 15% less for the same spending levels, collects 1
 ## Related Documentation
 
 - [Investments Guide](/player-tutorials/investments-guide/) - Full detail on international and internal investment systems
+- [World Markets](/player-tutorials/world-markets/) - Trading shares, exchange baskets, shorts and government bonds
 - [International Systems Guide](/player-tutorials/international-systems/) - For PMCs, sanctions, and other international economic systems
 - [European Union Tutorial](/player-tutorials/eu-tutorial/) - For EU-specific economic mechanics (Eurozone, ECB, single market)
 - [Game Rules](/player-tutorials/game-rules/)
