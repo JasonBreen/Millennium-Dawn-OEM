@@ -637,6 +637,29 @@ sv_open_rivalry = {
 			set_variable = { sv_duel_b = 31 }
 		}
 	}
+	else = {
+		# Elsewhere the two strongest firms in one line of business fight for the same buyers.
+		set_temp_variable = { sv_pair_best = 0 }
+		for_each_loop = {
+			array = sv_firms
+			value = sv_seller
+			for_each_loop = {
+				array = sv_firms
+				value = sv_other_seller
+				set_temp_variable = { sv_pair = { value = sv_sales^sv_seller add = sv_sales^sv_other_seller add = 1 } }
+				if = {
+					limit = {
+						check_variable = { sv_other_seller > sv_seller }
+						check_variable = { global.sv_role^sv_seller = global.sv_role^sv_other_seller }
+						check_variable = { sv_pair > sv_pair_best }
+					}
+					set_temp_variable = { sv_pair_best = sv_pair }
+					set_variable = { sv_duel_a = sv_seller }
+					set_variable = { sv_duel_b = sv_other_seller }
+				}
+			}
+		}
+	}
 	if = {
 		limit = {
 			is_in_array = { sv_firms = sv_duel_a }
