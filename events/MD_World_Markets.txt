@@ -85,11 +85,45 @@ country_event = {
 	picture = GFX_stock_market
 	is_triggered_only = yes
 
-	minor_flavor = yes
 	option = {
 		name = world_markets.2.a
-		log = "[GetDateText]: [Root.GetTag]: world_markets.2.a executed"
 		custom_effect_tooltip = world_markets.2.a_tt
+		ai_chance = { base = 5 }
+	}
+
+	# The Federal Reserve cut rates eleven times in 2001.
+	option = {
+		name = world_markets.2.b
+		log = "[GetDateText]: [Root.GetTag]: world_markets.2.b executed"
+		custom_effect_tooltip = world_markets.2.b_tt
+		hidden_effect = {
+			multiply_variable = { global.world_market_tech_recovery_rate = 1.5 }
+			set_variable = { global.world_market_pressure^3 = { value = global.world_market_pressure^3 add = 15 min = 100 } }
+		}
+		ai_chance = {
+			base = 5
+			modifier = {
+				factor = 10
+				is_historical_focus_on = yes
+			}
+		}
+	}
+
+	option = {
+		name = world_markets.2.c
+		log = "[GetDateText]: [Root.GetTag]: world_markets.2.c executed"
+		trigger = { has_political_power > 49.999 }
+		add_political_power = -50
+		add_stability = 0.02
+		custom_effect_tooltip = world_markets.2.c_tt
+		hidden_effect = { add_to_variable = { global.world_market_tech_recovery_weeks = 13 } }
+		ai_chance = {
+			base = 3
+			modifier = {
+				factor = 0
+				is_historical_focus_on = yes
+			}
+		}
 	}
 }
 
@@ -363,8 +397,55 @@ country_event = {
 	picture = GFX_stock_market
 	is_triggered_only = yes
 
-	minor_flavor = yes
-	option = { name = world_markets.7.a }
+	option = {
+		name = world_markets.7.a
+		ai_chance = { base = 1 }
+	}
+
+	option = {
+		name = world_markets.7.b
+		log = "[GetDateText]: [Root.GetTag]: world_markets.7.b executed"
+		trigger = {
+			FROM = { check_variable = { world_market_ruling = 4 } }
+			check_variable = { indian_market_positions^world_market_ruled_asset > 0 }
+			check_variable = { global.world_market_closed^world_market_ruled_venue = 0 }
+		}
+		custom_effect_tooltip = world_markets.7.b_tt
+		hidden_effect = {
+			set_temp_variable = { market_asset = world_market_ruled_asset }
+			set_temp_variable = { market_venue = world_market_ruled_venue }
+			set_temp_variable = { market_price = global.indian_market_quotes^market_asset }
+			set_temp_variable = { market_held_k = indian_market_positions^market_asset }
+			set_temp_variable = { market_order_m = -1 }
+			world_market_sell = yes
+			world_market_refresh_portfolio = yes
+		}
+		ai_chance = { base = 0 }
+	}
+
+	option = {
+		name = world_markets.7.c
+		log = "[GetDateText]: [Root.GetTag]: world_markets.7.c executed"
+		trigger = {
+			FROM = { check_variable = { world_market_ruling > 3 } }
+			check_variable = { world_market_reprisal_stakes > 0 }
+			has_political_power > 24.999
+		}
+		add_political_power = -25
+		FROM = {
+			add_opinion_modifier = {
+				target = ROOT
+				modifier = world_market_forced_sale
+			}
+		}
+		custom_effect_tooltip = world_markets.7.c_tt
+		hidden_effect = {
+			set_temp_variable = { market_reprisal_home = THIS.id }
+			set_temp_variable = { market_reprisal_cap = 1 }
+			FROM = { world_market_reprisal_scan = yes }
+		}
+		ai_chance = { base = 0 }
+	}
 }
 
 # Fired by world_market_seize_stakes for a player whose holdings were taken. FROM is the seizing government.
@@ -375,8 +456,33 @@ country_event = {
 	picture = GFX_stock_market
 	is_triggered_only = yes
 
-	minor_flavor = yes
-	option = { name = world_markets.8.a }
+	option = {
+		name = world_markets.8.a
+		ai_chance = { base = 1 }
+	}
+
+	option = {
+		name = world_markets.8.b
+		log = "[GetDateText]: [Root.GetTag]: world_markets.8.b executed"
+		trigger = {
+			has_war = yes
+			check_variable = { world_market_enemy_stakes_m > 0 }
+			has_political_power > 24.999
+		}
+		add_political_power = -25
+		custom_effect_tooltip = world_market_seize_enemy_stakes_tt
+		hidden_effect = { world_market_seize_stakes = yes }
+		ai_chance = { base = 0 }
+	}
+
+	option = {
+		name = world_markets.8.c
+		log = "[GetDateText]: [Root.GetTag]: world_markets.8.c executed"
+		trigger = { has_political_power > 24.999 }
+		add_political_power = -25
+		add_war_support = 0.02
+		ai_chance = { base = 0 }
+	}
 }
 
 # Fired by world_bond_write_down for a player who held the bonds.
@@ -394,8 +500,50 @@ country_event = {
 	picture = GFX_stock_market
 	is_triggered_only = yes
 
-	minor_flavor = yes
-	option = { name = world_markets.9.a }
+	option = {
+		name = world_markets.9.a
+		ai_chance = { base = 1 }
+	}
+
+	# Holdout creditors fought Argentina's 2001 default in court for fifteen years.
+	option = {
+		name = world_markets.9.b
+		log = "[GetDateText]: [Root.GetTag]: world_markets.9.b executed"
+		trigger = {
+			var:world_bond_loss_issuer = { exists = yes }
+			has_political_power > 24.999
+		}
+		add_political_power = -25
+		var:world_bond_loss_issuer = {
+			add_opinion_modifier = {
+				target = ROOT
+				modifier = world_market_holdout
+			}
+		}
+		random_list = {
+			35 = {
+				custom_effect_tooltip = world_markets.9.b_win_tt
+				hidden_effect = {
+					set_temp_variable = { bond_restored = 0.25 }
+					world_bond_settle_loss = yes
+				}
+			}
+			65 = { custom_effect_tooltip = world_markets.9.b_lose_tt }
+		}
+		ai_chance = { base = 0 }
+	}
+
+	option = {
+		name = world_markets.9.c
+		log = "[GetDateText]: [Root.GetTag]: world_markets.9.c executed"
+		trigger = { var:world_bond_loss_issuer = { exists = yes } }
+		custom_effect_tooltip = world_markets.9.c_tt
+		hidden_effect = {
+			set_temp_variable = { bond_restored = 0 }
+			world_bond_settle_loss = yes
+		}
+		ai_chance = { base = 0 }
+	}
 }
 
 # Fired by world_market_crash_hit in an exchange's home country when the crash's cause already

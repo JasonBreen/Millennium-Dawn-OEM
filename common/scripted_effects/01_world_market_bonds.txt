@@ -129,6 +129,33 @@ world_bond_write_down = {
 	}
 }
 
+# Effect: world_bond_settle_loss
+# Purpose: Settles the scoped holder's claim on the issuer that last wrote its bonds down. It
+# gets back part of the loss as new bonds, or sells what it still holds at the current price.
+# Parameters:
+# - bond_restored: share of the lost face value returned, or 0 to sell the holding.
+world_bond_settle_loss = {
+	for_each_loop = {
+		array = global.world_bond_issuer
+		index = bond_index
+		value = bond_issuer
+		if = {
+			limit = { check_variable = { bond_issuer = world_bond_loss_issuer } }
+			if = {
+				limit = { check_variable = { bond_restored > 0 } }
+				add_to_variable = { world_bond_face_m^bond_index = { value = world_bond_loss_m multiply = bond_restored } }
+			}
+			else_if = {
+				limit = { check_variable = { world_bond_face_m^bond_index > 0 } }
+				set_temp_variable = { bond_held_m = world_bond_face_m^bond_index }
+				set_temp_variable = { market_order_m = -1 }
+				world_bond_sell = yes
+			}
+		}
+	}
+	world_bond_refresh = yes
+}
+
 world_bond_open_book = {
 	if = {
 		limit = { check_variable = { world_bond_face_m^num = 0 } }
