@@ -14,19 +14,14 @@ ai_race_industry_scores = {
 	set_temp_variable = { ai_domestic = { value = resource_produced@microchips max = 0 } }
 	set_temp_variable = { ai_need = { value = resource_consumed@microchips max = ai_race_demand_microchips } }
 	set_temp_variable = { ai_usable = ai_race_capability_funded_usable }
-	set_temp_variable = { ai_access = sv_model }
-	if = {
-		limit = { sv_valid_license = yes }
-		set_temp_variable = { ai_access = { value = ai_access max = sv_rights } }
-	}
-	set_variable = { ai_race_scores^1 = { value = ai_race_effective_capability max = ai_access min = 100 } }
+	set_variable = { ai_race_scores^1 = { value = ai_race_effective_capability max = sv_domestic_model min = 100 } }
 	set_variable = { ai_race_scores^2 = { value = ai_usable add = { value = ai_race_network_available multiply = 0.25 min = 25 } add = { value = sv_network min = 10 } min = 100 } }
 	if = {
 		limit = { ai_race_outcomes_only_mode = yes }
 		set_variable = { ai_race_scores^2 = { value = resource@microchips clamp = { min = 0 max = 60 } add = { value = ai_race_effective_capability multiply = 0.4 } } }
 	}
 	set_variable = { ai_race_scores^3 = { value = ai_domestic multiply = 100 divide = { value = ai_need max = 1 } min = 100 } }
-	set_variable = { ai_race_scores^4 = { value = sv_use min = 45 add = { value = ai_usable multiply = 0.5 } add = { value = ai_race_effective_capability multiply = 0.15 } min = 100 } }
+	set_variable = { ai_race_scores^4 = { value = sv_use add = sv_access_gain min = 45 add = { value = ai_usable multiply = 0.5 } add = { value = ai_race_effective_capability multiply = 0.15 } min = 100 } }
 	set_variable = { ai_race_scores^5 = { value = sv_defense multiply = 3 min = 40 add = { value = ai_usable multiply = 0.45 } } }
 	if = {
 		limit = { has_doctrine = high_technology_army }
