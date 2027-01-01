@@ -5,17 +5,9 @@ scripted_gui = {
 		visible = { TOP_human_offense = yes check_variable = { TOP_page > 0 } }
 		ai_enabled = { always = no }
 		dynamic_lists = {
-			TOP_browser_country_grid = {
-				array = TOP_public_countries
-				entry_container = TOP_browser_country_entry
-			}
 			TOP_browser_live_grid = {
-				array = TOP_active
+				array = TOP_browser_rows
 				entry_container = TOP_browser_live_entry
-			}
-			TOP_browser_history_grid = {
-				array = TOP_id
-				entry_container = TOP_browser_history_entry
 			}
 		}
 		triggers = {
@@ -96,15 +88,8 @@ scripted_gui = {
 			TOP_ui_history_visible = {
 				NOT = { OR = { check_variable = { TOP_page = 2 } check_variable = { TOP_page = 4 } } } has_country_flag = TOP_archive
 			}
-			TOP_browser_country_visible = {
-				OR = { check_variable = { TOP_page = 2 } check_variable = { TOP_page = 4 } }
-			}
-			TOP_browser_live_visible = {
-				NOT = { OR = { check_variable = { TOP_page = 2 } check_variable = { TOP_page = 4 } } } NOT = { has_country_flag = TOP_archive }
-			}
-			TOP_browser_history_visible = {
-				NOT = { OR = { check_variable = { TOP_page = 2 } check_variable = { TOP_page = 4 } } } has_country_flag = TOP_archive
-			}
+			TOP_ui_previous_visible = { check_variable = { TOP_browser_offset > 0 } }
+			TOP_ui_next_visible = { check_variable = { TOP_browser_end < TOP_browser_total } }
 			TOP_ui_empty_visible = {
 				TOP_has_file = no NOT = { check_variable = { TOP_page = 2 } } NOT = { check_variable = { TOP_page = 6 } } NOT = { check_variable = { TOP_page = 7 } } NOT = { check_variable = { TOP_page = 8 } }
 			}
@@ -542,10 +527,12 @@ scripted_gui = {
 			}
 			TOP_ui_officials_click = {
 				set_variable = { TOP_page = 8 }
+				TOP_reset_browser = yes
 				TOP_staff_review = yes
 			}
 			TOP_ui_directory_click = {
 				set_variable = { TOP_page = 8 }
+				TOP_reset_browser = yes
 				TOP_staff_review = yes
 			}
 			TOP_ui_slate_click = {
@@ -566,6 +553,7 @@ scripted_gui = {
 			}
 			TOP_ui_return_click = {
 				set_variable = { TOP_page = 6 }
+				TOP_reset_browser = yes
 			}
 			TOP_ui_term_click = {
 				if = {
@@ -601,45 +589,54 @@ scripted_gui = {
 					TOP_verify = yes
 				}
 			}
-			TOP_exit_console_click = { clear_variable = TOP_page clear_array = TOP_public_countries }
+			TOP_exit_console_click = { clear_variable = TOP_page clear_array = TOP_public_countries clear_array = TOP_browser_rows }
 			TOP_ui_tab1_click = {
 				set_variable = { TOP_page = 1 }
+				TOP_reset_browser = yes
 			}
 			TOP_ui_tab2_click = {
 				set_variable = { TOP_page = 2 }
-				clear_array = TOP_public_countries
-				every_country = {
-					limit = { exists = yes NOT = { tag = PREV } }
-					add_to_array = { PREV.TOP_public_countries = THIS }
-				}
+				TOP_list_governments = yes
 			}
 			TOP_ui_tab3_click = {
 				set_variable = { TOP_page = 3 }
+				TOP_reset_browser = yes
 			}
 			TOP_ui_tab4_click = {
 				set_variable = { TOP_page = 4 }
-				clear_array = TOP_public_countries
-				every_country = {
-					limit = { exists = yes NOT = { tag = PREV } }
-					add_to_array = { PREV.TOP_public_countries = THIS }
-				}
+				TOP_list_governments = yes
 			}
 			TOP_ui_tab5_click = {
 				set_variable = { TOP_page = 5 }
+				TOP_reset_browser = yes
 			}
 			TOP_ui_tab6_click = {
 				set_variable = { TOP_page = 6 }
-			}
-			TOP_browser_country_select_click = {
-				set_variable = { TOP_public_subject = v }
+				TOP_reset_browser = yes
 			}
 			TOP_browser_live_select_click = {
-				set_variable = { TOP_row = v }
-				if = { limit = { check_variable = { TOP_page = 7 } } TOP_open_history = yes }
+				if = {
+					limit = { TOP_country_picker = yes }
+					set_variable = { TOP_public_subject = v }
+				}
+				else = {
+					set_variable = { TOP_row = v }
+					if = { limit = { check_variable = { TOP_page = 7 } } TOP_open_history = yes }
+				}
 			}
-			TOP_browser_history_select_click = {
-				set_variable = { TOP_row = i }
-				if = { limit = { check_variable = { TOP_page = 7 } } TOP_open_history = yes }
+			TOP_ui_previous_click = {
+				if = {
+					limit = { check_variable = { TOP_browser_offset > 0 } }
+					subtract_from_variable = { TOP_browser_offset = 9 }
+					TOP_refresh_browser = yes
+				}
+			}
+			TOP_ui_next_click = {
+				if = {
+					limit = { check_variable = { TOP_browser_end < TOP_browser_total } }
+					set_variable = { TOP_browser_offset = TOP_browser_end }
+					TOP_refresh_browser = yes
+				}
 			}
 			TOP_ui_urgent_click = {
 				TOP_focus_urgent = yes
@@ -647,6 +644,7 @@ scripted_gui = {
 			TOP_ui_archive_click = {
 				if = { limit = { has_country_flag = TOP_archive } clr_country_flag = TOP_archive }
 				else = { set_country_flag = TOP_archive }
+				TOP_reset_browser = yes
 			}
 			TOP_ui_verify_click = {
 				if = {
@@ -680,6 +678,7 @@ scripted_gui = {
 				if = {
 					limit = { TOP_has_file = yes }
 					set_variable = { TOP_page = 7 }
+					TOP_reset_browser = yes
 					TOP_open_history = yes
 				}
 			}
@@ -693,6 +692,7 @@ scripted_gui = {
 					TOP_begin_assignment = yes
 					set_variable = { TOP_page = 1 }
 					clr_country_flag = TOP_archive
+					TOP_reset_browser = yes
 				}
 			}
 			TOP_ui_mission2_click = {
@@ -705,6 +705,7 @@ scripted_gui = {
 					TOP_begin_assignment = yes
 					set_variable = { TOP_page = 1 }
 					clr_country_flag = TOP_archive
+					TOP_reset_browser = yes
 				}
 			}
 			TOP_ui_mission3_click = {
@@ -717,6 +718,7 @@ scripted_gui = {
 					TOP_begin_assignment = yes
 					set_variable = { TOP_page = 1 }
 					clr_country_flag = TOP_archive
+					TOP_reset_browser = yes
 				}
 			}
 			TOP_ui_mission4_click = {
@@ -729,6 +731,7 @@ scripted_gui = {
 					TOP_begin_assignment = yes
 					set_variable = { TOP_page = 1 }
 					clr_country_flag = TOP_archive
+					TOP_reset_browser = yes
 				}
 			}
 			TOP_ui_mission5_click = {
@@ -741,6 +744,7 @@ scripted_gui = {
 					TOP_begin_assignment = yes
 					set_variable = { TOP_page = 1 }
 					clr_country_flag = TOP_archive
+					TOP_reset_browser = yes
 				}
 			}
 			TOP_ui_mission6_click = {
@@ -753,6 +757,7 @@ scripted_gui = {
 					TOP_begin_assignment = yes
 					set_variable = { TOP_page = 1 }
 					clr_country_flag = TOP_archive
+					TOP_reset_browser = yes
 				}
 			}
 			TOP_ui_leader2_click = {
@@ -765,6 +770,7 @@ scripted_gui = {
 					TOP_begin_assignment = yes
 					set_variable = { TOP_page = 1 }
 					clr_country_flag = TOP_archive
+					TOP_reset_browser = yes
 				}
 			}
 			TOP_ui_leader3_click = {
@@ -777,6 +783,7 @@ scripted_gui = {
 					TOP_begin_assignment = yes
 					set_variable = { TOP_page = 1 }
 					clr_country_flag = TOP_archive
+					TOP_reset_browser = yes
 				}
 			}
 			TOP_ui_rival_click = {
@@ -1035,6 +1042,7 @@ scripted_gui = {
 			}
 			TOP_ui_back_click = {
 				set_variable = { TOP_page = 1 }
+				TOP_reset_browser = yes
 			}
 			TOP_ui_person4_click = {
 				if = {
@@ -1046,6 +1054,7 @@ scripted_gui = {
 					TOP_begin_assignment = yes
 					set_variable = { TOP_page = 1 }
 					clr_country_flag = TOP_archive
+					TOP_reset_browser = yes
 				}
 			}
 			TOP_ui_person5_click = {
@@ -1058,6 +1067,7 @@ scripted_gui = {
 					TOP_begin_assignment = yes
 					set_variable = { TOP_page = 1 }
 					clr_country_flag = TOP_archive
+					TOP_reset_browser = yes
 				}
 			}
 			TOP_ui_person6_click = {
@@ -1070,6 +1080,7 @@ scripted_gui = {
 					TOP_begin_assignment = yes
 					set_variable = { TOP_page = 1 }
 					clr_country_flag = TOP_archive
+					TOP_reset_browser = yes
 				}
 			}
 			TOP_ui_person7_click = {
@@ -1082,6 +1093,7 @@ scripted_gui = {
 					TOP_begin_assignment = yes
 					set_variable = { TOP_page = 1 }
 					clr_country_flag = TOP_archive
+					TOP_reset_browser = yes
 				}
 			}
 		}

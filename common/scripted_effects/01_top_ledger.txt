@@ -5,6 +5,7 @@ TOP_add_record = {
 	set_variable = { TOP_row = TOP_id^num }
 	add_to_array = { TOP_active = TOP_row }
 	add_to_array = { TOP_id = top_id }
+	if = { limit = { has_variable = TOP_page } TOP_refresh_browser = yes }
 	add_to_array = { TOP_parent = 0 }
 	add_to_array = { TOP_family = top_family }
 	add_to_array = { TOP_phase = top_phase }
@@ -121,6 +122,7 @@ TOP_end_record = {
 		set_variable = { TOP_protected^TOP_row = 0 }
 
 		remove_from_array = { array = TOP_active value = TOP_row }
+		if = { limit = { has_variable = TOP_page } TOP_refresh_browser = yes }
 		set_temp_variable = { top_action = 10 }
 		TOP_log_decision = yes
 
@@ -154,6 +156,7 @@ TOP_open_cases = {
 	TOP_staff_if_needed = yes
 	clear_variable = TOP_report_desk_mode
 	set_variable = { TOP_page = 1 }
+	TOP_reset_browser = yes
 	TOP_focus_urgent = yes
 	if = {
 		limit = { NOT = { has_variable = TOP_budget } }
@@ -196,4 +199,56 @@ TOP_newer = {
 			set_temp_variable = { break = 1 }
 		}
 	}
+}
+
+TOP_reset_browser = {
+	set_variable = { TOP_browser_offset = 0 }
+	TOP_refresh_browser = yes
+}
+
+# One grid owns the input area so a hidden file cannot cover a country button.
+TOP_refresh_browser = {
+	clear_array = TOP_browser_rows
+	if = {
+		limit = { TOP_country_picker = yes }
+		set_variable = { TOP_browser_total = TOP_public_countries^num }
+	}
+	else_if = {
+		limit = { has_country_flag = TOP_archive }
+		set_variable = { TOP_browser_total = TOP_id^num }
+	}
+	else = { set_variable = { TOP_browser_total = TOP_active^num } }
+	if = {
+		limit = { NOT = { check_variable = { TOP_browser_offset < TOP_browser_total } } }
+		set_variable = { TOP_browser_offset = 0 }
+	}
+	set_variable = { TOP_browser_end = TOP_browser_offset }
+	add_to_variable = { TOP_browser_end = 9 }
+	if = {
+		limit = { check_variable = { TOP_browser_end > TOP_browser_total } }
+		set_variable = { TOP_browser_end = TOP_browser_total }
+	}
+	for_loop_effect = {
+		start = TOP_browser_offset
+		end = TOP_browser_end
+		value = top_item
+		if = {
+			limit = { TOP_country_picker = yes }
+			add_to_array = { TOP_browser_rows = TOP_public_countries^top_item }
+		}
+		else_if = {
+			limit = { has_country_flag = TOP_archive }
+			add_to_array = { TOP_browser_rows = top_item }
+		}
+		else = { add_to_array = { TOP_browser_rows = TOP_active^top_item } }
+	}
+}
+
+TOP_list_governments = {
+	clear_array = TOP_public_countries
+	every_country = {
+		limit = { exists = yes NOT = { tag = PREV } }
+		add_to_array = { PREV.TOP_public_countries = THIS }
+	}
+	TOP_reset_browser = yes
 }
