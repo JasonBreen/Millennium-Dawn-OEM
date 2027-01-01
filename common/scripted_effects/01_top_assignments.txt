@@ -1,0 +1,360 @@
+TOP_begin_assignment = {
+	if = {
+		limit = { TOP_can_investigate = yes }
+		add_to_variable = { global.TOP_case_count = 1 }
+		set_temp_variable = { top_id = global.TOP_case_count }
+		set_temp_variable = { top_family = top_mission }
+		set_temp_variable = { top_phase = 1 }
+		set_temp_variable = { top_target = top_destination }
+		set_temp_variable = { top_due = global.num_days }
+		add_to_temp_variable = { top_due = 49 }
+		TOP_add_record = yes
+		add_political_power = -10
+		add_to_variable = { TOP_spent^TOP_row = 10 }
+		set_variable = { TOP_method^TOP_row = top_method }
+		set_variable = { TOP_reason^TOP_row = top_reason }
+
+		TOP_assign_staff = yes
+		if = {
+			limit = { check_variable = { top_method > 1 } }
+			set_temp_variable = { top_due = global.num_days }
+			add_to_temp_variable = { top_due = 77 }
+			set_variable = { TOP_due^TOP_row = top_due }
+			add_political_power = -40
+			add_to_variable = { TOP_spent^TOP_row = 40 }
+
+			if = {
+				limit = { check_variable = { top_method < 4 } }
+				var:top_destination = {
+					if = {
+						limit = { check_variable = { top_method = 2 } }
+						set_variable = { TOP_capture_party@PREV = ruling_party }
+						set_variable = { TOP_capture_start@PREV = global.num_days }
+						set_variable = { TOP_capture_leader@PREV = country_leader }
+					}
+					else = {
+						set_variable = { TOP_kill_party@PREV = ruling_party }
+						set_variable = { TOP_kill_start@PREV = global.num_days }
+						set_variable = { TOP_kill_leader@PREV = country_leader }
+					}
+				}
+			}
+		}
+		TOP_register_assignment = yes
+	}
+}
+TOP_register_assignment = {
+	set_temp_variable = { top_dest = TOP_subject^TOP_row }
+	set_variable = { TOP_running@var:top_dest = TOP_row }
+	set_temp_variable = { top_agent = THIS }
+	set_temp_variable = { top_identity = TOP_id^TOP_row }
+	set_temp_variable = { top_link = TOP_row }
+	set_temp_variable = { top_duration = TOP_due^TOP_row }
+	set_temp_variable = { top_category = TOP_family^TOP_row }
+	var:top_dest = {
+		random = {
+			chance = 42
+			modifier = { factor = 1.5 has_country_flag = TOP_vigilance }
+			modifier = { factor = 1.25 is_major_power = yes }
+			set_temp_variable = { top_save_row = TOP_row }
+			set_temp_variable = { top_id = top_identity }
+			set_temp_variable = { top_family = top_category }
+			set_temp_variable = { top_phase = 3 }
+			set_temp_variable = { top_target = THIS }
+			set_temp_variable = { top_due = global.num_days }
+			add_to_temp_variable = { top_due = 28 }
+			TOP_add_record = yes
+			set_variable = { TOP_origin^TOP_row = top_agent }
+			set_variable = { TOP_index^TOP_row = top_link }
+			set_variable = { TOP_protected^TOP_row = 1 }
+
+			set_variable = { TOP_row = top_save_row }
+			TOP_alert_desk = yes
+		}
+	}
+}
+TOP_alert_desk = {
+	if = {
+		limit = { is_ai = no NOT = { has_country_flag = TOP_alerted } }
+		set_country_flag = { flag = TOP_alerted days = 7 }
+		country_event = { id = top_service.1 hours = 2 }
+	}
+}
+# A response needs both the case serial and the same assignment. Never address a recycled operation.
+TOP_respond = {
+	if = {
+		limit = { check_variable = { TOP_phase^TOP_row = 3 } check_variable = { TOP_due^TOP_row > global.num_days } }
+		set_temp_variable = { top_link = TOP_index^TOP_row }
+		set_temp_variable = { top_parent_id = TOP_id^TOP_row }
+		set_temp_variable = { top_attacker = TOP_origin^TOP_row }
+		if = {
+			limit = {
+				var:top_attacker = {
+					exists = yes
+					check_variable = { TOP_id^top_link = top_parent_id }
+					check_variable = { TOP_phase^top_link = 1 }
+					check_variable = { TOP_due^top_link > global.num_days }
+				}
+			}
+			if = {
+				limit = { check_variable = { top_reply > 0 } }
+				TOP_assign_staff = yes
+			}
+			set_variable = { TOP_response^TOP_row = top_reply }
+			set_variable = { TOP_protected^TOP_row = 0 }
+			set_temp_variable = { top_action = 3 }
+			TOP_log_decision = yes
+
+			var:top_attacker = {
+				set_variable = { TOP_response^top_link = top_reply }
+				random = {
+					chance = 55
+					set_variable = { TOP_observed^top_link = 1 }
+					TOP_alert_desk = yes
+				}
+			}
+			set_variable = { TOP_phase^TOP_row = 13 }
+			set_temp_variable = { top_due = global.num_days }
+			add_to_temp_variable = { top_due = 14 }
+			set_variable = { TOP_due^TOP_row = top_due }
+
+		}
+		else = { TOP_end_record = yes }
+	}
+}
+TOP_trace_warning = {
+	TOP_release_staff = yes
+	if = {
+		limit = { check_variable = { TOP_response^TOP_row > 1 } }
+		set_variable = { TOP_phase^TOP_row = 2 }
+		set_temp_variable = { top_due = global.num_days }
+		add_to_temp_variable = { top_due = 120 }
+		set_variable = { TOP_due^TOP_row = top_due }
+		set_variable = { TOP_subject^TOP_row = TOP_origin^TOP_row }
+		set_variable = { TOP_reason^TOP_row = 6 }
+		# A warning establishes an attempted intrusion only. It cannot prove that harm occurred.
+		set_variable = { TOP_facts^TOP_row = 0 }
+		set_variable = { TOP_roots^TOP_row = 1 }
+		set_variable = { TOP_confidence^TOP_row = 2 }
+
+		random = {
+			chance = 25
+			TOP_false_lead = yes
+		}
+		TOP_alert_desk = yes
+	}
+	else = { TOP_end_record = yes }
+}
+TOP_false_lead = {
+	set_temp_variable = { top_true_actor = TOP_origin^TOP_row }
+	random_neighbor_country = {
+		limit = { exists = yes NOT = { check_variable = { top_true_actor = THIS } } }
+		set_temp_variable = { top_decoy = THIS }
+		PREV = {
+			set_variable = { TOP_subject^TOP_row = top_decoy }
+			set_variable = { TOP_deception^TOP_row = 1 }
+			set_variable = { TOP_confidence^TOP_row = 2 }
+			set_variable = { TOP_roots^TOP_row = 1 }
+
+		}
+	}
+}
+TOP_unlock_assignment = {
+	set_temp_variable = { top_dest = TOP_subject^TOP_row }
+	if = {
+		limit = { check_variable = { TOP_running@var:top_dest = TOP_row } }
+		clear_variable = TOP_running@var:top_dest
+	}
+	TOP_release_staff = yes
+}
+TOP_abort_assignment = {
+	TOP_unlock_assignment = yes
+	set_variable = { TOP_verdict^TOP_row = 2 }
+	set_temp_variable = { top_action = 4 }
+	TOP_log_decision = yes
+
+	TOP_end_record = yes
+}
+TOP_resolve_assignment = {
+	TOP_unlock_assignment = yes
+	set_temp_variable = { top_dest = TOP_subject^TOP_row }
+	if = {
+		limit = {
+			OR = {
+				NOT = { var:top_dest = { exists = yes } }
+				AND = {
+					check_variable = { TOP_response^TOP_row = 1 }
+					check_variable = { TOP_adapted^TOP_row = 0 }
+				}
+			}
+		}
+		set_variable = { TOP_verdict^TOP_row = 3 }
+
+		TOP_end_record = yes
+	}
+	else_if = {
+		limit = { check_variable = { TOP_method^TOP_row > 1 } }
+		set_temp_variable = { TOP_case_country = top_dest }
+		set_temp_variable = { TOP_case_kind = 1 }
+		set_temp_variable = { TOP_case_method = TOP_method^TOP_row }
+		subtract_from_temp_variable = { TOP_case_method = 1 }
+		if = {
+			limit = { check_variable = { TOP_method^TOP_row > 5 } }
+			set_temp_variable = { TOP_case_kind = 3 }
+			subtract_from_temp_variable = { TOP_case_method = 4 }
+		}
+		else_if = {
+			limit = { check_variable = { TOP_method^TOP_row > 3 } }
+			set_temp_variable = { TOP_case_kind = 2 }
+			subtract_from_temp_variable = { TOP_case_method = 2 }
+		}
+		TOP_resolve_person_case = yes
+		set_variable = { TOP_verdict^TOP_row = TOP_case_result }
+
+		TOP_end_record = yes
+	}
+	else = {
+		set_variable = { TOP_phase^TOP_row = 2 }
+		set_temp_variable = { top_due = global.num_days }
+		add_to_temp_variable = { top_due = 150 }
+		set_variable = { TOP_due^TOP_row = top_due }
+		set_variable = { TOP_verdict^TOP_row = 1 }
+		set_variable = { TOP_confidence^TOP_row = 1 }
+		set_variable = { TOP_roots^TOP_row = 1 }
+		set_temp_variable = { top_action = 2 }
+		TOP_log_decision = yes
+
+		if = {
+			limit = { check_variable = { TOP_response^TOP_row = 3 } check_variable = { TOP_adapted^TOP_row = 0 } }
+			set_variable = { TOP_deception^TOP_row = 2 }
+			set_variable = { TOP_confidence^TOP_row = 2 }
+
+		}
+		else = {
+			random_list = {
+				55 = { set_variable = { TOP_confidence^TOP_row = 2 } }
+				30 = { set_variable = { TOP_confidence^TOP_row = 1 } }
+				15 = { set_variable = { TOP_deception^TOP_row = 2 } }
+			}
+		}
+		TOP_story_result = yes
+		if = { limit = { check_variable = { TOP_story^TOP_row = 0 } } set_variable = { TOP_act_date^TOP_row = global.date } }
+		set_variable = { TOP_learned^TOP_row = global.num_days }
+		if = {
+			limit = { check_variable = { TOP_family^TOP_row = 4 } }
+			set_temp_variable = { TOP_subject = top_dest }
+			set_temp_variable = { TOP_source = THIS }
+			set_temp_variable = { TOP_date = global.date }
+			set_temp_variable = { TOP_band = 3 }
+			if = { limit = { var:top_dest = { has_stability < 0.4 } } set_temp_variable = { TOP_band = 1 } }
+			else_if = { limit = { var:top_dest = { has_stability < 0.7 } } set_temp_variable = { TOP_band = 2 } }
+			if = {
+				limit = { check_variable = { TOP_deception^TOP_row > 0 } }
+				set_temp_variable = { TOP_band = 2 }
+			}
+			TOP_file_report = yes
+		}
+		TOP_alert_desk = yes
+	}
+}
+# Native operations commit their equipment and operatives through the engine. A cancelled
+# operation never generates a result. The watchdog releases a reservation on expiry.
+TOP_native_start = {
+	set_temp_variable = { top_destination = FROM }
+	if = {
+		limit = { NOT = { has_variable = TOP_running@FROM } TOP_free_staff = yes }
+		add_to_variable = { global.TOP_case_count = 1 }
+		set_temp_variable = { top_id = global.TOP_case_count }
+		set_temp_variable = { top_family = top_mission }
+		set_temp_variable = { top_phase = 1 }
+		set_temp_variable = { top_target = FROM }
+		set_temp_variable = { top_due = global.num_days }
+		add_to_temp_variable = { top_due = 120 }
+		TOP_add_record = yes
+		set_variable = { TOP_method^TOP_row = top_method }
+		set_variable = { TOP_policy^TOP_row = 1 }
+
+		TOP_assign_staff = yes
+		TOP_register_assignment = yes
+	}
+}
+TOP_native_finish = {
+	if = {
+		limit = { has_variable = TOP_running@FROM }
+		set_temp_variable = { top_previous = TOP_row }
+		set_variable = { TOP_row = TOP_running@FROM }
+		if = {
+			limit = {
+				check_variable = { TOP_policy^TOP_row = 1 }
+				check_variable = { TOP_method^TOP_row = top_method }
+				check_variable = { TOP_phase^TOP_row = 1 }
+			}
+			TOP_resolve_assignment = yes
+		}
+		set_variable = { TOP_row = top_previous }
+	}
+}
+# Each file may buy one independent check. A partner forwarding the same report never counts.
+TOP_verify = {
+	if = {
+		limit = { TOP_can_verify = yes }
+		add_political_power = -5
+		add_to_variable = { TOP_spent^TOP_row = 5 }
+		set_variable = { TOP_evidence^TOP_row = 1 }
+		set_temp_variable = { top_action = 5 }
+		TOP_log_decision = yes
+
+		if = {
+			limit = { OR = { check_variable = { TOP_deception^TOP_row = 2 } NOT = { check_variable = { TOP_subject^TOP_row = TOP_origin^TOP_row } } } }
+			TOP_disprove = yes
+		}
+		else = {
+			set_variable = { TOP_deception^TOP_row = 0 }
+			set_variable = { TOP_roots^TOP_row = 2 }
+			set_variable = { TOP_confidence^TOP_row = 3 }
+			set_variable = { TOP_certainty^TOP_row = 1 }
+
+			if = {
+				limit = { OR = { check_variable = { TOP_facts^TOP_row = 1 } check_variable = { TOP_reason^TOP_row = 6 } } }
+				TOP_record_hostility = yes
+			}
+			TOP_story_verified = yes
+			if = {
+				limit = { check_variable = { TOP_reason^TOP_row = 7 } }
+				set_temp_variable = { top_leaker = TOP_subject^TOP_row }
+				subtract_from_variable = { TOP_trust@var:top_leaker = 2 }
+			}
+			if = { limit = { check_variable = { TOP_phase^TOP_row = 2 } } TOP_pass_correction = yes }
+		}
+	}
+}
+TOP_record_hostility = {
+	set_temp_variable = { top_when = TOP_act^TOP_row }
+	var:TOP_subject^TOP_row = {
+		if = {
+			limit = { OR = { NOT = { has_variable = TOP_last_hostile@PREV } check_variable = { TOP_last_hostile@PREV < top_when } } }
+			set_variable = { TOP_last_hostile@PREV = top_when }
+			set_variable = { TOP_grievance@PREV = { value = top_when add = 180 } }
+		}
+	}
+}
+TOP_follow_lead = {
+	if = {
+		limit = { TOP_can_follow = yes }
+		set_temp_variable = { top_previous = TOP_row }
+		set_temp_variable = { top_chain = TOP_id^TOP_row }
+		set_temp_variable = { top_next = TOP_level^TOP_row }
+		add_to_temp_variable = { top_next = 1 }
+		set_temp_variable = { top_destination = TOP_subject^TOP_row }
+		set_temp_variable = { top_mission = TOP_family^TOP_row }
+		set_temp_variable = { top_reason = 3 }
+		set_temp_variable = { top_method = 1 }
+		TOP_begin_assignment = yes
+		set_variable = { TOP_parent^TOP_row = top_chain }
+		set_variable = { TOP_level^TOP_row = top_next }
+
+		set_variable = { TOP_priority^top_previous = 1 }
+		set_variable = { TOP_restriction^TOP_row = TOP_restriction^top_previous }
+		set_variable = { TOP_sender^TOP_row = TOP_sender^top_previous }
+	}
+}

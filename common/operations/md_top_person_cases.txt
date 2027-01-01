@@ -11,7 +11,7 @@ operation_top_capture_leader = {
 
 	visible = {
 		has_dlc = "La Resistance"
-		ROOT = { TOP_human_offense = yes }
+		ROOT = { TOP_human_offense = yes TOP_free_staff = yes NOT = { has_variable = TOP_running@FROM } }
 		network_national_coverage = { target = FROM value > 0 }
 		FROM = { TOP_leader_case_target = yes }
 	}
@@ -30,6 +30,11 @@ operation_top_capture_leader = {
 	cost_modifiers = { operation_infiltrate_cost operation_cost }
 
 	on_start = {
+		ROOT = {
+			set_temp_variable = { top_mission = 1 }
+			set_temp_variable = { top_method = 2 }
+			TOP_native_start = yes
+		}
 		FROM = {
 			set_variable = { TOP_capture_party@ROOT = ruling_party }
 			set_variable = { TOP_capture_start@ROOT = global.num_days }
@@ -45,10 +50,8 @@ operation_top_capture_leader = {
 		if = {
 			limit = { ROOT = { TOP_human_offense = yes } }
 			ROOT = {
-				set_temp_variable = { TOP_case_country = FROM }
-				set_temp_variable = { TOP_case_kind = 1 }
-				set_temp_variable = { TOP_case_method = 1 }
-				TOP_resolve_person_case = yes
+				set_temp_variable = { top_method = 2 }
+				TOP_native_finish = yes
 			}
 		}
 	}
@@ -73,7 +76,7 @@ operation_top_kill_leader = {
 
 	visible = {
 		has_dlc = "La Resistance"
-		ROOT = { TOP_human_offense = yes }
+		ROOT = { TOP_human_offense = yes TOP_free_staff = yes NOT = { has_variable = TOP_running@FROM } }
 		network_national_coverage = { target = FROM value > 0 }
 		FROM = { TOP_leader_case_target = yes }
 	}
@@ -92,6 +95,11 @@ operation_top_kill_leader = {
 	cost_modifiers = { operation_infiltrate_cost operation_cost }
 
 	on_start = {
+		ROOT = {
+			set_temp_variable = { top_mission = 1 }
+			set_temp_variable = { top_method = 3 }
+			TOP_native_start = yes
+		}
 		FROM = {
 			set_variable = { TOP_kill_party@ROOT = ruling_party }
 			set_variable = { TOP_kill_start@ROOT = global.num_days }
@@ -107,10 +115,8 @@ operation_top_kill_leader = {
 		if = {
 			limit = { ROOT = { TOP_human_offense = yes } }
 			ROOT = {
-				set_temp_variable = { TOP_case_country = FROM }
-				set_temp_variable = { TOP_case_kind = 1 }
-				set_temp_variable = { TOP_case_method = 2 }
-				TOP_resolve_person_case = yes
+				set_temp_variable = { top_method = 3 }
+				TOP_native_finish = yes
 			}
 		}
 	}
@@ -135,21 +141,20 @@ operation_top_capture_bin_laden = {
 
 	visible = {
 		has_dlc = "La Resistance"
-		ROOT = { TOP_human_offense = yes }
+		ROOT = { TOP_human_offense = yes TOP_free_staff = yes NOT = { has_variable = TOP_running@FROM } }
 		network_national_coverage = { target = FROM value > 0 }
+		FROM = { exists = yes NOT = { tag = ROOT } }
 		has_global_flag = GLOBAL_bin_laden_at_large
-		FROM = {
-			NOT = { tag = ROOT }
-			check_variable = { global.wot_bin_laden_hideout = THIS }
-		}
 	}
-
 	requirements = {
 		ROOT = { TOP_human_offense = yes }
-		has_global_flag = GLOBAL_bin_laden_at_large
-		FROM = {
-			NOT = { tag = ROOT }
-			check_variable = { global.wot_bin_laden_hideout = THIS }
+		FROM = { exists = yes NOT = { tag = ROOT } }
+	}
+	on_start = {
+		ROOT = {
+			set_temp_variable = { top_mission = 3 }
+			set_temp_variable = { top_method = 4 }
+			TOP_native_start = yes
 		}
 	}
 
@@ -169,10 +174,8 @@ operation_top_capture_bin_laden = {
 		if = {
 			limit = { ROOT = { TOP_human_offense = yes } }
 			ROOT = {
-				set_temp_variable = { TOP_case_country = FROM }
-				set_temp_variable = { TOP_case_kind = 2 }
-				set_temp_variable = { TOP_case_method = 1 }
-				TOP_resolve_person_case = yes
+				set_temp_variable = { top_method = 4 }
+				TOP_native_finish = yes
 			}
 		}
 	}
@@ -197,21 +200,20 @@ operation_top_kill_bin_laden = {
 
 	visible = {
 		has_dlc = "La Resistance"
-		ROOT = { TOP_human_offense = yes }
+		ROOT = { TOP_human_offense = yes TOP_free_staff = yes NOT = { has_variable = TOP_running@FROM } }
 		network_national_coverage = { target = FROM value > 0 }
+		FROM = { exists = yes NOT = { tag = ROOT } }
 		has_global_flag = GLOBAL_bin_laden_at_large
-		FROM = {
-			NOT = { tag = ROOT }
-			check_variable = { global.wot_bin_laden_hideout = THIS }
-		}
 	}
-
 	requirements = {
 		ROOT = { TOP_human_offense = yes }
-		has_global_flag = GLOBAL_bin_laden_at_large
-		FROM = {
-			NOT = { tag = ROOT }
-			check_variable = { global.wot_bin_laden_hideout = THIS }
+		FROM = { exists = yes NOT = { tag = ROOT } }
+	}
+	on_start = {
+		ROOT = {
+			set_temp_variable = { top_mission = 3 }
+			set_temp_variable = { top_method = 5 }
+			TOP_native_start = yes
 		}
 	}
 
@@ -231,10 +233,8 @@ operation_top_kill_bin_laden = {
 		if = {
 			limit = { ROOT = { TOP_human_offense = yes } }
 			ROOT = {
-				set_temp_variable = { TOP_case_country = FROM }
-				set_temp_variable = { TOP_case_kind = 2 }
-				set_temp_variable = { TOP_case_method = 2 }
-				TOP_resolve_person_case = yes
+				set_temp_variable = { top_method = 5 }
+				TOP_native_finish = yes
 			}
 		}
 	}
@@ -259,19 +259,19 @@ operation_top_capture_soleimani = {
 
 	visible = {
 		has_dlc = "La Resistance"
-		ROOT = { TOP_human_offense = yes }
+		ROOT = { TOP_human_offense = yes TOP_free_staff = yes NOT = { has_variable = TOP_running@FROM } }
 		network_national_coverage = { target = FROM value > 0 }
-		FROM = {
-			NOT = { tag = ROOT }
-			TOP_soleimani_serves_here = yes
-		}
+		FROM = { exists = yes NOT = { tag = ROOT } OR = { original_tag = PER original_tag = HEZ } }
 	}
-
 	requirements = {
 		ROOT = { TOP_human_offense = yes }
-		FROM = {
-			NOT = { tag = ROOT }
-			TOP_soleimani_serves_here = yes
+		FROM = { exists = yes NOT = { tag = ROOT } }
+	}
+	on_start = {
+		ROOT = {
+			set_temp_variable = { top_mission = 5 }
+			set_temp_variable = { top_method = 6 }
+			TOP_native_start = yes
 		}
 	}
 
@@ -291,10 +291,8 @@ operation_top_capture_soleimani = {
 		if = {
 			limit = { ROOT = { TOP_human_offense = yes } }
 			ROOT = {
-				set_temp_variable = { TOP_case_country = FROM }
-				set_temp_variable = { TOP_case_kind = 3 }
-				set_temp_variable = { TOP_case_method = 1 }
-				TOP_resolve_person_case = yes
+				set_temp_variable = { top_method = 6 }
+				TOP_native_finish = yes
 			}
 		}
 	}
@@ -319,19 +317,19 @@ operation_top_kill_soleimani = {
 
 	visible = {
 		has_dlc = "La Resistance"
-		ROOT = { TOP_human_offense = yes }
+		ROOT = { TOP_human_offense = yes TOP_free_staff = yes NOT = { has_variable = TOP_running@FROM } }
 		network_national_coverage = { target = FROM value > 0 }
-		FROM = {
-			NOT = { tag = ROOT }
-			TOP_soleimani_serves_here = yes
-		}
+		FROM = { exists = yes NOT = { tag = ROOT } OR = { original_tag = PER original_tag = HEZ } }
 	}
-
 	requirements = {
 		ROOT = { TOP_human_offense = yes }
-		FROM = {
-			NOT = { tag = ROOT }
-			TOP_soleimani_serves_here = yes
+		FROM = { exists = yes NOT = { tag = ROOT } }
+	}
+	on_start = {
+		ROOT = {
+			set_temp_variable = { top_mission = 5 }
+			set_temp_variable = { top_method = 7 }
+			TOP_native_start = yes
 		}
 	}
 
@@ -351,10 +349,8 @@ operation_top_kill_soleimani = {
 		if = {
 			limit = { ROOT = { TOP_human_offense = yes } }
 			ROOT = {
-				set_temp_variable = { TOP_case_country = FROM }
-				set_temp_variable = { TOP_case_kind = 3 }
-				set_temp_variable = { TOP_case_method = 2 }
-				TOP_resolve_person_case = yes
+				set_temp_variable = { top_method = 7 }
+				TOP_native_finish = yes
 			}
 		}
 	}

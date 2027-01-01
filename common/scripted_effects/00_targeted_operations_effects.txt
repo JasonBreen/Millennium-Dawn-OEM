@@ -1,12 +1,34 @@
 TOP_cache_game_rule = {
 	set_variable = { global.TOP_rule_mode = 0 }
 	if = {
-		limit = { has_game_rule = { rule = TOP_game_rule option = TOP_limited_sandbox_option } }
+		limit = { has_game_rule = { rule = TOP_game_rule option = TOP_enabled_option } }
 		set_variable = { global.TOP_rule_mode = 1 }
 	}
-	else_if = {
-		limit = { has_game_rule = { rule = TOP_game_rule option = TOP_full_sandbox_option } }
-		set_variable = { global.TOP_rule_mode = 2 }
+	set_variable = { global.TOP_human_leaders = 2 }
+	if = {
+		limit = { has_game_rule = { rule = TOP_human_leaders option = TOP_human_leaders_protected } }
+		set_variable = { global.TOP_human_leaders = 0 }
+	}
+	if = {
+		limit = { has_game_rule = { rule = TOP_human_leaders option = TOP_human_leaders_wartime } }
+		set_variable = { global.TOP_human_leaders = 1 }
+	}
+	if = {
+		limit = { has_game_rule = { rule = TOP_human_leaders option = TOP_human_leaders_unrestricted } }
+		set_variable = { global.TOP_human_leaders = 3 }
+	}
+	set_variable = { global.TOP_ai_leaders = 2 }
+	if = {
+		limit = { has_game_rule = { rule = TOP_ai_leaders option = TOP_ai_leaders_protected } }
+		set_variable = { global.TOP_ai_leaders = 0 }
+	}
+	if = {
+		limit = { has_game_rule = { rule = TOP_ai_leaders option = TOP_ai_leaders_wartime } }
+		set_variable = { global.TOP_ai_leaders = 1 }
+	}
+	if = {
+		limit = { has_game_rule = { rule = TOP_ai_leaders option = TOP_ai_leaders_unrestricted } }
+		set_variable = { global.TOP_ai_leaders = 3 }
 	}
 }
 
@@ -73,8 +95,7 @@ TOP_resolve_person_case = {
 	if = {
 		limit = { TOP_person_case_binding_valid = yes }
 		set_temp_variable = { TOP_case_result = 1 }
-		add_to_variable = { global.TOP_case_count = 1 }
-		set_temp_variable = { TOP_case_sequence = global.TOP_case_count }
+		set_temp_variable = { TOP_case_sequence = TOP_id^TOP_row }
 		if = {
 			limit = { check_variable = { TOP_case_method = 1 } }
 			random_list = {
@@ -90,27 +111,14 @@ TOP_resolve_person_case = {
 				25 = { set_temp_variable = { TOP_case_evidence = 3 } }
 			}
 		}
+		set_temp_variable = { top_incident_parent = TOP_id^TOP_row }
 		TOP_remove_case_subject = yes
 		var:TOP_case_country = {
-			if = {
-				limit = { check_variable = { TOP_case_evidence > 1 } }
-				add_opinion_modifier = { target = PREV modifier = violated_territorial_sovereignty }
-			}
-			if = {
-				limit = {
-					check_variable = { TOP_case_kind = 1 }
-					check_variable = { TOP_case_evidence = 3 }
-					NOT = { has_war_with = PREV }
-				}
-				create_wargoal = { type = topple_government target = PREV }
-			}
 			set_temp_variable = { TOP_investigation_source = PREV }
+			TOP_incident = yes
 			TOP_record_investigation = yes
-			if = {
-				limit = { is_ai = no }
-				country_event = { id = top_person_cases.2 days = 14 }
-			}
 		}
+
 		if = {
 			limit = { check_variable = { TOP_case_method = 1 } }
 			TOP_take_custody = yes
@@ -143,31 +151,23 @@ TOP_resolve_person_case = {
 # HOI4 drops a second copy of an event queued in the same hour, so reports wait in TOP_case_report_queue and show one at a time.
 TOP_queue_case_report = {
 	if = {
-		limit = {
-			NOT = {
-				AND = {
-					check_variable = { TOP_case_result = 2 }
-					is_in_array = { array = TOP_case_report_queue value = TOP_case_country }
-				}
-			}
-		}
-		set_variable = { TOP_case_report_result@var:TOP_case_country = TOP_case_result }
-		set_variable = { TOP_case_report_kind@var:TOP_case_country = TOP_case_kind }
-		set_variable = { TOP_case_report_method@var:TOP_case_country = TOP_case_method }
-		set_variable = { TOP_case_report_evidence@var:TOP_case_country = TOP_case_evidence }
-		if = {
-			limit = { NOT = { is_in_array = { array = TOP_case_report_queue value = TOP_case_country } } }
-			add_to_array = { TOP_case_report_queue = TOP_case_country }
-			if = {
-				limit = { check_variable = { TOP_case_report_queue^num = 1 } }
-				TOP_show_next_case_report = yes
-			}
-		}
+		limit = { is_ai = no }
+		add_to_array = { TOP_case_report_queue = TOP_case_country }
+		add_to_array = { TOP_mail_kind = TOP_case_kind }
+		add_to_array = { TOP_mail_method = TOP_case_method }
+		add_to_array = { TOP_mail_result = TOP_case_result }
+		add_to_array = { TOP_mail_evidence = TOP_case_evidence }
+
+		if = { limit = { check_variable = { TOP_case_report_queue^num = 1 } } TOP_show_next_case_report = yes }
 	}
 }
-
 TOP_show_next_case_report = {
 	set_temp_variable = { top_next_case = TOP_case_report_queue^0 }
+	set_variable = { TOP_case_report_kind@var:top_next_case = TOP_mail_kind^0 }
+	set_variable = { TOP_case_report_method@var:top_next_case = TOP_mail_method^0 }
+	set_variable = { TOP_case_report_result@var:top_next_case = TOP_mail_result^0 }
+	set_variable = { TOP_case_report_evidence@var:top_next_case = TOP_mail_evidence^0 }
+
 	var:top_next_case = { save_event_target_as = top_case_country }
 	country_event = { id = top_person_cases.1 hours = 1 }
 }
@@ -177,8 +177,7 @@ TOP_remove_case_subject = {
 	if = {
 		limit = { check_variable = { TOP_case_kind = 1 } }
 		var:TOP_case_country = {
-			set_leader = yes
-			set_variable = { TOP_leader_removed_day = global.num_days }
+			TOP_change_leadership = yes
 			if = {
 				limit = { original_tag = ISI }
 				add_timed_idea = { idea = ISI_decapitated_leadership days = 120 }
@@ -192,14 +191,8 @@ TOP_remove_case_subject = {
 	}
 	else = {
 		retire_qasem_soleimani = yes
-		if = {
-			limit = {
-				check_variable = { TOP_case_method = 2 }
-				country_exists = PER
-				NOT = { tag = PER }
-			}
-			PER = { add_opinion_modifier = { target = PREV modifier = assassinated_qasem_soleimani } }
-		}
+
+
 	}
 }
 
@@ -270,6 +263,16 @@ TOP_take_custody = {
 
 # Reads TOP_custody_index, an array position from 0, in the custodian country.
 TOP_remove_custody_row = {
+	if = {
+		limit = { check_variable = { TOP_custody_kinds^TOP_custody_index = 1 } }
+		set_temp_variable = { top_release = TOP_custody_sequences^TOP_custody_index }
+		var:TOP_custody_victims^TOP_custody_index = {
+			if = {
+				limit = { check_variable = { TOP_held_case = top_release } check_variable = { TOP_captor = PREV } }
+				TOP_release_leader = yes
+			}
+		}
+	}
 	remove_from_array = { array = TOP_custody_victims index = TOP_custody_index }
 	remove_from_array = { array = TOP_custody_kinds index = TOP_custody_index }
 	remove_from_array = { array = TOP_custody_dates index = TOP_custody_index }
@@ -333,12 +336,14 @@ TOP_release_detainee = {
 TOP_offer_detainee_exchange = {
 	if = {
 		limit = { TOP_can_offer_exchange = yes }
-		save_event_target_as = top_exchange_captor
 		set_variable = { TOP_exchange_sequence = TOP_custody_sequences^TOP_selected_custody }
 		set_variable = { TOP_exchange_recipient = TOP_custody_victims^TOP_selected_custody }
+		add_to_variable = { TOP_exchange_ticket = 1 }
 		var:TOP_custody_victims^TOP_selected_custody = {
 			set_variable = { TOP_exchange_offer@PREV = PREV.TOP_exchange_sequence }
-			country_event = { id = top_person_cases.3 hours = 1 }
+			add_to_array = { TOP_inbox_captor = PREV }
+			add_to_array = { TOP_inbox_ticket = PREV.TOP_exchange_ticket }
+			if = { limit = { check_variable = { TOP_inbox_captor^num = 1 } } TOP_show_exchange = yes }
 		}
 	}
 }
@@ -370,7 +375,7 @@ TOP_close_exchange_offer = {
 # Runs in the country accepting the offer. Reads event_target:top_exchange_captor.
 TOP_accept_exchange = {
 	if = {
-		limit = { TOP_exchange_offer_valid = yes }
+		limit = { TOP_exchange_offer_valid = yes has_political_power > 49 }
 		event_target:top_exchange_captor = {
 			set_temp_variable = { TOP_custody_index = -1 }
 			for_loop_effect = {
@@ -393,11 +398,6 @@ TOP_accept_exchange = {
 		add_opinion_modifier = { target = event_target:top_exchange_captor modifier = negotiate_operative_release }
 		TOP_close_exchange_offer = yes
 	}
-	else = {
-		event_target:top_exchange_captor = {
-			ROOT = { clear_variable = TOP_exchange_offer@PREV }
-		}
-	}
 }
 
 # Runs in the country declining the offer. Reads event_target:top_exchange_captor.
@@ -407,4 +407,18 @@ TOP_decline_exchange = {
 		add_opinion_modifier = { target = PREV modifier = rejected_negotiate_operative_release }
 	}
 	TOP_close_exchange_offer = yes
+}
+
+# The letter at the front of the inbox owns its nonce until its popup closes.
+TOP_show_exchange = {
+	var:TOP_inbox_captor^0 = { save_event_target_as = top_exchange_captor }
+	country_event = { id = top_person_cases.3 hours = 1 }
+}
+TOP_advance_exchange = {
+	if = {
+		limit = { check_variable = { TOP_inbox_captor^num > 0 } }
+		remove_from_array = { array = TOP_inbox_captor index = 0 }
+		remove_from_array = { array = TOP_inbox_ticket index = 0 }
+		if = { limit = { check_variable = { TOP_inbox_captor^num > 0 } } TOP_show_exchange = yes }
+	}
 }

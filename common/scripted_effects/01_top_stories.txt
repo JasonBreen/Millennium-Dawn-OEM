@@ -1,0 +1,328 @@
+TOP_receive_records = {
+	if = { limit = { TOP_enabled = no } country_event = brazil.46 }
+	else_if = {
+		limit = { NOT = { has_country_flag = TOP_records_received } NOT = { has_war_with = BRA } }
+		set_temp_variable = { top_record_restore = TOP_row }
+		if = {
+			limit = { has_variable = TOP_running@BRA }
+			set_variable = { TOP_row = TOP_running@BRA }
+		}
+		if = {
+			limit = { has_variable = TOP_running@BRA check_variable = { TOP_family^TOP_row = 4 } }
+			TOP_unlock_assignment = yes
+			set_variable = { TOP_phase^TOP_row = 2 }
+			set_temp_variable = { top_due = global.num_days }
+			add_to_temp_variable = { top_due = 150 }
+			set_variable = { TOP_due^TOP_row = top_due }
+
+		}
+		else = {
+			add_to_variable = { global.TOP_case_count = 1 }
+			set_temp_variable = { top_id = global.TOP_case_count }
+			set_temp_variable = { top_family = 4 }
+			set_temp_variable = { top_phase = 2 }
+			set_temp_variable = { top_target = BRA }
+			set_temp_variable = { top_due = global.num_days }
+			add_to_temp_variable = { top_due = 150 }
+			TOP_add_record = yes
+
+		}
+		set_variable = { TOP_sender^TOP_row = BRA }
+
+		TOP_file_records = yes
+		set_variable = { TOP_row = top_record_restore }
+	}
+}
+TOP_file_records = {
+	set_country_flag = TOP_records_received
+	set_variable = { TOP_highway_row = TOP_row }
+	set_variable = { TOP_story^TOP_row = 1 }
+	set_variable = { TOP_confidence^TOP_row = 3 }
+	set_variable = { TOP_certainty^TOP_row = 1 }
+	set_variable = { TOP_roots^TOP_row = 1 }
+	set_variable = { TOP_deception^TOP_row = 0 }
+	set_variable = { TOP_facts^TOP_row = 0 }
+
+	if = {
+		limit = { BRA = { has_variable = TOP_highway_date } }
+		set_variable = { TOP_act_date^TOP_row = BRA.TOP_highway_date }
+		set_variable = { TOP_act^TOP_row = BRA.TOP_highway_day }
+
+	}
+	country_event = brazil.46
+}
+
+TOP_story_result = {
+	if = {
+		limit = { check_variable = { TOP_family^TOP_row = 4 } TOP_car_wash_pending = yes var:TOP_subject^TOP_row = { original_tag = BRA } }
+		set_country_flag = TOP_independent_records
+		TOP_file_records = yes
+	}
+	else_if = {
+		limit = {
+			check_variable = { TOP_family^TOP_row = 1 }
+			has_variable = TOP_held_case
+			check_variable = { TOP_subject^TOP_row = TOP_captor }
+		}
+		set_variable = { TOP_story^TOP_row = 13 }
+
+	}
+	else_if = {
+		limit = {
+			check_variable = { TOP_family^TOP_row = 1 }
+			original_tag = HOL
+			var:TOP_subject^TOP_row = { original_tag = SIE exists = yes }
+			has_global_flag = HOL_bolle_jos_at_large NOT = { has_global_flag = HOL_bolle_jos_resolved } SIE = { has_country_flag = HOL_bolle_jos_sheltered }
+			NOT = { has_country_flag = TOP_done_2 }
+		}
+		set_variable = { TOP_story^TOP_row = 2 }
+	}
+	else_if = {
+		limit = {
+			check_variable = { TOP_family^TOP_row = 2 }
+			original_tag = HEZ
+			var:TOP_subject^TOP_row = { original_tag = SYR exists = yes }
+			has_country_flag = HEZ_Infiltrated_by_SYR
+			NOT = { has_country_flag = TOP_done_3 }
+		}
+		set_variable = { TOP_story^TOP_row = 3 }
+	}
+	else_if = {
+		limit = {
+			check_variable = { TOP_family^TOP_row = 3 }
+			original_tag = USA
+			var:TOP_subject^TOP_row = { original_tag = AFG exists = yes }
+			has_global_flag = GLOBAL_bin_laden_at_large
+			NOT = { has_country_flag = TOP_done_4 }
+		}
+		set_variable = { TOP_story^TOP_row = 4 }
+	}
+	else_if = {
+		limit = {
+			check_variable = { TOP_family^TOP_row = 5 }
+			original_tag = USA
+			var:TOP_subject^TOP_row = { original_tag = PER exists = yes }
+			PER = { TOP_soleimani_serves_here = yes }
+			NOT = { has_country_flag = TOP_done_5 }
+		}
+		set_variable = { TOP_story^TOP_row = 5 }
+	}
+	else_if = {
+		limit = {
+			check_variable = { TOP_family^TOP_row = 6 }
+			original_tag = USA
+			var:TOP_subject^TOP_row = { original_tag = CHI exists = yes }
+			sv_pc_review = yes check_variable = { global.sv_pc_deadline > global.num_days }
+			NOT = { has_country_flag = TOP_done_6 }
+		}
+		set_variable = { TOP_story^TOP_row = 6 }
+	}
+	else_if = {
+		limit = {
+			check_variable = { TOP_family^TOP_row = 1 }
+			original_tag = PRU
+			var:TOP_subject^TOP_row = { original_tag = CHL exists = yes }
+			date > 2005.11.5 date < 2007.10.1 NOT = { has_country_leader = { name = "Alberto Fujimori" ruling_only = yes } }
+			NOT = { has_country_flag = TOP_done_7 }
+		}
+		set_variable = { TOP_story^TOP_row = 7 }
+	}
+	else_if = {
+		limit = {
+			check_variable = { TOP_family^TOP_row = 2 }
+			original_tag = USA
+			var:TOP_subject^TOP_row = { original_tag = SOV exists = yes }
+			date > 2010.6.1 date < 2011.1.1
+			NOT = { has_country_flag = TOP_done_8 }
+		}
+		set_variable = { TOP_story^TOP_row = 8 }
+	}
+	else_if = {
+		limit = {
+			check_variable = { TOP_family^TOP_row = 3 }
+			original_tag = SPR
+			var:TOP_subject^TOP_row = { original_tag = MOR exists = yes }
+			date > 2004.3.10 date < 2006.1.1
+			NOT = { has_country_flag = TOP_done_9 }
+		}
+		set_variable = { TOP_story^TOP_row = 9 }
+	}
+	else_if = {
+		limit = {
+			check_variable = { TOP_family^TOP_row = 4 }
+			original_tag = PAK
+			var:TOP_subject^TOP_row = { original_tag = PAN exists = yes }
+			date > 2016.4.2 date < 2019.1.1
+			NOT = { has_country_flag = TOP_done_10 }
+		}
+		set_variable = { TOP_story^TOP_row = 10 }
+	}
+	else_if = {
+		limit = {
+			check_variable = { TOP_family^TOP_row = 5 }
+			original_tag = ENG
+			var:TOP_subject^TOP_row = { original_tag = IRQ exists = yes }
+			date > 2002.1.1 date < 2004.1.1 NOT = { has_war_with = IRQ }
+			NOT = { has_country_flag = TOP_done_11 }
+		}
+		set_variable = { TOP_story^TOP_row = 11 }
+	}
+	else_if = {
+		limit = {
+			check_variable = { TOP_family^TOP_row = 6 }
+			original_tag = USA
+			var:TOP_subject^TOP_row = { original_tag = CHI exists = yes }
+			date > 2019.5.15 date < 2024.1.1
+			NOT = { has_country_flag = TOP_done_12 }
+		}
+		set_variable = { TOP_story^TOP_row = 12 }
+	}
+}
+TOP_story_verified = {
+	if = {
+		limit = { check_variable = { TOP_story^TOP_row = 13 } has_variable = TOP_held_case check_variable = { TOP_subject^TOP_row = TOP_captor } }
+		TOP_recover_subject = yes
+	}
+	else_if = {
+		limit = {
+			check_variable = { TOP_story^TOP_row = 2 }
+			check_variable = { TOP_family^TOP_row = 1 }
+			original_tag = HOL
+			var:TOP_subject^TOP_row = { original_tag = SIE exists = yes }
+			has_global_flag = HOL_bolle_jos_at_large NOT = { has_global_flag = HOL_bolle_jos_resolved } SIE = { has_country_flag = HOL_bolle_jos_sheltered }
+			NOT = { has_country_flag = TOP_done_2 }
+		}
+		set_country_flag = TOP_done_2
+		SIE = { set_country_flag = HOL_bolle_jos_located_by@PREV add_to_variable = { HOL_bolle_jos_pressure = 1 } }
+	}
+	else_if = {
+		limit = {
+			check_variable = { TOP_story^TOP_row = 3 }
+			check_variable = { TOP_family^TOP_row = 2 }
+			original_tag = HEZ
+			var:TOP_subject^TOP_row = { original_tag = SYR exists = yes }
+			has_country_flag = HEZ_Infiltrated_by_SYR
+			NOT = { has_country_flag = TOP_done_3 }
+		}
+		set_country_flag = TOP_done_3
+		country_event = SyriaDecisions.9
+	}
+	else_if = {
+		limit = {
+			check_variable = { TOP_story^TOP_row = 4 }
+			check_variable = { TOP_family^TOP_row = 3 }
+			original_tag = USA
+			var:TOP_subject^TOP_row = { original_tag = AFG exists = yes }
+			has_global_flag = GLOBAL_bin_laden_at_large
+			NOT = { has_country_flag = TOP_done_4 }
+		}
+		set_country_flag = TOP_done_4
+		set_country_flag = { flag = TOP_witnesses days = 120 }
+	}
+	else_if = {
+		limit = {
+			check_variable = { TOP_story^TOP_row = 5 }
+			check_variable = { TOP_family^TOP_row = 5 }
+			original_tag = USA
+			var:TOP_subject^TOP_row = { original_tag = PER exists = yes }
+			PER = { TOP_soleimani_serves_here = yes }
+			NOT = { has_country_flag = TOP_done_5 }
+		}
+		set_country_flag = TOP_done_5
+		set_country_flag = { flag = TOP_command_review days = 120 }
+	}
+	else_if = {
+		limit = {
+			check_variable = { TOP_story^TOP_row = 6 }
+			check_variable = { TOP_family^TOP_row = 6 }
+			original_tag = USA
+			var:TOP_subject^TOP_row = { original_tag = CHI exists = yes }
+			sv_pc_review = yes check_variable = { global.sv_pc_deadline > global.num_days }
+			NOT = { has_country_flag = TOP_done_6 }
+		}
+		set_country_flag = TOP_done_6
+		sv_pc_terms = yes
+	}
+	else_if = {
+		limit = {
+			check_variable = { TOP_story^TOP_row = 7 }
+			check_variable = { TOP_family^TOP_row = 1 }
+			original_tag = PRU
+			var:TOP_subject^TOP_row = { original_tag = CHL exists = yes }
+			date > 2005.11.5 date < 2007.10.1 NOT = { has_country_leader = { name = "Alberto Fujimori" ruling_only = yes } }
+			NOT = { has_country_flag = TOP_done_7 }
+		}
+		set_country_flag = TOP_done_7
+		set_country_flag = TOP_extradition_request CHL = { country_event = { id = top_service.2 days = 7 } }
+	}
+	else_if = {
+		limit = {
+			check_variable = { TOP_story^TOP_row = 8 }
+			check_variable = { TOP_family^TOP_row = 2 }
+			original_tag = USA
+			var:TOP_subject^TOP_row = { original_tag = SOV exists = yes }
+			date > 2010.6.1 date < 2011.1.1
+			NOT = { has_country_flag = TOP_done_8 }
+		}
+		set_country_flag = TOP_done_8
+		set_country_flag = { flag = TOP_exchange_window days = 90 } SOV = { country_event = { id = top_service.3 days = 3 } }
+	}
+	else_if = {
+		limit = {
+			check_variable = { TOP_story^TOP_row = 9 }
+			check_variable = { TOP_family^TOP_row = 3 }
+			original_tag = SPR
+			var:TOP_subject^TOP_row = { original_tag = MOR exists = yes }
+			date > 2004.3.10 date < 2006.1.1
+			NOT = { has_country_flag = TOP_done_9 }
+		}
+		set_country_flag = TOP_done_9
+		set_country_flag = { flag = TOP_vigilance days = 365 } MOR = { set_country_flag = { flag = TOP_vigilance days = 365 } }
+	}
+	else_if = {
+		limit = {
+			check_variable = { TOP_story^TOP_row = 10 }
+			check_variable = { TOP_family^TOP_row = 4 }
+			original_tag = PAK
+			var:TOP_subject^TOP_row = { original_tag = PAN exists = yes }
+			date > 2016.4.2 date < 2019.1.1
+			NOT = { has_country_flag = TOP_done_10 }
+		}
+		set_country_flag = TOP_done_10
+		if = { limit = { check_variable = { TOP_official^TOP_row = country_leader } has_elections = yes } add_stability = -0.03 add_political_power = -20 } else = { add_political_power = 10 }
+	}
+	else_if = {
+		limit = {
+			check_variable = { TOP_story^TOP_row = 11 }
+			check_variable = { TOP_family^TOP_row = 5 }
+			original_tag = ENG
+			var:TOP_subject^TOP_row = { original_tag = IRQ exists = yes }
+			date > 2002.1.1 date < 2004.1.1 NOT = { has_war_with = IRQ }
+			NOT = { has_country_flag = TOP_done_11 }
+		}
+		set_country_flag = TOP_done_11
+		set_variable = { TOP_dissent^TOP_row = 1 } add_war_support = -0.02
+	}
+	else_if = {
+		limit = {
+			check_variable = { TOP_story^TOP_row = 12 }
+			check_variable = { TOP_family^TOP_row = 6 }
+			original_tag = USA
+			var:TOP_subject^TOP_row = { original_tag = CHI exists = yes }
+			date > 2019.5.15 date < 2024.1.1
+			NOT = { has_country_flag = TOP_done_12 }
+		}
+		set_country_flag = TOP_done_12
+		set_country_flag = { flag = TOP_export_review days = 180 } add_political_power = 10 CHI = { add_political_power = -5 }
+	}
+
+	else_if = {
+		limit = { check_variable = { TOP_story^TOP_row = 0 } }
+		if = { limit = { check_variable = { TOP_family^TOP_row = 1 } } add_political_power = 3 }
+		else_if = { limit = { check_variable = { TOP_family^TOP_row = 2 } } set_country_flag = { flag = TOP_vigilance days = 120 } }
+		else_if = { limit = { check_variable = { TOP_family^TOP_row = 3 } } add_stability = 0.002 }
+		else_if = { limit = { check_variable = { TOP_family^TOP_row = 4 } } add_political_power = 5 }
+		else_if = { limit = { check_variable = { TOP_family^TOP_row = 5 } } add_war_support = 0.003 }
+		else = { add_political_power = 4 }
+	}
+}

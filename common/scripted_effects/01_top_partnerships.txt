@@ -1,0 +1,169 @@
+TOP_invite = {
+	set_temp_variable = { top_author = THIS }
+	set_temp_variable = { top_id = TOP_id^TOP_row }
+	set_temp_variable = { top_agency = TOP_public_subject }
+	set_temp_variable = { top_row_link = TOP_row }
+	set_temp_variable = { top_share_case = TOP_subject^TOP_row }
+	set_temp_variable = { top_share_family = TOP_family^TOP_row }
+	if = {
+		limit = { check_variable = { TOP_restriction^TOP_row > 0 } }
+		set_variable = { TOP_responsibility^TOP_row = 1 }
+		var:TOP_sender^TOP_row = {
+			random = {
+				chance = 55
+				set_temp_variable = { top_save_leak = TOP_row }
+				set_temp_variable = { top_old_serial = top_id }
+				add_to_variable = { global.TOP_case_count = 1 }
+				set_temp_variable = { top_id = global.TOP_case_count }
+				set_temp_variable = { top_family = 2 }
+				set_temp_variable = { top_phase = 2 }
+				set_temp_variable = { top_target = top_author }
+				set_temp_variable = { top_due = global.num_days }
+				add_to_temp_variable = { top_due = 90 }
+				TOP_add_record = yes
+				set_variable = { TOP_parent^TOP_row = top_old_serial }
+				set_variable = { TOP_confidence^TOP_row = 1 }
+				set_variable = { TOP_roots^TOP_row = 1 }
+				set_variable = { TOP_reason^TOP_row = 7 }
+
+				random = { chance = 25 TOP_false_lead = yes }
+				set_temp_variable = { top_id = top_old_serial }
+				set_variable = { TOP_row = top_save_leak }
+				TOP_alert_desk = yes
+			}
+		}
+	}
+	set_temp_variable = { top_action = 6 }
+	TOP_log_decision = yes
+
+	var:top_agency = {
+		set_temp_variable = { top_save_row = TOP_row }
+		set_temp_variable = { top_family = top_share_family }
+		set_temp_variable = { top_phase = 11 }
+		set_temp_variable = { top_target = top_share_case }
+		set_temp_variable = { top_due = global.num_days }
+		add_to_temp_variable = { top_due = 28 }
+		TOP_add_record = yes
+		set_variable = { TOP_sender^TOP_row = top_author }
+		set_variable = { TOP_index^TOP_row = top_row_link }
+		set_variable = { TOP_protected^TOP_row = 1 }
+
+		set_variable = { TOP_row = top_save_row }
+		TOP_alert_desk = yes
+	}
+}
+TOP_accept_liaison = {
+	if = {
+		limit = { TOP_live_offer = yes }
+		set_temp_variable = { top_link = TOP_index^TOP_row }
+		set_temp_variable = { top_partner = TOP_sender^TOP_row }
+		var:top_partner = {
+			set_temp_variable = { top_copy_origin = TOP_origin^top_link }
+			set_temp_variable = { top_copy_source = TOP_source^top_link }
+			set_temp_variable = { top_copy_act = TOP_act^top_link }
+			set_temp_variable = { top_copy_act_date = TOP_act_date^top_link }
+			set_temp_variable = { top_copy_confidence = TOP_confidence^top_link }
+			set_temp_variable = { top_copy_deception = TOP_deception^top_link }
+			set_temp_variable = { top_copy_facts = TOP_facts^top_link }
+			set_temp_variable = { top_copy_severity = TOP_severity^top_link }
+			set_temp_variable = { top_copy_level = TOP_level^top_link }
+			set_temp_variable = { top_copy_certainty = TOP_certainty^top_link }
+			set_temp_variable = { top_copy_dissent = TOP_dissent^top_link }
+
+			set_variable = { TOP_joint^top_link = PREV }
+			add_to_variable = { TOP_trust@PREV = 1 }
+		}
+		set_variable = { TOP_origin^TOP_row = top_copy_origin }
+		set_variable = { TOP_source^TOP_row = top_copy_source }
+		set_variable = { TOP_act^TOP_row = top_copy_act }
+		set_variable = { TOP_act_date^TOP_row = top_copy_act_date }
+		set_variable = { TOP_confidence^TOP_row = top_copy_confidence }
+		set_variable = { TOP_deception^TOP_row = top_copy_deception }
+		set_variable = { TOP_facts^TOP_row = top_copy_facts }
+		set_variable = { TOP_severity^TOP_row = top_copy_severity }
+		set_variable = { TOP_level^TOP_row = top_copy_level }
+		set_variable = { TOP_certainty^TOP_row = top_copy_certainty }
+		set_variable = { TOP_dissent^TOP_row = top_copy_dissent }
+		set_variable = { TOP_phase^TOP_row = 2 }
+		set_temp_variable = { top_due = global.num_days }
+		add_to_temp_variable = { top_due = 120 }
+		set_variable = { TOP_due^TOP_row = top_due }
+		set_variable = { TOP_restriction^TOP_row = 1 }
+		set_variable = { TOP_roots^TOP_row = 1 }
+		set_variable = { TOP_protected^TOP_row = 0 }
+		set_variable = { TOP_scope^TOP_row = top_terms }
+		set_variable = { TOP_joint^TOP_row = top_partner }
+		set_variable = { TOP_learned^TOP_row = global.num_days }
+
+		if = {
+			limit = { check_variable = { top_terms > 1 } }
+			TOP_assign_staff = yes
+		}
+		add_to_variable = { TOP_trust@var:top_partner = 1 }
+		set_temp_variable = { top_action = 7 }
+		TOP_log_decision = yes
+
+	}
+}
+TOP_quit_liaison = {
+	set_temp_variable = { top_friend = TOP_joint^TOP_row }
+	set_temp_variable = { top_serial = TOP_id^TOP_row }
+	var:top_friend = {
+		for_loop_effect = {
+			start = 0
+			end = TOP_active^num
+			value = top_friend_idx
+			set_temp_variable = { top_remote = TOP_active^top_friend_idx }
+			if = {
+				limit = {
+					check_variable = { TOP_id^top_remote = top_serial }
+					check_variable = { TOP_joint^top_remote = PREV }
+				}
+				set_variable = { TOP_joint^top_remote = 0 }
+				set_variable = { TOP_scope^top_remote = 0 }
+				if = {
+					limit = { check_variable = { TOP_staff^top_remote > 0 } }
+					set_variable = { TOP_staff^top_remote = 0 }
+					subtract_from_variable = { TOP_assigned = 1 }
+				}
+			}
+		}
+	}
+	TOP_release_staff = yes
+	set_variable = { TOP_joint^TOP_row = 0 }
+	set_variable = { TOP_scope^TOP_row = 0 }
+	set_temp_variable = { top_action = 8 }
+	TOP_log_decision = yes
+
+}
+
+TOP_pass_correction = {
+	if = {
+		limit = { NOT = { check_variable = { TOP_joint^TOP_row = 0 } } }
+		set_temp_variable = { top_serial = TOP_source^TOP_row }
+		set_temp_variable = { top_result = TOP_certainty^TOP_row }
+		var:TOP_joint^TOP_row = {
+			for_loop_effect = {
+				start = 0
+				end = TOP_active^num
+				value = top_partner_cursor
+				set_temp_variable = { top_update = TOP_active^top_partner_cursor }
+				if = {
+					limit = { check_variable = { TOP_source^top_update = top_serial } check_variable = { TOP_joint^top_update = PREV } check_variable = { TOP_phase^top_update = 2 } }
+					if = {
+						limit = { check_variable = { top_result = 1 } }
+						set_variable = { TOP_confidence^top_update = 3 }
+						set_variable = { TOP_certainty^top_update = 1 }
+					}
+					else = {
+						set_variable = { TOP_confidence^top_update = 0 }
+						set_variable = { TOP_dissent^top_update = 1 }
+						set_variable = { TOP_certainty^top_update = 0 }
+						set_variable = { TOP_evidence^top_update = 1 }
+					}
+					TOP_alert_desk = yes
+				}
+			}
+		}
+	}
+}

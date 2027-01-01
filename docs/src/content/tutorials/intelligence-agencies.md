@@ -1,30 +1,36 @@
 ---
 title: Intelligence Agencies
-description: Stub guide to what Millennium Dawn adds to intelligence agencies
+description: Running investigations, managing the service and handling diplomatic crises
 ---
-
-This page is a stub. It covers the basics and will grow.
 
 Intelligence agencies, operatives, and operations come from the La Résistance expansion and work as they do in the base game. Millennium Dawn adds its own agency upgrades and operations. Agency upgrades are selected manually in the Intelligence Agency window.
 
 ## Targeted Operations
 
-The Targeted Operations game rule adds player-only agency operations against real people. Each subject has a Capture and a Kill operation, listed in the Intelligence Agency when you have a network in the target country.
+Open **Intelligence Case Desk** in Decisions or **Case Desk** in the agency window. Every country has a National Service from the beginning. La Résistance adds native operations and operatives. The service that accepts an assignment keeps it until completion or withdrawal, even when an agency opens.
 
-- **Limited Sandbox** (default) allows only authored targets: Osama bin Laden while he is at large in his hideout country, Qasem Soleimani in Iran, or in Hezbollah once the IRGC generals have fled there, and the leader of the Islamic State.
-- **Full Sandbox** also allows the current leader of any country. Removing a leader can break country content written around them.
-- **Off** hides these operations.
+### Start an investigation
 
-An operation resolves only if its target is still there at completion. The same person must still lead the country under the same governing party. Otherwise the team withdraws and nothing happens.
+1. Choose **New assignment**, a country and a subject. One National Service investigation costs 10 political power and takes 49 days, plus up to one weekly update. A team can work on only one assignment at a time.
+2. Check **Case files** for the report. A warning on the other side can lead to protection, a quiet trace or deception. If your team notices, **Defense** lets you adapt. Check a source for 5 political power or follow a lead to an organization, institution or possible sponsor.
+3. Use **Liaison** to invite another government. Even rivals can agree to share a specific file. Reading, contributing a team and authorizing joint work are separate terms. Forwarding a restricted report can cost trust. A second copy of one report adds no independent evidence.
+4. **Most urgent** selects a pending decision. **Active / All** includes closed files. **Timeline** shows what the government knew when it acted. **Reports / custody** opens political reports, investigations and detainee actions.
 
-While an exchange offer waits for an answer, that detainee's other actions are locked. You can withdraw the offer at any time.
+As Peru, investigate Brazil through political intelligence after the funded highway contracts reach the Car Wash inquiry. If Brazil withheld the records, your investigators can bring them home. Decide whether to audit. Receiving those contracts again cannot grant a second audit.
 
-Political Reports holds two more sections:
+### Control the service
 
-- **Custody** lists the people your capture operations seized. You can interrogate each detainee once for a political report and intelligence on their country. You can also put them on trial, offer them back to their country in exchange for Political Power, or release them.
-- **Investigations** lists attacks on your own soil. Each investigation finishes 14 days after the attack. It may find nothing, credible evidence, or confirmation of the service responsible.
+**Orders** switches between direct control, delegation by file and standing orders. Choose permissions and a per-file limit. Reserve a sensitive file even under standing orders. Leadership operations, public accusations and military action require personal orders. The service cannot approve them when a request expires.
 
-Exposure has consequences. Credible or confirmed evidence angers the target country. A confirmed attack on a national leader gives that country a war goal against you.
+**Off** disables Targeted Operations. Player and AI governments have independent limits on incumbent leadership operations. **Protected** permits authored targets only. **Wartime** permits enemy governments during a war. **Strategic**, the default, also recognizes a major crisis or serious rivalry. **Unrestricted** removes this political restriction. Designations cost 80 political power and last one year. A previous grievance alone cannot justify targeting the next leader. A fresh hostile act must postdate the removal.
+
+An order against a leader costs 50 political power through the National Service. The person and party must still hold office at resolution. Capture can put a deputy in charge for up to 120 days. Release, exchange or recovery can restore the captive while the appointment is temporary. Elections and permanent succession stand. An outstanding exchange locks the detainee until the offer is answered or withdrawn.
+
+### Handle a crisis
+
+An incident can be genuine while the attribution is wrong. **Cabinet** allows public accusations on unconfirmed intelligence. Allow the accused 28 days to reply. Domestic approval depends on the government. A verified severe incident allows a 35-day emergency window at a cost of 75 political power and 4% stability. Emergency powers trigger a review after 42 days.
+
+A mandate lasts 21 days. A limited response and a declaration of war are separate final choices. Disclosure, private compensation and concealment have different consequences. Concealment risks a leak or a later investigation. Settling an intelligence dispute never ends a war automatically.
 
 ## Related Documentation
 
