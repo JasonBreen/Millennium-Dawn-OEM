@@ -155,7 +155,42 @@ world_market_rule_on_stake = {
 		}
 		if = {
 			limit = { is_ai = no }
+			set_variable = { world_market_ruled_asset = market_asset }
+			set_variable = { world_market_ruled_venue = global.world_market_asset_venue^market_asset }
+			set_temp_variable = { market_reprisal_home = THIS.id }
+			set_temp_variable = { market_reprisal_cap = 0 }
+			PREV = { world_market_reprisal_scan = yes }
+			set_variable = { world_market_reprisal_stakes = market_reprisal_count }
 			country_event = { id = world_markets.7 hours = 6 }
+		}
+	}
+}
+
+# Effect: world_market_reprisal_scan
+# Purpose: Counts the scoped holder's disclosed stakes on exchanges one government hosts that
+# it has not yet capped or forced out, and caps them when told to.
+# Parameters:
+# - market_reprisal_home: id of the government that hosts the exchanges.
+# - market_reprisal_cap: 1 to cap each stake found, 0 to count only.
+# Output: market_reprisal_count
+world_market_reprisal_scan = {
+	set_temp_variable = { market_reprisal_count = 0 }
+	for_each_loop = {
+		array = world_market_stake_pct
+		index = market_reprisal_asset
+		value = market_reprisal_stake
+		set_temp_variable = { market_reprisal_venue = global.world_market_asset_venue^market_reprisal_asset }
+		if = {
+			limit = {
+				check_variable = { market_reprisal_stake > 4.999 }
+				check_variable = { global.world_market_home^market_reprisal_venue = market_reprisal_home }
+				check_variable = { world_market_stake_status^market_reprisal_asset < 4 }
+			}
+			add_to_temp_variable = { market_reprisal_count = 1 }
+			if = {
+				limit = { check_variable = { market_reprisal_cap = 1 } }
+				set_variable = { world_market_stake_status^market_reprisal_asset = 4 }
+			}
 		}
 	}
 }

@@ -24,6 +24,11 @@ WORLD_ASSETS = {
     "15": "Paris Bourse basket",
     "17": "Stock Exchange of Hong Kong basket",
     "19": "Korea Stock Exchange basket",
+    "21": "Toronto Stock Exchange basket",
+    "23": "Sao Paulo Stock Exchange basket",
+    "25": "Shanghai Stock Exchange basket",
+    "27": "Taiwan Stock Exchange basket",
+    "29": "New York Stock Exchange basket",
 }
 FIELDS = ("week", "week_ending", "asset", "close_usd", "weekly_return_pct")
 ROW = re.compile(
@@ -76,7 +81,7 @@ def archive_rows(source: Path) -> list[tuple[int, str, str, str, str]]:
                         companies = {
                             r["asset_id"]: r["name"]
                             for r in csv.DictReader(catalog)
-                            if int(r["asset_id"]) >= 10
+                            if r["asset_id"] != "2"
                         }
                 names = companies if kind == "SHARE" else assets
                 if (

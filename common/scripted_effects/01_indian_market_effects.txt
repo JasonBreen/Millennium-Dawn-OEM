@@ -1,10 +1,17 @@
 # Buy and sell 0.5% away from the quote.
 @world_market_buy_factor = 1.005
 @world_market_sell_factor = 0.995
+# An order moves a company's quote by this many percent for each percent of the company it
+# trades, up to the cap, and fills at the moved quote. This share of the move fades each week.
+@world_market_impact = 0.5
+@world_market_impact_cap = 10
+@world_market_impact_fade = 0.5
 # Paid on market value every 13 weekly archives.
 @world_market_dividend_rate = 0.005
 @world_market_fire_sale_factor = 0.9
 @world_market_max_shares_k = 2000000
+# Quotes stay well inside the variable range.
+@world_market_quote_ceiling = 1000000
 # No government may hold more than this percentage of a company.
 @world_market_max_stake = 49
 # Weekly venue return in percent after the historical window.
@@ -19,6 +26,10 @@
 @world_market_developed_noise = 2.4
 @world_market_india_noise = 3.7
 @world_market_asia_noise = 3.2
+# Share of its own crash that an exchange passes to the others.
+@world_market_spread_new_york = 0.6
+@world_market_spread_major = 0.25
+@world_market_spread_minor = 0.1
 # The NSE basket tracks the BSE return with its own small weekly spread.
 @world_market_nse_spread = 0.5
 @world_market_company_noise = 3
@@ -55,8 +66,10 @@ indian_market_advance_day = {
 		add_to_array = { global.indian_market_inr = 5209.54 }
 		add_to_array = { global.indian_market_inr = 1482.15 }
 		add_to_array = { global.indian_market_inr = 15625 }
+		world_market_venue_setup = yes
 		# Export order: BSE, NSE, Nasdaq, London and Tokyo baskets, Infosys, then the
-		# Frankfurt, Paris, Hong Kong and Seoul baskets.
+		# Frankfurt, Paris, Hong Kong, Seoul, Toronto, Sao Paulo, Shanghai, Taipei and
+		# New York baskets.
 		add_to_array = { global.world_market_archive_assets = 0 }
 		add_to_array = { global.world_market_archive_assets = 1 }
 		add_to_array = { global.world_market_archive_assets = 3 }
@@ -67,28 +80,35 @@ indian_market_advance_day = {
 		add_to_array = { global.world_market_archive_assets = 7 }
 		add_to_array = { global.world_market_archive_assets = 8 }
 		add_to_array = { global.world_market_archive_assets = 9 }
-		resize_array = { array = global.world_market_closed size = 10 value = 0 }
-		resize_array = { array = global.world_market_tape_change size = 10 value = 0 }
-		resize_array = { array = global.world_market_venue_return size = 10 value = 0 }
-		resize_array = { array = global.world_market_controls size = 10 value = 0 }
-		resize_array = { array = global.world_market_slumped size = 10 value = 0 }
-		resize_array = { array = global.world_market_support size = 10 value = 0 }
-		resize_array = { array = global.world_market_halt size = 10 value = 0 }
-		resize_array = { array = global.world_market_home size = 10 value = 0 }
-		resize_array = { array = global.world_market_trend size = 10 value = 0 }
-		resize_array = { array = global.world_market_pressure size = 10 value = 0 }
-		resize_array = { array = global.world_market_crash_left size = 10 value = 0 }
-		resize_array = { array = global.world_market_crash_size size = 10 value = 0 }
-		resize_array = { array = global.world_market_crash_rate size = 10 value = 0 }
-		resize_array = { array = global.world_market_crash_cause size = 10 value = 0 }
-		resize_array = { array = global.world_market_rebound_share size = 10 value = 0 }
-		resize_array = { array = global.world_market_rebound_weeks size = 10 value = 0 }
-		resize_array = { array = global.world_market_rebound_rate size = 10 value = 0 }
+		add_to_array = { global.world_market_archive_assets = 10 }
+		add_to_array = { global.world_market_archive_assets = 11 }
+		add_to_array = { global.world_market_archive_assets = 12 }
+		add_to_array = { global.world_market_archive_assets = 13 }
+		add_to_array = { global.world_market_archive_assets = 14 }
+		resize_array = { array = global.world_market_closed size = global.world_market_seat^num value = 0 }
+		resize_array = { array = global.world_market_tape_change size = global.world_market_seat^num value = 0 }
+		resize_array = { array = global.world_market_venue_return size = global.world_market_seat^num value = 0 }
+		resize_array = { array = global.world_market_controls size = global.world_market_seat^num value = 0 }
+		resize_array = { array = global.world_market_slumped size = global.world_market_seat^num value = 0 }
+		resize_array = { array = global.world_market_support size = global.world_market_seat^num value = 0 }
+		resize_array = { array = global.world_market_halt size = global.world_market_seat^num value = 0 }
+		resize_array = { array = global.world_market_home size = global.world_market_seat^num value = 0 }
+		resize_array = { array = global.world_market_trend size = global.world_market_seat^num value = 0 }
+		resize_array = { array = global.world_market_pressure size = global.world_market_seat^num value = 0 }
+		resize_array = { array = global.world_market_crash_left size = global.world_market_seat^num value = 0 }
+		resize_array = { array = global.world_market_crash_size size = global.world_market_seat^num value = 0 }
+		resize_array = { array = global.world_market_crash_rate size = global.world_market_seat^num value = 0 }
+		resize_array = { array = global.world_market_crash_cause size = global.world_market_seat^num value = 0 }
+		resize_array = { array = global.world_market_rebound_share size = global.world_market_seat^num value = 0 }
+		resize_array = { array = global.world_market_rebound_weeks size = global.world_market_seat^num value = 0 }
+		resize_array = { array = global.world_market_rebound_rate size = global.world_market_seat^num value = 0 }
 		# Eight weekly colour cells for each basket asset, oldest first.
-		resize_array = { array = global.world_market_strip size = 80 value = 1 }
-		resize_array = { array = global.world_wire_lamp size = 10 value = 1 }
+		set_temp_variable = { market_cells = { value = global.world_market_seat^num multiply = 8 } }
+		resize_array = { array = global.world_market_strip size = market_cells value = 1 }
+		resize_array = { array = global.world_wire_lamp size = global.world_market_seat^num value = 1 }
 		# Posted in reverse so the wire lists Nasdaq, London, Frankfurt, Paris, Tokyo,
-		# Hong Kong, Seoul, BSE, then NSE.
+		# Hong Kong, Seoul, BSE, then NSE. The wire holds twelve headlines, so the
+		# other exchanges report their weekly close on their tiles only.
 		add_to_array = { global.world_wire_venue_order = 1 }
 		add_to_array = { global.world_wire_venue_order = 0 }
 		add_to_array = { global.world_wire_venue_order = 9 }
@@ -100,6 +120,7 @@ indian_market_advance_day = {
 		add_to_array = { global.world_wire_venue_order = 3 }
 		set_variable = { global.world_market_oldest_week = 1 }
 		world_company_setup = yes
+		resize_array = { array = global.world_market_displaced size = global.indian_market_quotes^num value = 0 }
 		world_market_count_stakes = yes
 		world_bond_setup = yes
 		set_temp_variable = { market_inr_per_usd = 43.55 }
@@ -313,7 +334,7 @@ indian_market_publish_quote = {
 	set_variable = {
 		global.indian_market_quotes^market_asset = {
 			value = global.indian_market_inr^market_asset
-			divide = market_inr_per_usd
+			divide = { value = market_inr_per_usd max = 0.01 }
 			multiply = 100
 			round = yes
 			divide = 100
@@ -321,97 +342,92 @@ indian_market_publish_quote = {
 	}
 }
 
+# Effect: world_market_venue_setup
+# Purpose: The exchange table, one row per venue index. The seat is the country that governs
+# the exchange, and the regent governs it while the seat does not exist. Noise is the
+# half-width of each weekly draw in percent, and spread is the share of its own crash that
+# the exchange passes on. The NSE (1) copies Mumbai, and index 2 is the Infosys slot.
+world_market_venue_setup = {
+	# 0 Mumbai and 1 the NSE.
+	RAJ = {
+		add_to_array = { global.world_market_seat = THIS.id }
+		add_to_array = { global.world_market_seat = THIS.id }
+	}
+	add_to_array = { global.world_market_seat = 0 }
+	# 3 Nasdaq, 4 London, 5 Tokyo, 6 Frankfurt, 7 Paris, 8 Hong Kong, 9 Seoul.
+	USA = { add_to_array = { global.world_market_seat = THIS.id } }
+	ENG = { add_to_array = { global.world_market_seat = THIS.id } }
+	JAP = { add_to_array = { global.world_market_seat = THIS.id } }
+	GER = { add_to_array = { global.world_market_seat = THIS.id } }
+	FRA = { add_to_array = { global.world_market_seat = THIS.id } }
+	HKG = { add_to_array = { global.world_market_seat = THIS.id } }
+	KOR = { add_to_array = { global.world_market_seat = THIS.id } }
+	# 10 Toronto, 11 Sao Paulo, 12 Shanghai, 13 Taipei.
+	CAN = { add_to_array = { global.world_market_seat = THIS.id } }
+	BRA = { add_to_array = { global.world_market_seat = THIS.id } }
+	CHI = { add_to_array = { global.world_market_seat = THIS.id } }
+	TAI = { add_to_array = { global.world_market_seat = THIS.id } }
+	# 14 the New York Stock Exchange.
+	USA = { add_to_array = { global.world_market_seat = THIS.id } }
+	resize_array = { array = global.world_market_regent size = global.world_market_seat^num value = 0 }
+	# Hong Kong follows its own government once released, and China until then.
+	CHI = { set_variable = { global.world_market_regent^8 = THIS.id } }
+	resize_array = { array = global.world_market_noise size = global.world_market_seat^num value = @world_market_developed_noise }
+	set_variable = { global.world_market_noise^0 = @world_market_india_noise }
+	set_variable = { global.world_market_noise^8 = @world_market_asia_noise }
+	set_variable = { global.world_market_noise^9 = @world_market_asia_noise }
+	set_variable = { global.world_market_noise^11 = @world_market_india_noise }
+	set_variable = { global.world_market_noise^12 = @world_market_asia_noise }
+	set_variable = { global.world_market_noise^13 = @world_market_asia_noise }
+	resize_array = { array = global.world_market_spread size = global.world_market_seat^num value = @world_market_spread_minor }
+	set_variable = { global.world_market_spread^3 = @world_market_spread_new_york }
+	set_variable = { global.world_market_spread^14 = @world_market_spread_new_york }
+	set_variable = { global.world_market_spread^4 = @world_market_spread_major }
+	set_variable = { global.world_market_spread^5 = @world_market_spread_major }
+	set_variable = { global.world_market_spread^6 = @world_market_spread_major }
+	set_variable = { global.world_market_spread^7 = @world_market_spread_major }
+	set_variable = { global.world_market_spread^8 = @world_market_spread_major }
+}
+
 # Effect: world_market_simulate_week
 # Purpose: Moves every quote by one week after the historical window. Each home country's
 # growth, stability, war and default set its venue return. Companies add their own noise.
 world_market_simulate_week = {
-	set_temp_variable = { market_venue = 0 }
-	set_temp_variable = { market_signal = 0 }
-	set_temp_variable = { market_home_missing = 1 }
-	if = {
-		limit = { country_exists = RAJ }
-		set_temp_variable = { market_home_missing = 0 }
-		RAJ = { world_market_home_signal = yes }
+	for_each_loop = {
+		array = global.world_market_seat
+		index = market_venue
+		value = market_seat
+		# The NSE copies Mumbai below, and index 2 is the Infosys slot.
+		if = {
+			limit = {
+				check_variable = { market_seat > 0 }
+				NOT = { check_variable = { market_venue = 1 } }
+			}
+			set_temp_variable = { market_signal = 0 }
+			set_temp_variable = { market_home_missing = 1 }
+			if = {
+				limit = { var:market_seat = { exists = yes } }
+				set_temp_variable = { market_home_missing = 0 }
+				var:market_seat = { world_market_home_signal = yes }
+			}
+			else_if = {
+				limit = {
+					check_variable = { global.world_market_regent^market_venue > 0 }
+					var:global.world_market_regent^market_venue = { exists = yes }
+				}
+				set_temp_variable = { market_home_missing = 0 }
+				var:global.world_market_regent^market_venue = { world_market_home_signal = yes }
+			}
+			set_temp_variable = { market_noise = global.world_market_noise^market_venue }
+			world_market_venue_week = yes
+		}
 	}
-	set_temp_variable = { market_noise = @world_market_india_noise }
-	world_market_venue_week = yes
 	set_temp_variable_to_random = { var = market_draw_a min = -1 max = 1 }
 	set_temp_variable_to_random = { var = market_draw_b min = -1 max = 1 }
 	set_variable = { global.world_market_venue_return^1 = { value = market_draw_a add = market_draw_b multiply = @world_market_nse_spread add = global.world_market_venue_return^0 } }
 	set_variable = { global.world_market_closed^1 = global.world_market_closed^0 }
 	set_variable = { global.world_market_controls^1 = global.world_market_controls^0 }
 	set_variable = { global.world_market_home^1 = global.world_market_home^0 }
-	set_temp_variable = { market_venue = 3 }
-	set_temp_variable = { market_signal = 0 }
-	set_temp_variable = { market_home_missing = 1 }
-	if = {
-		limit = { country_exists = USA }
-		set_temp_variable = { market_home_missing = 0 }
-		USA = { world_market_home_signal = yes }
-	}
-	set_temp_variable = { market_noise = @world_market_developed_noise }
-	world_market_venue_week = yes
-	set_temp_variable = { market_venue = 4 }
-	set_temp_variable = { market_signal = 0 }
-	set_temp_variable = { market_home_missing = 1 }
-	if = {
-		limit = { country_exists = ENG }
-		set_temp_variable = { market_home_missing = 0 }
-		ENG = { world_market_home_signal = yes }
-	}
-	world_market_venue_week = yes
-	set_temp_variable = { market_venue = 5 }
-	set_temp_variable = { market_signal = 0 }
-	set_temp_variable = { market_home_missing = 1 }
-	if = {
-		limit = { country_exists = JAP }
-		set_temp_variable = { market_home_missing = 0 }
-		JAP = { world_market_home_signal = yes }
-	}
-	world_market_venue_week = yes
-	set_temp_variable = { market_venue = 6 }
-	set_temp_variable = { market_signal = 0 }
-	set_temp_variable = { market_home_missing = 1 }
-	if = {
-		limit = { country_exists = GER }
-		set_temp_variable = { market_home_missing = 0 }
-		GER = { world_market_home_signal = yes }
-	}
-	world_market_venue_week = yes
-	set_temp_variable = { market_venue = 7 }
-	set_temp_variable = { market_signal = 0 }
-	set_temp_variable = { market_home_missing = 1 }
-	if = {
-		limit = { country_exists = FRA }
-		set_temp_variable = { market_home_missing = 0 }
-		FRA = { world_market_home_signal = yes }
-	}
-	world_market_venue_week = yes
-	# Hong Kong follows its own government once released, and China until then.
-	set_temp_variable = { market_venue = 8 }
-	set_temp_variable = { market_signal = 0 }
-	set_temp_variable = { market_home_missing = 1 }
-	if = {
-		limit = { country_exists = HKG }
-		set_temp_variable = { market_home_missing = 0 }
-		HKG = { world_market_home_signal = yes }
-	}
-	else_if = {
-		limit = { country_exists = CHI }
-		set_temp_variable = { market_home_missing = 0 }
-		CHI = { world_market_home_signal = yes }
-	}
-	set_temp_variable = { market_noise = @world_market_asia_noise }
-	world_market_venue_week = yes
-	set_temp_variable = { market_venue = 9 }
-	set_temp_variable = { market_signal = 0 }
-	set_temp_variable = { market_home_missing = 1 }
-	if = {
-		limit = { country_exists = KOR }
-		set_temp_variable = { market_home_missing = 0 }
-		KOR = { world_market_home_signal = yes }
-	}
-	world_market_venue_week = yes
 	world_market_commodity_week = yes
 	world_market_tech_week = yes
 	world_market_crash_week = yes
@@ -429,8 +445,11 @@ world_market_simulate_week = {
 				limit = { check_variable = { global.world_market_asset_sector^market_asset > 0 } }
 				world_market_company_return = yes
 			}
+			set_temp_variable = { market_fade = { value = global.world_market_displaced^market_asset multiply = @world_market_impact_fade } }
+			subtract_from_temp_variable = { market_return = market_fade }
+			subtract_from_variable = { global.world_market_displaced^market_asset = market_fade }
 			clamp_temp_variable = { var = market_return min = -35 max = 20 }
-			set_variable = { global.indian_market_quotes^market_asset = { value = market_quote divide = 100 multiply = market_return add = market_quote max = 1 } }
+			set_variable = { global.indian_market_quotes^market_asset = { value = market_quote divide = 100 multiply = market_return add = market_quote clamp = { min = 1 max = @world_market_quote_ceiling } } }
 		}
 		set_variable = { global.world_market_change^market_asset = market_return }
 	}
@@ -444,7 +463,17 @@ world_market_simulate_week = {
 # Output: market_signal
 world_market_home_signal = {
 	set_variable = { global.world_market_home^market_venue = THIS.id }
-	set_variable = { world_market_home_venue = market_venue }
+	# A government that hosts two exchanges watches the more overheated one.
+	if = {
+		limit = {
+			OR = {
+				NOT = { has_variable = world_market_home_venue }
+				NOT = { check_variable = { global.world_market_home^world_market_home_venue = THIS.id } }
+				check_variable = { global.world_market_pressure^market_venue > global.world_market_pressure^world_market_home_venue }
+			}
+		}
+		set_variable = { world_market_home_venue = market_venue }
+	}
 	add_to_temp_variable = { market_signal = { value = last_quarter_gdp_growth_rate multiply = @world_market_growth_weight clamp = { min = -1.5 max = 1.5 } } }
 	add_to_temp_variable = { market_signal = { value = stability subtract = 0.5 multiply = @world_market_stability_weight } }
 	if = {
@@ -461,6 +490,11 @@ world_market_home_signal = {
 		if = {
 			limit = { NOT = { has_country_flag = world_market_default_shocked } }
 			set_country_flag = world_market_default_shocked
+			# Every exchange this government hosts takes the shock in the same week.
+			set_country_flag = { flag = world_market_default_shock_week value = 1 days = 1 }
+		}
+		if = {
+			limit = { has_country_flag = world_market_default_shock_week }
 			add_to_temp_variable = { market_signal = @world_market_default_shock }
 			set_temp_variable = { market_shocked = 1 }
 		}
@@ -588,7 +622,7 @@ world_market_tech_week = {
 world_market_policy_week = {
 	for_loop_effect = {
 		start = 0
-		end = 10
+		end = global.world_market_seat^num
 		value = market_venue
 		if = {
 			limit = { check_variable = { global.world_market_support^market_venue = 1 } }
@@ -628,7 +662,7 @@ world_market_policy_week = {
 world_market_mark_home_venues = {
 	for_loop_effect = {
 		start = 0
-		end = 10
+		end = global.world_market_seat^num
 		value = market_venue
 		if = {
 			limit = { world_market_is_venue_home = yes }
@@ -717,14 +751,14 @@ world_market_company_return = {
 
 # Effect: world_market_route_signal
 # Purpose: Adds the weekly drift from corporate-history routes the market rewards or punishes.
-# Covers Microsoft (10), Intel (12), Apple Computer (15) and Sony (22).
+# Covers Microsoft (15), Intel (17), Apple Computer (20), Sony (27) and IBM (66).
 # Parameters:
 # - market_asset: company asset index.
 # - market_return: company return in percent, increased by the drift.
 world_market_route_signal = {
 	set_temp_variable = { market_route = 0 }
 	if = {
-		limit = { check_variable = { market_asset = 10 } }
+		limit = { check_variable = { market_asset = 15 } }
 		USA = {
 			if = {
 				limit = { has_country_flag = USA_microsoft_cloud_commitment }
@@ -749,7 +783,7 @@ world_market_route_signal = {
 		}
 	}
 	else_if = {
-		limit = { check_variable = { market_asset = 12 } }
+		limit = { check_variable = { market_asset = 17 } }
 		USA = {
 			if = {
 				limit = { has_country_flag = USA_intel_efficiency_turn }
@@ -770,7 +804,7 @@ world_market_route_signal = {
 		}
 	}
 	else_if = {
-		limit = { check_variable = { market_asset = 15 } }
+		limit = { check_variable = { market_asset = 20 } }
 		USA = {
 			if = {
 				limit = { has_country_flag = USA_apple_retail_flywheel }
@@ -799,7 +833,7 @@ world_market_route_signal = {
 		}
 	}
 	else_if = {
-		limit = { check_variable = { market_asset = 22 } }
+		limit = { check_variable = { market_asset = 27 } }
 		JAP = {
 			if = {
 				limit = { has_country_flag = JAP_sony_sensor_pivot }
@@ -815,6 +849,39 @@ world_market_route_signal = {
 			}
 			if = {
 				limit = { has_country_flag = JAP_sony_proprietary_drm }
+				subtract_from_temp_variable = { market_route = @world_market_route_signal }
+			}
+		}
+	}
+	else_if = {
+		limit = { check_variable = { market_asset = 66 } }
+		USA = {
+			if = {
+				limit = { has_country_flag = USA_ibm_services_pivot }
+				add_to_temp_variable = { market_route = @world_market_route_signal }
+			}
+			if = {
+				limit = { has_country_flag = USA_ibm_pc_divested }
+				add_to_temp_variable = { market_route = @world_market_route_signal }
+			}
+			if = {
+				limit = { has_country_flag = USA_ibm_red_hat_acquired }
+				add_to_temp_variable = { market_route = @world_market_route_signal }
+			}
+			if = {
+				limit = { has_country_flag = USA_ibm_hardware_priority }
+				subtract_from_temp_variable = { market_route = @world_market_route_signal }
+			}
+			if = {
+				limit = { has_country_flag = USA_ibm_pc_retained }
+				subtract_from_temp_variable = { market_route = @world_market_route_signal }
+			}
+			if = {
+				limit = { has_country_flag = USA_ibm_watson_bet }
+				subtract_from_temp_variable = { market_route = @world_market_route_signal }
+			}
+			if = {
+				limit = { has_country_flag = USA_ibm_own_cloud }
 				subtract_from_temp_variable = { market_route = @world_market_route_signal }
 			}
 		}
@@ -966,7 +1033,8 @@ indian_market_fill_order = {
 }
 
 # Effect: world_market_buy
-# Purpose: Spends exactly the order amount and credits the shares it buys above the quote.
+# Purpose: Spends exactly the order amount and credits the shares it buys above the quote
+# that the order itself moves.
 # Parameters:
 # - market_asset (set by indian_market_fill_order): asset index.
 # - market_price (set by indian_market_fill_order): quote in US dollars.
@@ -974,7 +1042,10 @@ indian_market_fill_order = {
 # - market_order_m (set by indian_market_fill_order): order size in millions of US dollars.
 world_market_buy = {
 	set_temp_variable = { market_cash_bn = { value = market_order_m divide = 1000 } }
-	set_temp_variable = { market_shares_k = { value = market_order_m multiply = 1000 divide = market_price divide = @world_market_buy_factor } }
+	set_temp_variable = { market_shares_k = { value = market_order_m multiply = 1000 divide = { value = market_price max = 0.01 } divide = @world_market_buy_factor } }
+	set_temp_variable = { market_impact_side = 1 }
+	world_market_order_impact = yes
+	set_temp_variable = { market_shares_k = { value = market_order_m multiply = 1000 divide = { value = market_price max = 0.01 } divide = @world_market_buy_factor } }
 	set_temp_variable = { market_order_stake = 0 }
 	set_temp_variable = { market_new_stake = 0 }
 	set_temp_variable = { market_free_stake = 100 }
@@ -1018,6 +1089,7 @@ world_market_buy = {
 		set_temp_variable = { wire_asset = market_asset }
 		set_temp_variable = { wire_value = market_order_m }
 		world_wire_desk_post = yes
+		world_market_move_quote = yes
 	}
 }
 
@@ -1037,9 +1109,12 @@ world_market_sell = {
 		set_temp_variable = { market_shares_k = market_held_k }
 		if = {
 			limit = { check_variable = { market_order_m < -1 } }
-			set_temp_variable = { market_shares_k = { value = market_order_m multiply = -1000 divide = market_price min = market_held_k } }
+			set_temp_variable = { market_shares_k = { value = market_order_m multiply = -1000 divide = { value = market_price max = 0.01 } min = market_held_k } }
 		}
+		set_temp_variable = { market_impact_side = -1 }
+		world_market_order_impact = yes
 		world_market_sell_shares = yes
+		world_market_move_quote = yes
 	}
 }
 
@@ -1052,7 +1127,7 @@ world_market_sell = {
 # - market_held_k (set by indian_market_fill_order): current holding in thousands of shares, above 0.
 # - market_shares_k: thousands of shares to sell, at most the holding.
 world_market_sell_shares = {
-	set_variable = { world_market_cost_m^market_asset = { value = market_held_k subtract = market_shares_k divide = market_held_k multiply = world_market_cost_m^market_asset } }
+	set_variable = { world_market_cost_m^market_asset = { value = market_held_k subtract = market_shares_k divide = { value = market_held_k max = 0.001 } multiply = world_market_cost_m^market_asset } }
 	subtract_from_variable = { indian_market_positions^market_asset = market_shares_k }
 	set_temp_variable = { market_price = { value = market_price multiply = @world_market_sell_factor } }
 	world_market_value_shares = yes
@@ -1066,6 +1141,41 @@ world_market_sell_shares = {
 	set_temp_variable = { wire_asset = market_asset }
 	set_temp_variable = { wire_value = market_value_m }
 	world_wire_desk_post = yes
+}
+
+# Effect: world_market_order_impact
+# Purpose: Prices what one order does to a company's quote, so the order fills at the moved
+# quote. Exchange baskets do not move, and neither does a scripted quote before March 2000.
+# Parameters:
+# - market_asset: asset index.
+# - market_price: quote in US dollars, replaced by the moved quote.
+# - market_shares_k: thousands of shares the order trades at the unmoved quote.
+# - market_impact_side: 1 for a purchase, -1 for a sale.
+# Output: market_impact, the move in percent.
+world_market_order_impact = {
+	set_temp_variable = { market_impact = 0 }
+	set_temp_variable = { market_cap_unit = global.world_market_cap_per_quote^market_asset }
+	if = {
+		limit = {
+			check_variable = { market_cap_unit > 0 }
+			NOT = { date < 2000.3.2 }
+		}
+		set_temp_variable = { market_impact = { value = market_shares_k divide = market_cap_unit divide = 10 multiply = @world_market_impact clamp = { min = 0 max = @world_market_impact_cap } multiply = market_impact_side } }
+		set_temp_variable = { market_price = { value = market_impact divide = 100 add = 1 multiply = market_price } }
+	}
+}
+
+# Effect: world_market_move_quote
+# Purpose: Moves a company's quote once the order that moved it has filled.
+# Parameters:
+# - market_asset: asset index.
+# - market_impact (set by world_market_order_impact): the move in percent.
+world_market_move_quote = {
+	if = {
+		limit = { NOT = { check_variable = { market_impact = 0 } } }
+		set_variable = { global.indian_market_quotes^market_asset = { value = market_impact divide = 100 add = 1 multiply = global.indian_market_quotes^market_asset clamp = { min = 1 max = @world_market_quote_ceiling } } }
+		add_to_variable = { global.world_market_displaced^market_asset = market_impact }
+	}
 }
 
 # Effect: world_market_value_shares
@@ -1236,7 +1346,7 @@ indian_market_archive_week = {
 					value = global.indian_market_inr^market_asset
 					subtract = global.indian_market_prior^market_asset
 					multiply = 100
-					divide = global.indian_market_prior^market_asset
+					divide = { value = global.indian_market_prior^market_asset max = 0.01 }
 				}
 			}
 		}
@@ -1259,7 +1369,7 @@ indian_market_archive_week = {
 	}
 	for_loop_effect = {
 		start = 0
-		end = 10
+		end = global.world_market_seat^num
 		value = market_asset
 		if = {
 			limit = { NOT = { check_variable = { market_asset = 2 } } }
@@ -1384,8 +1494,9 @@ indian_market_export = {
 				CHANGE = "[?market_record^market_gain_slot|.3]"
 			}
 		}
+		# Company assets follow the baskets, one basket per venue index.
 		for_loop_effect = {
-			start = 10
+			start = global.world_market_seat^num
 			end = global.indian_market_quotes^num
 			value = market_asset
 			set_temp_variable = { market_price_slot = { value = market_asset multiply = 2 add = 1 } }
@@ -1428,9 +1539,10 @@ world_market_open_terminal = {
 		limit = {
 			NOT = { check_variable = { indian_market_listing = 2 } }
 			NOT = { check_variable = { indian_market_listing = 3 } }
-			check_variable = { indian_market_listing < 11 }
+			check_variable = { indian_market_listing < 16 }
 		}
-		set_variable = { indian_market_listing = 11 }
+		# Listing 16 is Microsoft, the first company after the baskets.
+		set_variable = { indian_market_listing = 16 }
 	}
 	set_variable = { indian_market_view_week = global.indian_market_weeks }
 	indian_market_show_week = yes
@@ -1505,7 +1617,7 @@ world_wire_post = {
 # Parameters:
 # - wire_kind: 1 bought, 2 sold, 3 queued buy, 4 queued sell, 5 queued sell-all,
 #   6 dividend, 7 forced sale, 8 sold short, 9 short covered, 10 bonds bought,
-#   11 bonds sold, 12 coupons.
+#   11 bonds sold, 12 coupons, 13 bonds repaid at maturity.
 # - wire_asset: asset index, the issuer for bonds, 0 when the line names neither.
 # - wire_value: amount in millions of US dollars.
 world_wire_desk_post = {
@@ -1536,10 +1648,7 @@ world_wire_post_week = {
 		value = market_gain
 		if = {
 			limit = {
-				OR = {
-					check_variable = { market_asset = 2 }
-					check_variable = { market_asset > 9 }
-				}
+				check_variable = { global.world_market_asset_sector^market_asset > 0 }
 			}
 			if = {
 				limit = {
@@ -1594,7 +1703,7 @@ world_wire_post_week = {
 world_wire_set_lamps = {
 	for_loop_effect = {
 		start = 0
-		end = 10
+		end = global.world_market_seat^num
 		value = market_venue
 		set_variable = { global.world_wire_lamp^market_venue = 1 }
 		if = {
@@ -1651,10 +1760,7 @@ world_wire_rank_movers = {
 				value = market_gain
 				if = {
 					limit = {
-						OR = {
-							check_variable = { market_asset = 2 }
-							check_variable = { market_asset > 9 }
-						}
+						check_variable = { global.world_market_asset_sector^market_asset > 0 }
 					}
 					if = {
 						limit = {

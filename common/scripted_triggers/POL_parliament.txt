@@ -1,0 +1,45 @@
+POL_open_parliament = {
+	original_tag = POL
+	has_elections = yes
+	has_civil_war = no
+}
+
+POL_cabinet_control = {
+	OR = {
+		is_ai = yes
+		check_variable = { POL_mode = 2 }
+	}
+}
+
+POL_manual_control = {
+	is_ai = no
+	check_variable = { POL_mode = 1 }
+}
+
+POL_may_introduce = {
+	OR = {
+		NOT = { POL_open_parliament = yes }
+		NOT = { check_variable = { POL_sponsor = 4 } }
+		check_variable = { var = POL_petition value = 100 compare = greater_than_or_equals }
+	}
+	OR = {
+		NOT = { check_variable = { POL_selected = 17 } }
+		date > 2014.12.31
+	}
+	OR = {
+		NOT = { check_variable = { POL_selected = 25 } }
+		AND = {
+			POL_open_parliament = yes
+			OR = {
+				OR = {
+					check_variable = { POL_sponsor = 3 }
+					check_variable = { POL_sponsor = 5 }
+				}
+				AND = {
+					check_variable = { POL_sponsor = 2 }
+					check_variable = { var = POL_majority value = 92 compare = greater_than_or_equals }
+				}
+			}
+		}
+	}
+}
