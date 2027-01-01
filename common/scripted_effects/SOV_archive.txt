@@ -1,0 +1,221 @@
+SOV_archive_investigate = {
+	if = {
+		limit = { SOV_archive_available = yes }
+		add_political_power = -15
+		set_country_flag = { flag = SOV_archive_survey days = 45 }
+		if = {
+			limit = { NOT = { has_country_flag = SOV_archive_awake } }
+			resize_array = { array = SOV_archive_trust size = 36 }
+			resize_array = { array = SOV_archive_term size = 36 }
+			resize_array = { array = SOV_archive_pledge size = 36 }
+			resize_array = { array = SOV_archive_visits size = 36 }
+			resize_array = { array = SOV_archive_breaches size = 36 }
+			set_country_flag = SOV_archive_awake
+		}
+		add_to_variable = { SOV_archive_count = 1 }
+		set_variable = { SOV_archive_seat = SOV_archive_count }
+		set_country_flag = { flag = SOV_archive_session days = 45 }
+		if = {
+			limit = { check_variable = { SOV_archive_count = 1 } }
+			country_event = sov_archive.1
+		}
+		else = { country_event = sov_archive.2 }
+	}
+}
+
+SOV_archive_summon = {
+	set_country_flag = { flag = SOV_archive_session days = 45 }
+	country_event = sov_archive.3
+}
+
+SOV_archive_close = {
+	clr_country_flag = SOV_archive_session
+	set_country_flag = { flag = SOV_archive_cooldown days = 60 }
+	add_to_variable = { SOV_archive_visits^SOV_archive_seat = 1 }
+	set_variable = { SOV_archive_term^SOV_archive_seat = SOV_archive_government }
+	SOV_archive_recount = yes
+}
+
+SOV_archive_recount = {
+	set_variable = { SOV_archive_loyalists = 0 }
+	set_variable = { SOV_archive_rivals = 0 }
+	for_each_loop = {
+		array = SOV_archive_trust
+		value = archive_opinion
+		if = {
+			limit = { check_variable = { archive_opinion > 0 } }
+			add_to_variable = { SOV_archive_loyalists = 1 }
+		}
+		else_if = {
+			limit = { check_variable = { archive_opinion < 0 } }
+			add_to_variable = { SOV_archive_rivals = 1 }
+		}
+	}
+	if = {
+		limit = { check_variable = { SOV_archive_loyalists > 3 } NOT = { has_country_flag = SOV_archive_allied } }
+		set_country_flag = SOV_archive_allied
+		country_event = sov_archive.6
+	}
+	if = {
+		limit = { check_variable = { SOV_archive_rivals > 2 } NOT = { has_country_flag = SOV_archive_rival } NOT = { has_country_flag = SOV_archive_governing } sap_unrestricted = yes }
+		set_country_flag = SOV_archive_rival
+		country_event = sov_archive.4
+	}
+	else_if = {
+		limit = { check_variable = { SOV_archive_rivals < 3 } has_country_flag = SOV_archive_rival }
+		clr_country_flag = SOV_archive_rival
+		country_event = sov_archive.5
+	}
+}
+
+SOV_archive_install_council = {
+	if = {
+		limit = { tag = SOV sap_unrestricted = yes has_country_flag = SOV_archive_rival NOT = { has_country_flag = SOV_archive_governing } }
+		set_country_flag = SOV_archive_governing
+		clr_country_flag = SOV_archive_rival
+		clr_country_flag = SOV_legacy_digital_president
+		set_temp_variable = { rul_party_temp = 4 }
+		set_temp_variable = { disable_elections = 1 }
+		change_ruling_party_effect = yes
+		retire_country_leader = yes
+		set_politics = { ruling_party = communism elections_allowed = no }
+		create_country_leader = {
+			name = "Digital Politburo"
+			picture = "GFX_soviet_union_flag"
+			ideology = communist_state
+			traits = { emerging_communist_state }
+		}
+	}
+}
+
+SOV_archive_apply_advice = {
+	if = {
+		limit = {
+			OR = {
+				check_variable = { SOV_archive_seat = 3 }
+				check_variable = { SOV_archive_seat = 13 }
+				check_variable = { SOV_archive_seat = 19 }
+				check_variable = { SOV_archive_seat = 24 }
+				check_variable = { SOV_archive_seat = 29 }
+			}
+		}
+		air_experience = 8
+		if = {
+			limit = { has_country_flag = sap_stribog_active }
+			add_to_variable = { sap_stribog_progress = 10 }
+			clamp_variable = { var = sap_stribog_progress min = 0 max = 100 }
+			sap_refresh = yes
+		}
+	}
+	else_if = {
+		limit = {
+			OR = {
+				check_variable = { SOV_archive_seat = 4 }
+				check_variable = { SOV_archive_seat = 17 }
+				check_variable = { SOV_archive_seat = 23 }
+				check_variable = { SOV_archive_seat = 30 }
+			}
+		}
+		add_stability = 0.005
+		if = {
+			limit = { has_country_flag = sap_perun_active }
+			add_to_variable = { sap_perun_progress = 10 }
+			clamp_variable = { var = sap_perun_progress min = 0 max = 100 }
+			sap_refresh = yes
+		}
+	}
+	else_if = {
+		limit = {
+			OR = {
+				check_variable = { SOV_archive_seat = 5 }
+				check_variable = { SOV_archive_seat = 12 }
+				check_variable = { SOV_archive_seat = 16 }
+				check_variable = { SOV_archive_seat = 21 }
+				check_variable = { SOV_archive_seat = 32 }
+			}
+		}
+		army_experience = 8
+		if = {
+			limit = { has_country_flag = sap_morozko_active }
+			add_to_variable = { sap_morozko_progress = 10 }
+			clamp_variable = { var = sap_morozko_progress min = 0 max = 100 }
+			sap_refresh = yes
+		}
+	}
+	else_if = {
+		limit = {
+			OR = {
+				check_variable = { SOV_archive_seat = 18 }
+				check_variable = { SOV_archive_seat = 33 }
+				check_variable = { SOV_archive_seat = 35 }
+			}
+		}
+		add_command_power = 5
+		if = {
+			limit = { has_country_flag = sap_koschei_active }
+			add_to_variable = { sap_koschei_progress = 10 }
+			clamp_variable = { var = sap_koschei_progress min = 0 max = 100 }
+			sap_refresh = yes
+		}
+	}
+	else_if = {
+		limit = {
+			OR = {
+				check_variable = { SOV_archive_seat = 2 }
+				check_variable = { SOV_archive_seat = 10 }
+				check_variable = { SOV_archive_seat = 15 }
+			}
+		}
+		add_command_power = 5
+		if = {
+			limit = { has_country_flag = sap_veles_active }
+			add_to_variable = { sap_veles_progress = 10 }
+			clamp_variable = { var = sap_veles_progress min = 0 max = 100 }
+			sap_refresh = yes
+		}
+	}
+	else_if = {
+		limit = {
+			OR = {
+				check_variable = { SOV_archive_seat = 1 }
+				check_variable = { SOV_archive_seat = 6 }
+				check_variable = { SOV_archive_seat = 7 }
+				check_variable = { SOV_archive_seat = 9 }
+				check_variable = { SOV_archive_seat = 14 }
+				check_variable = { SOV_archive_seat = 22 }
+				check_variable = { SOV_archive_seat = 25 }
+				check_variable = { SOV_archive_seat = 26 }
+				check_variable = { SOV_archive_seat = 28 }
+				check_variable = { SOV_archive_seat = 31 }
+			}
+		}
+		add_political_power = 10
+	}
+	else_if = {
+		limit = {
+			OR = {
+				check_variable = { SOV_archive_seat = 8 }
+				check_variable = { SOV_archive_seat = 11 }
+				check_variable = { SOV_archive_seat = 20 }
+				check_variable = { SOV_archive_seat = 27 }
+				check_variable = { SOV_archive_seat = 34 }
+			}
+		}
+		add_stability = 0.005
+	}
+}
+
+SOV_archive_next_term = {
+	if = {
+		limit = { tag = SOV has_country_flag = SOV_archive_awake }
+		add_to_variable = { SOV_archive_government = 1 }
+		if = {
+			limit = { has_country_flag = SOV_archive_governing check_variable = { ruling_party > 4 } }
+			clr_country_flag = SOV_archive_governing
+		}
+		if = {
+			limit = { has_country_flag = SOV_archive_governing check_variable = { ruling_party < 4 } }
+			clr_country_flag = SOV_archive_governing
+		}
+	}
+}

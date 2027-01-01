@@ -1,0 +1,215 @@
+add_namespace = sov_archive
+
+country_event = {
+	id = sov_archive.1
+	title = sov_archive.1.t
+	desc = sov_archive.1.d
+	picture = GFX_SOV_generic
+	is_triggered_only = yes
+	trigger = { SOV_archive_open = yes }
+	option = {
+		name = sov_archive.1.a
+		log = "[GetDateText]: [ROOT.GetTag]: sov_archive.1.a executed"
+		custom_effect_tooltip = SOV_archive_candor_tt
+		hidden_effect = {
+			set_country_flag = SOV_archive_candor
+			if = {
+				limit = { check_variable = { SOV_archive_trust^SOV_archive_seat < 2 } }
+				add_to_variable = { SOV_archive_trust^SOV_archive_seat = 1 }
+			}
+			SOV_archive_close = yes
+		}
+		ai_chance = {
+			base = 60
+		}
+	}
+	option = {
+		name = sov_archive.1.b
+		log = "[GetDateText]: [ROOT.GetTag]: sov_archive.1.b executed"
+		add_political_power = 10
+		hidden_effect = {
+			set_variable = { SOV_archive_pledge^SOV_archive_seat = 1 }
+			set_country_flag = SOV_archive_partial
+			SOV_archive_close = yes
+		}
+		ai_chance = {
+			base = 30
+		}
+	}
+	option = {
+		name = sov_archive.1.c
+		log = "[GetDateText]: [ROOT.GetTag]: sov_archive.1.c executed"
+		add_political_power = 20
+		custom_effect_tooltip = SOV_archive_deceit_tt
+		hidden_effect = {
+			set_country_flag = SOV_archive_deceit
+			if = {
+				limit = { check_variable = { SOV_archive_trust^SOV_archive_seat > -2 } }
+				add_to_variable = { SOV_archive_trust^SOV_archive_seat = -1 }
+			}
+			add_to_variable = { SOV_archive_breaches^SOV_archive_seat = 1 }
+			SOV_archive_close = yes
+		}
+		ai_chance = {
+			base = 10
+		}
+	}
+}
+
+country_event = {
+	id = sov_archive.2
+	title = sov_archive.2.t
+	desc = sov_archive.2.d
+	picture = GFX_SOV_generic
+	is_triggered_only = yes
+	trigger = { SOV_archive_open = yes }
+	option = {
+		name = sov_archive.2.a
+		log = "[GetDateText]: [ROOT.GetTag]: sov_archive.2.a executed"
+		hidden_effect = {
+			clr_country_flag = SOV_archive_session
+		}
+		ai_chance = {
+			base = 100
+		}
+	}
+}
+
+country_event = {
+	id = sov_archive.3
+	title = sov_archive.3.t
+	desc = sov_archive.3.d
+	picture = GFX_SOV_generic
+	is_triggered_only = yes
+	trigger = { SOV_archive_open = yes }
+	option = {
+		name = sov_archive.3.a
+		trigger = { has_political_power > 19 }
+		log = "[GetDateText]: [ROOT.GetTag]: sov_archive.3.a executed"
+		add_political_power = -20
+		custom_effect_tooltip = SOV_archive_honor_tt
+		hidden_effect = {
+			if = {
+				limit = { check_variable = { SOV_archive_trust^SOV_archive_seat < 2 } }
+				add_to_variable = { SOV_archive_trust^SOV_archive_seat = 1 }
+			}
+			set_variable = { SOV_archive_pledge^SOV_archive_seat = 0 }
+			SOV_archive_apply_advice = yes
+			SOV_archive_close = yes
+		}
+		ai_chance = {
+			base = 65
+		}
+	}
+	option = {
+		name = sov_archive.3.b
+		trigger = { check_variable = { SOV_archive_pledge^SOV_archive_seat = 0 } }
+		log = "[GetDateText]: [ROOT.GetTag]: sov_archive.3.b executed"
+		custom_effect_tooltip = SOV_archive_offer_tt
+		hidden_effect = {
+			set_variable = { SOV_archive_pledge^SOV_archive_seat = 1 }
+			SOV_archive_close = yes
+		}
+		ai_chance = {
+			base = 20
+		}
+	}
+	option = {
+		name = sov_archive.3.c
+		log = "[GetDateText]: [ROOT.GetTag]: sov_archive.3.c executed"
+		custom_effect_tooltip = SOV_archive_seize_tt
+		hidden_effect = {
+			if = {
+				limit = { check_variable = { SOV_archive_pledge^SOV_archive_seat = 1 } }
+				add_to_variable = { SOV_archive_breaches^SOV_archive_seat = 1 }
+				if = {
+					limit = { check_variable = { SOV_archive_trust^SOV_archive_seat > -2 } }
+					add_to_variable = { SOV_archive_trust^SOV_archive_seat = -1 }
+				}
+				sap_major_scandal = yes
+			}
+			if = {
+				limit = { check_variable = { SOV_archive_trust^SOV_archive_seat > -2 } }
+				add_to_variable = { SOV_archive_trust^SOV_archive_seat = -1 }
+			}
+			set_variable = { SOV_archive_pledge^SOV_archive_seat = 0 }
+			SOV_archive_apply_advice = yes
+			SOV_archive_close = yes
+		}
+		ai_chance = {
+			base = 15
+		}
+	}
+}
+
+country_event = {
+	id = sov_archive.4
+	title = sov_archive.4.t
+	desc = sov_archive.4.d
+	picture = GFX_SOV_generic
+	is_triggered_only = yes
+	trigger = { SOV_archive_open = yes has_country_flag = SOV_archive_rival }
+	option = {
+		name = sov_archive.4.a
+		log = "[GetDateText]: [ROOT.GetTag]: sov_archive.4.a executed"
+		add_stability = -0.02
+		add_political_power = 15
+		ai_chance = {
+			base = 65
+		}
+	}
+	option = {
+		name = sov_archive.4.b
+		trigger = { has_political_power > 24 }
+		log = "[GetDateText]: [ROOT.GetTag]: sov_archive.4.b executed"
+		add_political_power = -25
+		ai_chance = {
+			base = 35
+		}
+	}
+}
+
+country_event = {
+	id = sov_archive.5
+	title = sov_archive.5.t
+	desc = sov_archive.5.d
+	picture = GFX_SOV_generic
+	is_triggered_only = yes
+	trigger = { SOV_archive_open = yes }
+	option = {
+		name = sov_archive.5.a
+		ai_chance = {
+			base = 100
+		}
+	}
+}
+
+country_event = {
+	id = sov_archive.6
+	title = sov_archive.6.t
+	desc = sov_archive.6.d
+	picture = GFX_SOV_generic
+	is_triggered_only = yes
+	trigger = { SOV_archive_open = yes }
+	option = {
+		name = sov_archive.6.a
+		log = "[GetDateText]: [ROOT.GetTag]: sov_archive.6.a executed"
+		add_stability = 0.02
+		ai_chance = {
+			base = 50
+		}
+	}
+	option = {
+		name = sov_archive.6.b
+		trigger = { check_variable = { sap_scrutiny > 0 } }
+		log = "[GetDateText]: [ROOT.GetTag]: sov_archive.6.b executed"
+		custom_effect_tooltip = SOV_archive_review_tt
+		hidden_effect = {
+			subtract_from_variable = { sap_scrutiny = 10 }
+			clamp_variable = { var = sap_scrutiny min = 0 max = 100 }
+		}
+		ai_chance = {
+			base = 50
+		}
+	}
+}

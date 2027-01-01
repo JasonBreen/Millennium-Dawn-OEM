@@ -1,0 +1,65 @@
+SOV_legacy_install_copy = {
+	set_country_flag = SOV_legacy_digital_president
+	set_temp_variable = { rul_party_temp = 6 }
+	set_temp_variable = { disable_elections = 1 }
+	change_ruling_party_effect = yes
+	retire_country_leader = yes
+	set_politics = { ruling_party = communism elections_allowed = no }
+	create_country_leader = {
+		name = "Vladimir Putin (Koschei)"
+		picture = "Vladimir_Putin_older.dds"
+		ideology = reactionary
+		traits = { geopolitical_thinker rational }
+	}
+	add_stability = -0.04
+	country_event = { id = sov_legacy.10 }
+}
+
+SOV_legacy_transfer = {
+	set_country_flag = SOV_legacy_settled
+	clr_country_flag = SOV_legacy_watch
+	if = {
+		limit = { SOV_legacy_dispute = yes }
+		add_stability = -0.05
+		country_event = { id = sov_legacy.12 }
+	}
+	else_if = {
+		limit = { has_country_flag = SOV_legacy_copy check_variable = { SOV_legacy_will = 2 } NOT = { has_idea = SOV_legacy_statute } }
+		SOV_legacy_install_copy = yes
+	}
+	else = { country_event = { id = sov_legacy.11 } }
+}
+
+SOV_legacy_month = {
+	if = {
+		limit = { has_country_flag = SOV_legacy_digital_president NOT = { has_country_leader = { name = "Vladimir Putin (Koschei)" ruling_only = yes } } }
+		clr_country_flag = SOV_legacy_digital_president
+	}
+	if = {
+		limit = { has_idea = SOV_legacy_monopoly SOV_legacy_revival = yes NOT = { has_country_flag = SOV_legacy_patent_review } }
+		set_country_flag = SOV_legacy_patent_review
+		country_event = { id = sov_legacy.7 }
+	}
+	if = {
+		limit = { sap_unrestricted = yes NOT = { has_country_flag = SOV_legacy_settled } }
+		if = {
+			limit = { SOV_legacy_conflict = yes }
+			if = {
+				limit = { NOT = { has_country_flag = SOV_legacy_deliberating } }
+				set_country_flag = SOV_legacy_deliberating
+				country_event = { id = sov_legacy.9 }
+			}
+		}
+		else_if = {
+			limit = { SOV_legacy_putin = yes OR = {
+				has_country_flag = SOV_legacy_copy
+				has_country_flag = SOV_archive_awake
+			} }
+			set_country_flag = SOV_legacy_watch
+		}
+		else_if = {
+			limit = { NOT = { SOV_legacy_putin = yes } has_country_flag = SOV_legacy_watch NOT = { has_country_flag = SOV_legacy_deliberating } }
+			SOV_legacy_transfer = yes
+		}
+	}
+}
