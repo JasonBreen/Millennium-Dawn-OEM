@@ -23,9 +23,12 @@ sv_startup = {
 		add_to_array = { global.sv_industries = HOL }
 		add_to_array = { global.sv_industries = GER }
 		add_to_array = { global.sv_industries = FRA }
-		for_each_scope_loop = {
+		for_each_loop = {
 			array = global.sv_industries
-			if = { limit = { exists = yes } sv_setup_industry = yes }
+			value = sv_industry_country
+			var:sv_industry_country = {
+				if = { limit = { exists = yes } sv_setup_industry = yes }
+			}
 		}
 		sv_update_foundry = yes
 	}
@@ -40,12 +43,15 @@ sv_monthly = {
 			sv_pc_refresh = yes
 		}
 		sv_update_foundry = yes
-		for_each_scope_loop = {
+		for_each_loop = {
 			array = global.sv_industries
-			if = {
-				limit = { sv_home = yes exists = yes }
-				if = { limit = { NOT = { check_variable = { sv_register^num > 0 } } } sv_setup_industry = yes }
-				sv_run_country = yes
+			value = sv_industry_country
+			var:sv_industry_country = {
+				if = {
+					limit = { sv_home = yes exists = yes }
+					if = { limit = { NOT = { check_variable = { sv_register^num > 0 } } } sv_setup_industry = yes }
+					sv_run_country = yes
+				}
 			}
 		}
 	}

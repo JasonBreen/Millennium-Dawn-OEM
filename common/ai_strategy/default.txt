@@ -174,6 +174,7 @@ default_missile_wing_ratios = {
 		ai_for_units_is_not_disabled = yes
 		NOT = { original_tag = USA }
 		NOT = { original_tag = FRA }	# FRA_missile_ratios (ai_strategy/FRA.txt)
+		NOT = { original_tag = SWE }
 	}
 	enable = { always = yes }
 	abort_when_not_enabled = yes
@@ -194,12 +195,8 @@ default_small_arms_production = {
 	}
 	enable = {
 		NOT = { has_tech = infantry_weapons_4 }
-		OR = {
-			has_war = no
-			we_are_being_justified_against_or_wargoal_against_us = no
-			num_of_civilian_factories > 3
-			has_equipment = { infantry_weapons_type < 100000 }
-		}
+		check_expr = { value = num_target_equipment_in_armies_k@infantry_weapons_type multiply = 0.95 less_than_or_equals = num_equipment_in_armies_k@infantry_weapons_type }
+		check_expr = { value = num_target_equipment_in_armies_k@infantry_weapons_type multiply = 800 greater_than = num_equipment@infantry_weapons_type }
 	}
 	abort_when_not_enabled = yes
 
@@ -213,12 +210,8 @@ default_cnc_production = {
 	}
 	enable = {
 		NOT = { has_tech = cnc_equipment_2 }
-		OR = {
-			has_war = no
-			we_are_being_justified_against_or_wargoal_against_us = no
-			num_of_civilian_factories > 3
-			has_equipment = { cnc_equipment_type < 20000 }
-		}
+		check_expr = { value = num_target_equipment_in_armies_k@cnc_equipment_type multiply = 0.95 less_than_or_equals = num_equipment_in_armies_k@cnc_equipment_type }
+		check_expr = { value = num_target_equipment_in_armies_k@cnc_equipment_type multiply = 800 greater_than = num_equipment@cnc_equipment_type }
 	}
 	abort_when_not_enabled = yes
 
@@ -231,17 +224,13 @@ default_atgm_production = {
 		NOT = { original_tag = NKO }
 	}
 	enable = {
-		NOT = { has_tech = Anti_tank_2 }
-		OR = {
-			has_war = no
-			we_are_being_justified_against_or_wargoal_against_us = no
-			num_of_civilian_factories > 3
-			has_equipment = { L_AT_Equipment < 8000 }
-		}
+		NOT = { has_tech = anti_tank_2 }
+		check_expr = { value = num_target_equipment_in_armies_k@anti_tank_type multiply = 0.95 less_than_or_equals = num_equipment_in_armies_k@anti_tank_type }
+		check_expr = { value = num_target_equipment_in_armies_k@anti_tank_type multiply = 800 greater_than = num_equipment@anti_tank_type }
 	}
 	abort_when_not_enabled = yes
 
-	ai_strategy = { type = equipment_variant_production_factor id = L_AT_Equipment value = -100000 }
+	ai_strategy = { type = equipment_variant_production_factor id = anti_tank_type value = -100000 }
 }
 
 default_manpad_production = {
@@ -250,17 +239,18 @@ default_manpad_production = {
 		NOT = { original_tag = NKO }
 	}
 	enable = {
-		NOT = { has_tech = Anti_Air_2 }
-		OR = {
-			has_war = no
-			we_are_being_justified_against_or_wargoal_against_us = no
-			num_of_civilian_factories > 3
-			has_equipment = { AA_Equipment < 8000 }
+		NOT = {
+			OR = {
+				has_tech = anti_air_1
+				has_tech = nsb_anti_air_1
+			}
 		}
+		check_expr = { value = num_target_equipment_in_armies_k@anti_air_type multiply = 0.95 less_than_or_equals = num_equipment_in_armies_k@anti_air_type }
+		check_expr = { value = num_target_equipment_in_armies_k@anti_air_type multiply = 800 greater_than = num_equipment@anti_air_type }
 	}
 	abort_when_not_enabled = yes
 
-	ai_strategy = { type = equipment_variant_production_factor id = AA_Equipment value = -100000 }
+	ai_strategy = { type = equipment_variant_production_factor id = anti_air_type value = -100000 }
 }
 
 default_hat_production = {
@@ -269,17 +259,13 @@ default_hat_production = {
 		NOT = { original_tag = NKO }
 	}
 	enable = {
-		NOT = { has_tech = Heavy_Anti_tank_2 }
-		OR = {
-			has_war = no
-			we_are_being_justified_against_or_wargoal_against_us = no
-			num_of_civilian_factories > 3
-			has_equipment = { H_AT_Equipment < 1000 }
-		}
+		NOT = { has_tech = heavy_anti_tank_2 }
+		check_expr = { value = num_target_equipment_in_armies_k@heavy_anti_tank_type multiply = 0.95 less_than_or_equals = num_equipment_in_armies_k@heavy_anti_tank_type }
+		check_expr = { value = num_target_equipment_in_armies_k@heavy_anti_tank_type multiply = 800 greater_than = num_equipment@heavy_anti_tank_type }
 	}
 	abort_when_not_enabled = yes
 
-	ai_strategy = { type = equipment_variant_production_factor id = H_AT_Equipment value = -100000 }
+	ai_strategy = { type = equipment_variant_production_factor id = heavy_anti_tank_type value = -100000 }
 }
 
 default_util_vehicle_production = {
@@ -289,12 +275,8 @@ default_util_vehicle_production = {
 	}
 	enable = {
 		NOT = { has_tech = util_vehicle_4 }
-		OR = {
-			has_war = no
-			we_are_being_justified_against_or_wargoal_against_us = no
-			num_of_civilian_factories > 3
-			has_equipment = { util_vehicle_type < 8000 }
-		}
+		check_expr = { value = num_target_equipment_in_armies_k@util_vehicle_type multiply = 0.95 less_than_or_equals = num_equipment_in_armies_k@util_vehicle_type }
+		check_expr = { value = num_target_equipment_in_armies_k@util_vehicle_type multiply = 800 greater_than = num_equipment@util_vehicle_type }
 	}
 	abort_when_not_enabled = yes
 
@@ -308,12 +290,8 @@ default_heavy_util_vehicle_production = {
 	}
 	enable = {
 		NOT = { has_tech = IMV_4 }
-		OR = {
-			has_war = no
-			we_are_being_justified_against_or_wargoal_against_us = no
-			num_of_civilian_factories > 3
-			has_equipment = { heavy_util_vehicle_type < 1000 }
-		}
+		check_expr = { value = num_target_equipment_in_armies_k@heavy_util_vehicle_type multiply = 0.95 less_than_or_equals = num_equipment_in_armies_k@heavy_util_vehicle_type }
+		check_expr = { value = num_target_equipment_in_armies_k@heavy_util_vehicle_type multiply = 800 greater_than = num_equipment@heavy_util_vehicle_type }
 	}
 	abort_when_not_enabled = yes
 
@@ -328,16 +306,12 @@ default_artillery_production = {
 	}
 	enable = {
 		NOT = { has_tech = nsb_artillery_2 }
-		OR = {
-			has_war = no
-			we_are_being_justified_against_or_wargoal_against_us = no
-			num_of_civilian_factories > 3
-			has_equipment = { artillery_equipment < 1000 }
-		}
+		check_expr = { value = num_target_equipment_in_armies_k@artillery_type multiply = 0.95 less_than_or_equals = num_equipment_in_armies_k@artillery_type }
+		check_expr = { value = num_target_equipment_in_armies_k@artillery_type multiply = 800 greater_than = num_equipment@artillery_type }
 	}
 	abort_when_not_enabled = yes
 
-	ai_strategy = { type = equipment_variant_production_factor id = artillery_equipment value = -100000 }
+	ai_strategy = { type = equipment_variant_production_factor id = artillery_type value = -100000 }
 }
 
 default_sp_artillery_production = {
@@ -353,12 +327,8 @@ default_sp_artillery_production = {
 			NOT = { has_tech = mbt_tech_1 }
 			NOT = { has_tech = nsb_artillery_ammo_1 }
 		}
-		OR = {
-			has_war = no
-			we_are_being_justified_against_or_wargoal_against_us = no
-			num_of_civilian_factories > 3
-			has_equipment = { medium_tank_artillery_chassis < 600 }
-		}
+		check_expr = { value = num_target_equipment_in_armies_k@medium_tank_artillery_chassis multiply = 0.95 less_than_or_equals = num_equipment_in_armies_k@medium_tank_artillery_chassis }
+		check_expr = { value = num_target_equipment_in_armies_k@medium_tank_artillery_chassis multiply = 800 greater_than = num_equipment@medium_tank_artillery_chassis }
 	}
 	abort_when_not_enabled = yes
 
@@ -369,16 +339,11 @@ default_SAM_production = {
 	allowed = {
 		ai_for_units_is_not_disabled = yes
 		NOT = { original_tag = NKO }
+		NOT = { original_tag = SWE }
 		has_dlc = "Gotterdammerung"
 	}
 	enable = {
 		NOT = { has_tech = SAM3 }
-		OR = {
-			has_war = no
-			we_are_being_justified_against_or_wargoal_against_us = no
-			num_of_civilian_factories > 3
-			has_equipment = { sam_missile_equipment < 1000 }
-		}
 	}
 	abort_when_not_enabled = yes
 
@@ -393,12 +358,6 @@ default_GLCM_production = {
 	}
 	enable = {
 		NOT = { has_tech = GLCM4 }
-		OR = {
-			has_war = no
-			we_are_being_justified_against_or_wargoal_against_us = no
-			num_of_civilian_factories > 3
-			has_equipment = { guided_missile_equipment < 1000 }
-		}
 	}
 	abort_when_not_enabled = yes
 

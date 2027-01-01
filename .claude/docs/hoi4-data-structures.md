@@ -161,7 +161,9 @@ set_variable = {
   off, so later blocks report bogus errors. Fix the first `script_math` error in a file
   and rerun. Brace counts still balance.
 - An `if` inside an expression takes an expression as its `limit`:
-  `if = { limit = { value = x  equals = 0 }  add = 15 }`.
+  `if = { limit = { value = x  equals = 0 }  add = 15 }`. A trigger there, such as
+  `check_variable` or `has_idea`, zeroes the result and can stop the game while loading.
+  Test it in an `if` outside the expression.
 
 Statements: `add`, `subtract`, `multiply`, `divide`, `mod`, `pow`, `root`, `log`, `min`,
 `max`, `clamp = { min = X max = Y }`, `lerp = { to = X alpha = Y }`, `round = yes`, the
@@ -182,7 +184,8 @@ State-id reads (`145.X`) have no precedent. Scope into the state instead, where 
 variables still read: `145 = { set_variable = { X = { value = X  add = change } } }`.
 Uppercase `GLOBAL.` reads (`events/PreahVihear.txt`) are not yet confirmed by a load.
 
-`validate_math_expressions.py` reports the sibling form and `FROM` reads in CI.
+`validate_math_expressions.py` reports the sibling form, `FROM` reads, and trigger limits
+in CI.
 
 ### Math in weight blocks
 
@@ -281,6 +284,11 @@ visible requirements a `custom_trigger_tooltip` and summarize effects with
 tooltip of a localised scripted trigger before relying on it. A `hidden_effect`
 around bare variable writes alone hides nothing. Keep it when it also hides other
 effects or an explicit tooltip.
+
+To draw a tooltip the engine runs the contents of each effect scope block (`TAG = { }`,
+`var:x = { }`) twice and skips `for_each_loop`. Scope blocks and `any_of` in a trigger run
+once, as in the real effect. Work out a value the tooltip prints in a scripted trigger
+called from a `limit`. Example: `calculate_influence_change`.
 
 A failing `visible` hides the object, so it needs no requirement tooltip. AI-only
 decisions need neither tooltip wrappers nor localisation. See
