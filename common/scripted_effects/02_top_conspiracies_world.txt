@@ -2,7 +2,10 @@
 # Effect: CSP_copy
 # Purpose: Append a redacted liaison note only once per serial.
 # Parameters:
-# - cs_serial, cs_host, cs_blame, cs_job: public incident data
+# - cs_serial: public case ID
+# - cs_host: country of incident
+# - cs_blame: publicly accused country
+# - cs_job: objective
 # - cs_original: previous sender, distinct from the original source
 # - cs_lineage: hidden provenance, never displayed by the liaison page
 CSP_copy = {
@@ -14,10 +17,12 @@ CSP_copy = {
 		set_temp_variable = { cs_saved = cs_i }
 		set_temp_variable = { cs_sender = cs_original }
 		set_temp_variable = { cs_due = global.num_days }
-		set_temp_variable = { cs_person = 0 }
+		set_temp_variable = { cs_file_person = 0 }
+		set_temp_variable = { cs_file_job = cs_job }
+		set_temp_variable = { cs_file_blame = cs_blame }
+		set_temp_variable = { cs_file_id = cs_serial }
 		set_temp_variable = { cs_net = 0 }
 		CSP_allocate = yes
-		set_variable = { CSP_ids^cs_i = cs_serial }
 		set_variable = { CSP_state^cs_i = 5 }
 		set_variable = { CSP_host^cs_i = cs_host }
 		set_variable = { CSP_witness^cs_i = cs_lineage }
@@ -93,7 +98,7 @@ CSP_audience = {
 		add_to_array = { CSP_dates = global.num_days }
 		if = {
 			limit = { NOT = { has_country_flag = CSP_news_alert } }
-			set_country_flag = { flag = CSP_news_alert days = 7 }
+			set_country_flag = { flag = CSP_news_alert value = 1 days = 7 }
 			country_event = { id = csp.13 hours = 1 }
 		}
 	}
@@ -174,7 +179,7 @@ CSP_internal = {
 	set_temp_variable = { cs_days = 42 }
 	set_temp_variable = { cs_person = 1 }
 	CSP_prepare = yes
-	set_country_flag = { flag = CSP_unrest_cooldown days = 300 }
+	set_country_flag = { flag = CSP_unrest_cooldown value = 1 days = 300 }
 }
 
 CSP_month = {
@@ -238,8 +243,6 @@ CSP_month = {
 			set_temp_variable = { cs_person = 1 }
 			set_temp_variable = { cs_days = 45 }
 			random_list = {
-				10 = { modifier = { factor = 0 TOP_full_sandbox = no } set_temp_variable = { cs_job = 1 } }
-				10 = { modifier = { factor = 0 TOP_full_sandbox = no } set_temp_variable = { cs_job = 2 } }
 				10 = { set_temp_variable = { cs_job = 3 } }
 				35 = { set_temp_variable = { cs_job = 5 } }
 				15 = { set_temp_variable = { cs_job = 6 } }
@@ -256,7 +259,7 @@ CSP_month = {
 					NOT = { has_country_flag = CSP_recent_target }
 				}
 				set_temp_variable = { cs_country = THIS }
-				set_country_flag = { flag = CSP_recent_target days = 150 }
+				set_country_flag = { flag = CSP_recent_target value = 1 days = 150 }
 				if = {
 					limit = { CSP_election_open = yes }
 					set_temp_variable = { cs_job = 4 }
@@ -266,7 +269,7 @@ CSP_month = {
 					limit = { CSP_foreign_allowed = yes }
 					ROOT = {
 						add_political_power = -50
-						set_country_flag = { flag = CSP_ai_busy days = 180 }
+						set_country_flag = { flag = CSP_ai_busy value = 1 days = 180 }
 						CSP_prepare = yes
 					}
 				}

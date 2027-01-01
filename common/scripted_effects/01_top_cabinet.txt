@@ -1,0 +1,348 @@
+TOP_accuse = {
+	if = {
+		limit = { TOP_can_accuse = yes }
+		set_variable = { TOP_phase^TOP_row = 5 }
+		set_temp_variable = { top_due = global.num_days }
+		add_to_temp_variable = { top_due = 56 }
+		set_variable = { TOP_due^TOP_row = top_due }
+		add_political_power = -20
+		add_to_variable = { TOP_spent^TOP_row = 20 }
+		set_variable = { TOP_protected^TOP_row = 1 }
+		set_variable = { TOP_warning^TOP_row = 0 }
+		set_variable = { TOP_responsibility^TOP_row = 1 }
+		set_variable = { TOP_official^TOP_row = country_leader }
+		set_variable = { TOP_term^TOP_row = TOP_current_term }
+		set_variable = { TOP_appointment^TOP_row = TOP_director_term }
+		set_variable = { TOP_cost^TOP_row = TOP_minister_term }
+		set_temp_variable = { top_action = 11 }
+		TOP_log_decision = yes
+
+		if = { limit = { check_variable = { TOP_certainty^TOP_row = 0 } } add_stability = -0.01 }
+		set_variable = { TOP_recent_contact = TOP_subject^TOP_row }
+		set_temp_variable = { top_home = THIS }
+		set_temp_variable = { top_index = TOP_row }
+		set_temp_variable = { top_ref = TOP_id^TOP_row }
+		set_temp_variable = { top_category = TOP_family^TOP_row }
+		var:TOP_subject^TOP_row = {
+			add_opinion_modifier = { target = PREV modifier = violated_territorial_sovereignty }
+			if = {
+				limit = { check_variable = { PREV.TOP_severity^top_index = 2 } }
+				set_variable = { TOP_crisis@PREV = { value = global.num_days add = 56 } }
+				set_variable = { TOP_crisis_case@PREV = top_ref }
+			}
+			set_temp_variable = { top_save_row = TOP_row }
+			add_to_variable = { global.TOP_case_count = 1 }
+			set_temp_variable = { top_id = global.TOP_case_count }
+			set_temp_variable = { top_family = top_category }
+			set_temp_variable = { top_phase = 4 }
+			set_temp_variable = { top_target = top_home }
+			set_temp_variable = { top_due = global.num_days }
+			add_to_temp_variable = { top_due = 28 }
+			TOP_add_record = yes
+			set_variable = { TOP_parent^TOP_row = top_ref }
+			set_variable = { TOP_index^TOP_row = top_index }
+			set_variable = { TOP_protected^TOP_row = 1 }
+
+			set_variable = { TOP_row = top_save_row }
+			TOP_alert_desk = yes
+		}
+	}
+}
+TOP_answer = {
+	if = {
+		limit = { TOP_crisis_reply = yes }
+		set_temp_variable = { top_at = TOP_index^TOP_row }
+		var:TOP_subject^TOP_row = {
+			set_variable = { TOP_warning^top_at = top_answer }
+			if = { limit = { check_variable = { top_answer = 5 } } add_to_variable = { TOP_trust@PREV = 1 } set_variable = { TOP_dissent^top_at = 1 } }
+			set_temp_variable = { top_held_row = TOP_row }
+			set_variable = { TOP_row = top_at }
+			if = {
+				limit = { check_variable = { top_answer = 2 } }
+				set_variable = { TOP_dissent^TOP_row = 1 }
+				set_variable = { TOP_objection^TOP_row = global.date }
+
+				if = {
+					limit = { OR = { check_variable = { TOP_deception^TOP_row > 0 } NOT = { check_variable = { TOP_subject^TOP_row = TOP_origin^TOP_row } } } }
+					TOP_disprove = yes
+				}
+			}
+			else_if = { limit = { check_variable = { top_answer = 3 } } set_variable = { TOP_protected^TOP_row = 1 } }
+			set_temp_variable = { top_action = 12 }
+			TOP_log_decision = yes
+
+			set_variable = { TOP_row = top_held_row }
+			TOP_alert_desk = yes
+		}
+		if = { limit = { check_variable = { top_answer = 3 } } add_political_power = -15 }
+		TOP_end_record = yes
+	}
+}
+TOP_authorize = {
+	if = {
+		limit = {
+			OR = {
+				AND = { check_variable = { top_power = 1 } TOP_can_seek_authority = yes }
+				AND = { check_variable = { top_power = 2 } TOP_can_request_emergency = yes }
+			}
+		}
+		if = {
+			limit = { OR = { check_variable = { top_power = 2 } TOP_domestic_majority = yes } }
+			set_variable = { TOP_phase^TOP_row = 6 }
+			set_temp_variable = { top_due = global.num_days }
+			add_to_temp_variable = { top_due = 21 }
+			set_variable = { TOP_due^TOP_row = top_due }
+			set_variable = { TOP_official^TOP_row = country_leader }
+			set_variable = { TOP_term^TOP_row = TOP_current_term }
+			set_variable = { TOP_party^TOP_row = ruling_party }
+			set_variable = { TOP_appointment^TOP_row = TOP_director_term }
+			set_variable = { TOP_cost^TOP_row = TOP_minister_term }
+			set_variable = { TOP_mandate^TOP_row = top_power }
+			set_variable = { TOP_responsibility^TOP_row = 2 }
+			set_variable = { TOP_protected^TOP_row = 1 }
+
+			if = {
+				limit = { check_variable = { top_power = 2 } }
+				add_political_power = -75
+				add_to_variable = { TOP_spent^TOP_row = 75 }
+				set_variable = { TOP_review^TOP_row = { value = global.num_days add = 42 } }
+
+				add_stability = -0.04
+				var:TOP_subject^TOP_row = { add_opinion_modifier = { target = PREV modifier = violated_territorial_sovereignty } }
+			}
+			else = {
+				add_political_power = -30
+				add_to_variable = { TOP_spent^TOP_row = 30 }
+
+			}
+			if = { limit = { check_variable = { TOP_dissent^TOP_row = 1 } } set_variable = { TOP_responsibility^TOP_row = 3 } }
+			set_temp_variable = { top_action = 13 }
+			TOP_log_decision = yes
+
+		}
+		else = {
+			set_variable = { TOP_mandate^TOP_row = -1 }
+			set_temp_variable = { top_action = 14 }
+			TOP_log_decision = yes
+
+			add_political_power = -10
+		}
+	}
+}
+# Never grant a transferable war goal. Approval is single-use and expires with the government.
+TOP_use_authority = {
+	if = {
+		limit = {
+			TOP_has_authority = yes
+			OR = { check_variable = { top_use = 1 } AND = { check_variable = { top_use = 2 } TOP_can_declare = yes } }
+		}
+		if = {
+			limit = { check_variable = { top_use = 2 } }
+			log = "[GetDateText] [This.GetTag] TOP declaration case [?TOP_id^TOP_row] mandate [?TOP_mandate^TOP_row] roots [?TOP_roots^TOP_row] emergency risk [?TOP_urgent_threat^TOP_row]"
+			declare_war_on = { target = var:TOP_subject^TOP_row type = topple_government }
+		}
+		else = {
+			add_war_support = -0.02
+			var:TOP_subject^TOP_row = { add_stability = -0.02 add_political_power = -25 }
+		}
+		set_temp_variable = { top_action = 15 }
+		TOP_log_decision = yes
+		set_variable = { TOP_phase^TOP_row = 7 }
+		set_temp_variable = { top_due = global.num_days }
+		add_to_temp_variable = { top_due = 42 }
+		set_variable = { TOP_due^TOP_row = top_due }
+		set_variable = { TOP_verdict^TOP_row = top_use }
+		set_variable = { TOP_mandate^TOP_row = 0 }
+		set_variable = { TOP_protected^TOP_row = 0 }
+
+		if = {
+			limit = { check_variable = { TOP_review^TOP_row = 0 } }
+			set_variable = { TOP_review^TOP_row = TOP_due^TOP_row }
+		}
+		else = { set_variable = { TOP_due^TOP_row = TOP_review^TOP_row } }
+	}
+}
+TOP_settle = {
+	set_temp_variable = { top_settled = TOP_id^TOP_row }
+	if = {
+		limit = { NOT = { check_variable = { TOP_reason^TOP_row = 8 } } }
+		var:TOP_subject^TOP_row = {
+			if = { limit = { check_variable = { TOP_crisis_case@PREV = top_settled } } clear_variable = TOP_crisis@PREV clear_variable = TOP_crisis_case@PREV }
+			clear_variable = TOP_grievance@PREV
+			clear_variable = TOP_designation@PREV
+			set_variable = { TOP_detente@PREV = { value = global.num_days add = 180 } }
+		}
+	}
+	set_temp_variable = { top_action = 16 }
+	TOP_log_decision = yes
+
+	if = {
+		limit = { check_variable = { TOP_review^TOP_row > 0 } }
+		set_variable = { TOP_phase^TOP_row = 7 }
+		set_variable = { TOP_mandate^TOP_row = 0 }
+		set_variable = { TOP_due^TOP_row = TOP_review^TOP_row }
+
+	}
+	else = { TOP_end_record = yes }
+}
+TOP_disprove = {
+	if = { limit = { NOT = { check_variable = { TOP_joint^TOP_row = 0 } } } TOP_pass_correction = yes }
+	set_variable = { TOP_confidence^TOP_row = 0 }
+	set_variable = { TOP_certainty^TOP_row = 0 }
+	set_variable = { TOP_dissent^TOP_row = 1 }
+	set_variable = { TOP_mandate^TOP_row = 0 }
+	set_variable = { TOP_evidence^TOP_row = 1 }
+	set_variable = { TOP_objection^TOP_row = global.date }
+	set_temp_variable = { top_action = 17 }
+	TOP_log_decision = yes
+
+	if = {
+		limit = { check_variable = { TOP_responsibility^TOP_row > 0 } }
+		set_variable = { TOP_phase^TOP_row = 8 }
+		set_temp_variable = { top_due = global.num_days }
+		add_to_temp_variable = { top_due = 42 }
+		set_variable = { TOP_due^TOP_row = top_due }
+		set_variable = { TOP_protected^TOP_row = 1 }
+
+	}
+	else = { TOP_end_record = yes }
+	TOP_alert_desk = yes
+}
+TOP_review_case = {
+	set_variable = { TOP_review^TOP_row = -1 }
+	set_variable = { TOP_protected^TOP_row = 0 }
+	set_variable = { TOP_mandate^TOP_row = 0 }
+	set_temp_variable = { top_action = 18 }
+	TOP_log_decision = yes
+
+	if = {
+		limit = {
+			OR = { TOP_domestic_majority = no check_variable = { TOP_deception^TOP_row > 0 } check_variable = { TOP_dissent^TOP_row > 0 } }
+		}
+		if = { limit = { check_variable = { TOP_deception^TOP_row > 0 } } TOP_disprove = yes }
+		add_stability = -0.02
+		set_variable = { TOP_phase^TOP_row = 8 }
+		set_temp_variable = { top_due = global.num_days }
+		add_to_temp_variable = { top_due = 42 }
+		set_variable = { TOP_due^TOP_row = top_due }
+		set_variable = { TOP_protected^TOP_row = 1 }
+
+		TOP_alert_desk = yes
+	}
+	else = { TOP_end_record = yes }
+}
+TOP_conceal = {
+	set_variable = { TOP_phase^TOP_row = 9 }
+	set_temp_variable = { top_due = global.num_days }
+	add_to_temp_variable = { top_due = 180 }
+	set_variable = { TOP_due^TOP_row = top_due }
+	set_variable = { TOP_responsibility^TOP_row = 4 }
+	set_variable = { TOP_appointment^TOP_row = TOP_director_term }
+	set_variable = { TOP_cost^TOP_row = TOP_minister_term }
+	set_variable = { TOP_protected^TOP_row = 0 }
+	set_variable = { TOP_official^TOP_row = country_leader }
+	set_variable = { TOP_term^TOP_row = TOP_current_term }
+	add_political_power = -15
+	add_to_variable = { TOP_spent^TOP_row = 15 }
+	set_temp_variable = { top_action = 19 }
+	TOP_log_decision = yes
+
+}
+TOP_disclose = {
+	if = {
+		limit = { check_variable = { TOP_responsibility^TOP_row > 0 } }
+		add_stability = -0.02
+		add_political_power = -20
+		add_to_variable = { TOP_inquiries = 1 }
+		if = {
+			limit = { check_variable = { TOP_responsibility^TOP_row > 2 } }
+			add_stability = -0.04
+			if = {
+				limit = { check_variable = { TOP_appointment^TOP_row = TOP_director_term } }
+				set_variable = { TOP_barred_director = TOP_serving_director }
+				set_variable = { TOP_last_censure = global.date }
+				TOP_install_staff = yes
+				set_country_flag = { flag = TOP_director_vacancy value = 1 days = 90 }
+			}
+			if = {
+				limit = { check_variable = { TOP_cost^TOP_row = TOP_minister_term } }
+				set_variable = { TOP_barred_defense = TOP_serving_defense }
+				set_variable = { TOP_last_censure = global.date }
+				TOP_install_staff = yes
+				add_political_power = -25
+			}
+			if = {
+				limit = {
+					check_variable = { TOP_official^TOP_row = country_leader }
+					check_variable = { TOP_term^TOP_row = TOP_current_term }
+				}
+				add_political_power = -50
+				add_war_support = -0.04
+				if = {
+					limit = { has_elections = yes has_stability < 0.3 NOT = { has_variable = TOP_held_leader } }
+					TOP_vote_of_no_confidence = yes
+				}
+			}
+		}
+		if = {
+			limit = { NOT = { check_variable = { TOP_subject^TOP_row = THIS } } }
+			var:TOP_subject^TOP_row = { add_opinion_modifier = { target = PREV modifier = violated_territorial_sovereignty } }
+		}
+		if = {
+			limit = { has_idea = intelligence_community }
+			set_temp_variable = { temp_opinion = -10 }
+			change_intelligence_community_opinion = yes
+		}
+		if = {
+			limit = { check_variable = { TOP_story^TOP_row = 16 } }
+			set_country_flag = { flag = TOP_contract_watch value = 1 days = 180 }
+		}
+	}
+	set_temp_variable = { top_action = 20 }
+	TOP_log_decision = yes
+
+	TOP_settle = yes
+}
+TOP_compensate = {
+	add_political_power = -40
+	add_to_variable = { TOP_spent^TOP_row = 40 }
+
+	if = { limit = { NOT = { check_variable = { TOP_subject^TOP_row = THIS } } } var:TOP_subject^TOP_row = { add_political_power = 20 } }
+	set_temp_variable = { top_action = 21 }
+	TOP_log_decision = yes
+
+	TOP_settle = yes
+}
+
+TOP_consider_alternative = {
+	if = {
+		limit = { TOP_can_challenge = yes }
+		add_political_power = -5
+		add_to_variable = { TOP_spent^TOP_row = 5 }
+		if = { limit = { check_variable = { TOP_deception^TOP_row = 1 } } set_variable = { TOP_deception^TOP_row = 0 } }
+		set_variable = { TOP_counter^TOP_row = TOP_subject^TOP_row }
+		set_variable = { TOP_subject^TOP_row = TOP_public_subject }
+		set_variable = { TOP_dissent^TOP_row = 1 }
+		set_variable = { TOP_confidence^TOP_row = 1 }
+		set_variable = { TOP_objection^TOP_row = global.date }
+		set_temp_variable = { top_action = 22 }
+		TOP_log_decision = yes
+
+	}
+}
+TOP_impose_sanctions = {
+	if = {
+		limit = { TOP_can_sanction = yes }
+		add_political_power = -15
+		add_to_variable = { TOP_spent^TOP_row = 15 }
+		set_variable = { TOP_sanctions^TOP_row = 1 }
+		set_temp_variable = { top_action = 23 }
+		TOP_log_decision = yes
+
+		var:TOP_subject^TOP_row = {
+			add_political_power = -20
+			add_stability = -0.005
+		}
+		if = { limit = { check_variable = { TOP_certainty^TOP_row = 0 } } add_stability = -0.01 }
+	}
+}

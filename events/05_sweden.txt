@@ -250,6 +250,17 @@ country_event = {
 	option = { # Neutral response
 		name = Sweden.27.o1
 		log = "[GetDateText]: [This.GetTag]: Sweden.27.o1 executed"
+		hidden_effect = {
+			if = {
+				limit = { TOP_enabled = yes }
+				set_temp_variable = { top_history = 15 }
+				set_temp_variable = { top_category = 1 }
+				set_temp_variable = { top_resolution = 4 }
+				set_temp_variable = { top_subject_state = THIS }
+				TOP_open_domestic_file = yes
+				set_country_flag = { flag = TOP_lindh_open value = 1 days = 90 }
+			}
+		}
 		add_stability = -0.05
 		ai_chance = {
 			base = 1
@@ -261,6 +272,17 @@ country_event = {
 	option = { # Launch a manhunt
 		name = Sweden.27.o2
 		log = "[GetDateText]: [This.GetTag]: Sweden.27.o2 executed"
+		hidden_effect = {
+			if = {
+				limit = { TOP_enabled = yes }
+				set_temp_variable = { top_history = 15 }
+				set_temp_variable = { top_category = 1 }
+				set_temp_variable = { top_resolution = 1 }
+				set_temp_variable = { top_subject_state = THIS }
+				TOP_open_domestic_file = yes
+				clr_country_flag = TOP_lindh_open
+			}
+		}
 		add_political_power = -50
 		hidden_effect = { SWE = { country_event = Sweden.28 } }
 		ai_chance = {
@@ -273,6 +295,7 @@ country_event = {
 #Anna Lindh murderer found
 country_event = {
 	id = Sweden.28
+	trigger = { OR = { TOP_enabled = no NOT = { has_country_flag = TOP_lindh_closed } } }
 	title = Sweden.28.t
 	desc = Sweden.28.d
 	picture = GFX_report_event_Arrest_5
@@ -281,6 +304,9 @@ country_event = {
 	option = { # We got him
 		name = Sweden.28.o1
 		log = "[GetDateText]: [This.GetTag]: Sweden.28.o1 executed"
+		hidden_effect = {
+			if = { limit = { TOP_enabled = yes } set_country_flag = TOP_lindh_closed clr_country_flag = TOP_lindh_open }
+		}
 		add_stability = 0.05
 		set_temp_variable = { party_index = 20 }
 		set_temp_variable = { party_popularity_increase = 0.02 }

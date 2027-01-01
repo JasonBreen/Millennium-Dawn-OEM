@@ -1,0 +1,480 @@
+TOP_weekly_service = {
+	set_temp_variable = { top_selected = TOP_row }
+	if = {
+		limit = { NOT = { has_variable = TOP_incumbent } }
+		set_variable = { TOP_incumbent = country_leader }
+		set_variable = { TOP_term_date = global.date }
+	}
+	else_if = {
+		limit = { NOT = { check_variable = { TOP_incumbent = country_leader } } }
+		set_variable = { TOP_incumbent = country_leader }
+		set_variable = { TOP_leader_removed_day = global.num_days }
+		set_variable = { TOP_term_date = global.date }
+		add_to_variable = { TOP_current_term = 1 }
+	}
+	TOP_check_succession = yes
+	if = { limit = { check_variable = { TOP_custody_sequences^num > 0 } } TOP_review_custody = yes }
+	TOP_staff_if_needed = yes
+	if = {
+		limit = { check_variable = { TOP_active^num > 0 } }
+		# Walk backwards. Removing a resolved row cannot skip another pending file.
+		set_temp_variable = { top_last = TOP_active^num }
+		subtract_from_temp_variable = { top_last = 1 }
+		for_loop_effect = {
+			start = top_last
+			end = -1
+			add = -1
+			compare = greater_than
+			value = top_pos
+			set_variable = { TOP_row = TOP_active^top_pos }
+			# A completed preparation with a live emergency has a daily deadline.
+			if = {
+				limit = { NOT = { check_variable = { TOP_phase^TOP_row = 14 } } }
+				TOP_progress_record = yes
+			}
+		}
+	}
+	if = {
+		limit = { TOP_can_plan = yes }
+		set_temp_variable = { top_chance = 3 }
+		if = {
+			limit = { is_major_power = yes }
+			multiply_temp_variable = { top_chance = 2 }
+		}
+		if = {
+			limit = { is_historical_focus_on = yes has_war = no }
+			multiply_temp_variable = { top_chance = 0.55 }
+		}
+		if = {
+			limit = { has_variable = TOP_captor }
+			multiply_temp_variable = { top_chance = 5 }
+		}
+		random = {
+			chance = top_chance
+			TOP_choose_assignment = yes
+		}
+	}
+	set_variable = { TOP_row = top_selected }
+}
+TOP_progress_record = {
+	if = {
+		limit = {
+			check_variable = { TOP_phase^TOP_row = 1 }
+			check_variable = { TOP_policy^TOP_row = 1 }
+			TOP_native_live = no
+		}
+		TOP_abort_assignment = yes
+	}
+	else_if = {
+		limit = { check_variable = { TOP_review^TOP_row > 0 } NOT = { check_variable = { TOP_review^TOP_row > global.num_days } } }
+		TOP_review_case = yes
+	}
+	else_if = {
+		limit = { NOT = { check_variable = { TOP_due^TOP_row > global.num_days } } }
+		if = {
+			limit = { check_variable = { TOP_phase^TOP_row = 1 } }
+			if = { limit = { check_variable = { TOP_policy^TOP_row = 1 } } set_variable = { TOP_due^TOP_row = { value = global.num_days add = 14 } } }
+			else = { TOP_resolve_assignment = yes }
+		}
+		else_if = { limit = { check_variable = { TOP_phase^TOP_row = 13 } } TOP_trace_warning = yes }
+		else_if = { limit = { check_variable = { TOP_review^TOP_row > 0 } } set_variable = { TOP_phase^TOP_row = 7 } set_variable = { TOP_due^TOP_row = TOP_review^TOP_row } set_variable = { TOP_mandate^TOP_row = 0 } }
+		else_if = { limit = { check_variable = { TOP_phase^TOP_row = 8 } } TOP_disclose = yes }
+		else_if = { limit = { check_variable = { TOP_phase^TOP_row = 9 } } TOP_settle = yes }
+		else_if = { limit = { check_variable = { TOP_phase^TOP_row = 5 } } TOP_settle = yes }
+		else = { TOP_end_record = yes }
+	}
+	else_if = {
+		limit = { check_variable = { TOP_phase^TOP_row = 9 } }
+		set_temp_variable = { top_chance = 4 }
+		if = {
+			limit = { NOT = { check_variable = { TOP_term^TOP_row = TOP_current_term } } }
+			multiply_temp_variable = { top_chance = 4 }
+		}
+		if = {
+			limit = { NOT = { check_variable = { TOP_joint^TOP_row = 0 } } }
+			multiply_temp_variable = { top_chance = 2 }
+		}
+		random = {
+			chance = top_chance
+			TOP_disclose = yes
+			TOP_alert_desk = yes
+		}
+	}
+	else_if = {
+		limit = { check_variable = { TOP_phase^TOP_row = 5 } check_variable = { TOP_warning^TOP_row = 0 } }
+		set_temp_variable = { top_timeout = { value = global.num_days add = 28 } }
+		if = {
+			limit = { NOT = { check_variable = { TOP_due^TOP_row > top_timeout } } }
+			set_variable = { TOP_warning^TOP_row = 4 }
+			TOP_alert_desk = yes
+		}
+	}
+	else_if = {
+		limit = { TOP_delegated_case = yes }
+		if = {
+			limit = { check_variable = { TOP_phase^TOP_row = 3 } TOP_free_staff = yes OR = { is_ai = yes check_variable = { TOP_permit_defend = 1 } } }
+			random_list = {
+				45 = { set_temp_variable = { top_reply = 1 } }
+				30 = { set_temp_variable = { top_reply = 2 } }
+				25 = { set_temp_variable = { top_reply = 3 } }
+			}
+			TOP_respond = yes
+		}
+		else_if = {
+			limit = { TOP_live_offer = yes OR = { is_ai = yes check_variable = { TOP_permit_read = 1 } } }
+			set_temp_variable = { top_sender = TOP_sender^TOP_row }
+			random_list = {
+				40 = {
+					modifier = { factor = 2 is_in_faction_with = var:top_sender }
+					modifier = { factor = 0.2 check_variable = { TOP_trust@var:top_sender < 0 } }
+					set_temp_variable = { top_terms = 1 }
+					if = {
+						limit = { TOP_free_staff = yes is_ai = yes check_variable = { TOP_trust@var:top_sender > 0 } }
+						set_temp_variable = { top_terms = 2 }
+					}
+					TOP_accept_liaison = yes
+				}
+				20 = { TOP_end_record = yes }
+			}
+		}
+		else_if = {
+			limit = { is_ai = yes TOP_crisis_reply = yes }
+			random_list = {
+				40 = { set_temp_variable = { top_answer = 1 } }
+				45 = { set_temp_variable = { top_answer = 2 } }
+				15 = { set_temp_variable = { top_answer = 3 } }
+			}
+			TOP_answer = yes
+		}
+		else_if = {
+			limit = { is_ai = yes check_variable = { TOP_phase^TOP_row = 8 } }
+			random_list = {
+				55 = { TOP_disclose = yes }
+				25 = { TOP_compensate = yes }
+				20 = { TOP_conceal = yes }
+			}
+		}
+		else_if = {
+			limit = {
+				is_ai = yes
+				TOP_can_request_emergency = yes
+				TOP_ai_ready = yes
+				check_variable = { TOP_urgent_threat^TOP_row = 1 }
+			}
+			random = { chance = 2 set_temp_variable = { top_power = 2 } TOP_authorize = yes }
+		}
+		else_if = { limit = { is_ai = yes check_variable = { TOP_phase^TOP_row = 5 } check_variable = { TOP_warning^TOP_row = 3 } } TOP_settle = yes }
+		else_if = { limit = { TOP_auto_verify = yes } TOP_verify = yes }
+		else_if = {
+			limit = { is_ai = yes TOP_can_accuse = yes check_variable = { TOP_facts^TOP_row = 1 } check_variable = { TOP_certainty^TOP_row = 1 } }
+			random = { chance = 12 TOP_accuse = yes }
+		}
+		else_if = {
+			limit = { is_ai = yes TOP_can_seek_authority = yes TOP_ai_ready = yes check_variable = { TOP_severity^TOP_row = 2 } }
+			set_temp_variable = { top_power = 1 }
+			TOP_authorize = yes
+		}
+		else_if = {
+			limit = { is_ai = yes TOP_can_declare = yes TOP_ai_ready = yes }
+			set_temp_variable = { top_chance = 8 }
+			if = {
+				limit = { is_historical_focus_on = yes }
+				multiply_temp_variable = { top_chance = 0.2 }
+			}
+			random = {
+				chance = top_chance
+				set_temp_variable = { top_use = 2 }
+				TOP_use_authority = yes
+			}
+		}
+		else_if = {
+			limit = { TOP_can_follow = yes is_ai = yes has_political_power > 99 }
+			random = { chance = 3 TOP_follow_lead = yes }
+		}
+		else_if = {
+			limit = { check_variable = { TOP_phase^TOP_row = 2 } check_variable = { TOP_joint^TOP_row = 0 } check_variable = { TOP_restriction^TOP_row = 0 } OR = { is_ai = yes check_variable = { TOP_permit_share = 1 } } }
+			random = {
+				chance = 6
+				if = {
+					limit = { is_ai = yes }
+					random_neighbor_country = {
+						limit = {
+							exists = yes
+							NOT = { has_war_with = PREV }
+							OR = { is_in_faction_with = PREV has_opinion = { target = PREV value > 20 } TOP_historical_rival = yes }
+						}
+						PREV = { set_variable = { TOP_public_subject = PREV } }
+					}
+				}
+				if = { limit = { TOP_can_share_case = yes } TOP_invite = yes }
+			}
+		}
+	}
+}
+TOP_choose_assignment = {
+	set_temp_variable = { top_reason = 0 }
+	set_temp_variable = { top_method = 1 }
+	if = {
+		limit = { has_variable = TOP_captor }
+		set_temp_variable = { top_reason = 4 }
+		set_temp_variable = { top_destination = TOP_captor }
+		set_temp_variable = { top_mission = 1 }
+	}
+	else_if = {
+		limit = { TOP_car_wash_pending = yes }
+		set_temp_variable = { top_reason = 2 }
+		set_temp_variable = { top_destination = BRA }
+		set_temp_variable = { top_mission = 4 }
+	}
+	else_if = {
+		limit = { original_tag = HOL country_exists = SIE NOT = { has_country_flag = TOP_done_2 } has_global_flag = HOL_bolle_jos_at_large NOT = { has_global_flag = HOL_bolle_jos_resolved } SIE = { has_country_flag = HOL_bolle_jos_sheltered } }
+		set_temp_variable = { top_reason = 2 }
+		set_temp_variable = { top_destination = SIE }
+		set_temp_variable = { top_mission = 1 }
+	}
+	else_if = {
+		limit = { original_tag = HEZ country_exists = SYR NOT = { has_country_flag = TOP_done_3 } has_country_flag = HEZ_Infiltrated_by_SYR }
+		set_temp_variable = { top_reason = 2 }
+		set_temp_variable = { top_destination = SYR }
+		set_temp_variable = { top_mission = 2 }
+	}
+	else_if = {
+		limit = { original_tag = USA country_exists = AFG NOT = { has_country_flag = TOP_done_4 } has_global_flag = GLOBAL_bin_laden_at_large }
+		set_temp_variable = { top_reason = 2 }
+		set_temp_variable = { top_destination = AFG }
+		set_temp_variable = { top_mission = 3 }
+	}
+	else_if = {
+		limit = { original_tag = USA country_exists = PER NOT = { has_country_flag = TOP_done_5 } PER = { TOP_soleimani_serves_here = yes } }
+		set_temp_variable = { top_reason = 2 }
+		set_temp_variable = { top_destination = PER }
+		set_temp_variable = { top_mission = 5 }
+	}
+	else_if = {
+		limit = { original_tag = USA country_exists = CHI NOT = { has_country_flag = TOP_done_6 } sv_pc_review = yes check_variable = { global.sv_pc_deadline > global.num_days } }
+		set_temp_variable = { top_reason = 2 }
+		set_temp_variable = { top_destination = CHI }
+		set_temp_variable = { top_mission = 6 }
+	}
+	else_if = {
+		limit = { original_tag = PRU country_exists = CHL NOT = { has_country_flag = TOP_done_7 } date > 2005.11.5 date < 2007.10.1 NOT = { has_country_leader = { name = "Alberto Fujimori" ruling_only = yes } } }
+		set_temp_variable = { top_reason = 2 }
+		set_temp_variable = { top_destination = CHL }
+		set_temp_variable = { top_mission = 1 }
+	}
+	else_if = {
+		limit = { original_tag = USA country_exists = SOV NOT = { has_country_flag = TOP_done_8 } date > 2010.6.1 date < 2011.1.1 }
+		set_temp_variable = { top_reason = 2 }
+		set_temp_variable = { top_destination = SOV }
+		set_temp_variable = { top_mission = 2 }
+	}
+	else_if = {
+		limit = { original_tag = SPR country_exists = MOR NOT = { has_country_flag = TOP_done_9 } date > 2004.3.10 date < 2006.1.1 }
+		set_temp_variable = { top_reason = 2 }
+		set_temp_variable = { top_destination = MOR }
+		set_temp_variable = { top_mission = 3 }
+	}
+	else_if = {
+		limit = { original_tag = PAK country_exists = PAN NOT = { has_country_flag = TOP_done_10 } date > 2016.4.2 date < 2019.1.1 }
+		set_temp_variable = { top_reason = 2 }
+		set_temp_variable = { top_destination = PAN }
+		set_temp_variable = { top_mission = 4 }
+	}
+	else_if = {
+		limit = { original_tag = ENG country_exists = IRQ NOT = { has_country_flag = TOP_done_11 } date > 2002.1.1 date < 2004.1.1 NOT = { has_war_with = IRQ } }
+		set_temp_variable = { top_reason = 2 }
+		set_temp_variable = { top_destination = IRQ }
+		set_temp_variable = { top_mission = 5 }
+	}
+	else_if = {
+		limit = { original_tag = USA country_exists = CHI NOT = { has_country_flag = TOP_done_12 } date > 2019.5.15 date < 2024.1.1 }
+		set_temp_variable = { top_reason = 2 }
+		set_temp_variable = { top_destination = CHI }
+		set_temp_variable = { top_mission = 6 }
+	}
+
+	else = {
+		if = {
+			limit = { has_variable = TOP_recent_contact var:TOP_recent_contact = { exists = yes NOT = { tag = ROOT } OR = { TOP_serious_rival = yes check_variable = { TOP_crisis@ROOT > global.num_days } } } }
+			random = {
+				chance = 60
+				set_temp_variable = { top_destination = TOP_recent_contact }
+				set_temp_variable = { top_reason = 1 }
+			}
+		}
+		if = {
+			limit = { has_war = yes check_variable = { top_reason = 0 } }
+			random_enemy_country = {
+				limit = { exists = yes NOT = { PREV = { has_variable = TOP_running@PREV } } }
+				set_temp_variable = { top_destination = THIS }
+				set_temp_variable = { top_reason = 1 }
+			}
+		}
+		if = {
+			limit = { check_variable = { top_reason = 0 } }
+			random = {
+				chance = 45
+				TOP_consider_rivals = yes
+			}
+		}
+		if = {
+			limit = { check_variable = { top_reason = 0 } }
+			random_neighbor_country = {
+				limit = {
+					exists = yes
+					OR = {
+						has_war_with = PREV
+						TOP_serious_rival = yes
+						has_opinion = { target = PREV value < -20 }
+						has_stability < 0.35
+					}
+				}
+				set_temp_variable = { top_destination = THIS }
+				set_temp_variable = { top_reason = 1 }
+			}
+		}
+		if = {
+			limit = { check_variable = { top_reason = 1 } }
+			random_list = {
+				15 = { set_temp_variable = { top_mission = 1 } }
+				20 = { set_temp_variable = { top_mission = 2 } }
+				15 = { set_temp_variable = { top_mission = 3 } }
+				20 = { set_temp_variable = { top_mission = 4 } }
+				15 = { set_temp_variable = { top_mission = 5 } }
+				15 = { set_temp_variable = { top_mission = 6 } }
+			}
+			if = {
+				limit = {
+					is_ai = yes
+					has_political_power > 149
+					has_stability > 0.49
+					var:top_destination = { TOP_leader_case_target = yes OR = { has_war_with = PREV check_variable = { TOP_crisis@PREV > global.num_days } } }
+				}
+				set_temp_variable = { top_chance = 6 }
+				if = {
+					limit = { is_historical_focus_on = yes }
+					multiply_temp_variable = { top_chance = 0.25 }
+				}
+				random = {
+					chance = top_chance
+					set_temp_variable = { top_mission = 1 }
+					random_list = {
+						70 = { set_temp_variable = { top_method = 2 } }
+						30 = { set_temp_variable = { top_method = 3 } }
+					}
+				}
+			}
+		}
+	}
+	if = {
+		limit = { check_variable = { top_reason > 0 } TOP_can_investigate = yes }
+		TOP_begin_assignment = yes
+	}
+}
+
+TOP_consider_rivals = {
+	set_temp_variable = { top_candidate = 0 }
+	if = {
+		limit = { original_tag = ALB }
+		set_temp_variable = { top_candidate = SER }
+	}
+	else_if = {
+		limit = { original_tag = ARM }
+		set_temp_variable = { top_candidate = AZE }
+	}
+	else_if = {
+		limit = { original_tag = AZE }
+		set_temp_variable = { top_candidate = ARM }
+	}
+	else_if = {
+		limit = { original_tag = CHI }
+		random_list = {
+			1 = { set_temp_variable = { top_candidate = TAI } }
+			1 = { set_temp_variable = { top_candidate = USA } }
+		}
+	}
+	else_if = {
+		limit = { original_tag = GRE }
+		set_temp_variable = { top_candidate = TUR }
+	}
+	else_if = {
+		limit = { original_tag = ISR }
+		set_temp_variable = { top_candidate = PER }
+	}
+	else_if = {
+		limit = { original_tag = JAP }
+		set_temp_variable = { top_candidate = KOR }
+	}
+	else_if = {
+		limit = { original_tag = KOR }
+		random_list = {
+			1 = { set_temp_variable = { top_candidate = JAP } }
+			1 = { set_temp_variable = { top_candidate = NKO } }
+		}
+	}
+	else_if = {
+		limit = { original_tag = KYR }
+		set_temp_variable = { top_candidate = TAJ }
+	}
+	else_if = {
+		limit = { original_tag = NKO }
+		set_temp_variable = { top_candidate = KOR }
+	}
+	else_if = {
+		limit = { original_tag = PAK }
+		set_temp_variable = { top_candidate = RAJ }
+	}
+	else_if = {
+		limit = { original_tag = PER }
+		random_list = {
+			1 = { set_temp_variable = { top_candidate = ISR } }
+			1 = { set_temp_variable = { top_candidate = SAU } }
+		}
+	}
+	else_if = {
+		limit = { original_tag = RAJ }
+		set_temp_variable = { top_candidate = PAK }
+	}
+	else_if = {
+		limit = { original_tag = SAU }
+		set_temp_variable = { top_candidate = PER }
+	}
+	else_if = {
+		limit = { original_tag = SER }
+		set_temp_variable = { top_candidate = ALB }
+	}
+	else_if = {
+		limit = { original_tag = SOV }
+		set_temp_variable = { top_candidate = USA }
+	}
+	else_if = {
+		limit = { original_tag = TAI }
+		set_temp_variable = { top_candidate = CHI }
+	}
+	else_if = {
+		limit = { original_tag = TAJ }
+		set_temp_variable = { top_candidate = KYR }
+	}
+	else_if = {
+		limit = { original_tag = TUR }
+		set_temp_variable = { top_candidate = GRE }
+	}
+	else_if = {
+		limit = { original_tag = USA }
+		random_list = {
+			1 = { set_temp_variable = { top_candidate = CHI } }
+			1 = { set_temp_variable = { top_candidate = SOV } }
+		}
+	}
+
+	if = {
+		limit = {
+			NOT = { check_variable = { top_candidate = 0 } }
+			var:top_candidate = { exists = yes NOT = { tag = ROOT } TOP_serious_rival = yes }
+			NOT = { has_variable = TOP_running@var:top_candidate }
+			NOT = { is_in_faction_with = var:top_candidate }
+		}
+		set_temp_variable = { top_destination = top_candidate }
+		set_temp_variable = { top_reason = 1 }
+	}
+}

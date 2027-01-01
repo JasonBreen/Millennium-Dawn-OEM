@@ -39,17 +39,80 @@ TOP_liaison_offer_valid = {
 	}
 }
 
-TOP_full_sandbox = {
-	check_variable = { global.TOP_rule_mode = 2 }
+# Target scope. ROOT always owns the operation, including delegated orders.
+TOP_historical_rival = {
+	OR = {
+		AND = { original_tag = SER ROOT = { original_tag = ALB } }
+		AND = { original_tag = AZE ROOT = { original_tag = ARM } }
+		AND = { original_tag = ARM ROOT = { original_tag = AZE } }
+		AND = { original_tag = TAI ROOT = { original_tag = CHI } }
+		AND = { original_tag = USA ROOT = { original_tag = CHI } }
+		AND = { original_tag = TUR ROOT = { original_tag = GRE } }
+		AND = { original_tag = PER ROOT = { original_tag = ISR } }
+		AND = { original_tag = KOR ROOT = { original_tag = JAP } }
+		AND = { original_tag = JAP ROOT = { original_tag = KOR } }
+		AND = { original_tag = NKO ROOT = { original_tag = KOR } }
+		AND = { original_tag = TAJ ROOT = { original_tag = KYR } }
+		AND = { original_tag = KOR ROOT = { original_tag = NKO } }
+		AND = { original_tag = RAJ ROOT = { original_tag = PAK } }
+		AND = { original_tag = ISR ROOT = { original_tag = PER } }
+		AND = { original_tag = SAU ROOT = { original_tag = PER } }
+		AND = { original_tag = PAK ROOT = { original_tag = RAJ } }
+		AND = { original_tag = PER ROOT = { original_tag = SAU } }
+		AND = { original_tag = ALB ROOT = { original_tag = SER } }
+		AND = { original_tag = USA ROOT = { original_tag = SOV } }
+		AND = { original_tag = CHI ROOT = { original_tag = TAI } }
+		AND = { original_tag = KYR ROOT = { original_tag = TAJ } }
+		AND = { original_tag = GRE ROOT = { original_tag = TUR } }
+		AND = { original_tag = CHI ROOT = { original_tag = USA } }
+		AND = { original_tag = SOV ROOT = { original_tag = USA } }
+	}
 }
 
-# Country scope: the target. ROOT is the operating country.
+TOP_serious_rival = {
+	OR = { NOT = { has_variable = TOP_incumbent } check_variable = { TOP_incumbent = country_leader } }
+	NOT = { check_variable = { TOP_detente@ROOT > global.num_days } }
+	OR = {
+		TOP_historical_rival = yes
+		check_variable = { TOP_designation@ROOT > global.num_days }
+		check_variable = { TOP_grievance@ROOT > global.num_days }
+	}
+	OR = {
+		NOT = { has_variable = TOP_leader_removed_day }
+		check_variable = { TOP_last_hostile@ROOT > TOP_leader_removed_day }
+	}
+}
+
 TOP_leader_case_target = {
+	TOP_enabled = yes
 	exists = yes
 	NOT = { tag = ROOT }
+	NOT = { has_variable = TOP_held_leader }
 	OR = {
-		original_tag = ISI
-		TOP_full_sandbox = yes
+		AND = { original_tag = ISI ROOT = { is_ai = yes } check_variable = { global.TOP_ai_leaders = 0 } }
+		AND = { original_tag = ISI ROOT = { is_ai = no } check_variable = { global.TOP_human_leaders = 0 } }
+		AND = {
+			ROOT = { is_ai = yes }
+			OR = {
+				check_variable = { global.TOP_ai_leaders = 3 }
+				AND = { check_variable = { global.TOP_ai_leaders > 0 } has_war_with = ROOT }
+				AND = {
+					check_variable = { global.TOP_ai_leaders = 2 }
+					OR = { check_variable = { TOP_crisis@ROOT > global.num_days } TOP_serious_rival = yes }
+				}
+			}
+		}
+		AND = {
+			ROOT = { is_ai = no }
+			OR = {
+				check_variable = { global.TOP_human_leaders = 3 }
+				AND = { check_variable = { global.TOP_human_leaders > 0 } has_war_with = ROOT }
+				AND = {
+					check_variable = { global.TOP_human_leaders = 2 }
+					OR = { check_variable = { TOP_crisis@ROOT > global.num_days } TOP_serious_rival = yes }
+				}
+			}
+		}
 	}
 }
 
@@ -106,7 +169,7 @@ TOP_soleimani_serves_here = {
 # Trigger: TOP_custody_action_allowed
 # Purpose: Allows an action on the selected detainee while no exchange offer for it is pending
 TOP_custody_action_allowed = {
-	TOP_human_offense = yes
+	TOP_enabled = yes
 	has_variable = TOP_selected_custody
 	check_variable = { TOP_selected_custody < TOP_custody_sequences^num }
 	NOT = { check_variable = { TOP_exchange_sequence = TOP_custody_sequences^TOP_selected_custody } }
@@ -135,9 +198,14 @@ TOP_can_offer_exchange = {
 
 TOP_exchange_offer_valid = {
 	TOP_enabled = yes
+	check_variable = { TOP_inbox_captor^num > 0 }
+	check_variable = { TOP_inbox_captor^0 = event_target:top_exchange_captor }
 	event_target:top_exchange_captor = {
 		exists = yes
 		has_variable = TOP_exchange_sequence
+		check_variable = { TOP_exchange_recipient = ROOT }
+		ROOT = { check_variable = { TOP_inbox_ticket^0 = PREV.TOP_exchange_ticket } }
+		NOT = { has_war_with = ROOT }
 		is_in_array = { TOP_custody_sequences = TOP_exchange_sequence }
 		ROOT = { check_variable = { TOP_exchange_offer@PREV = PREV.TOP_exchange_sequence } }
 	}

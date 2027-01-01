@@ -3,12 +3,6 @@ CSP_enabled = {
 	has_game_rule = { rule = CSP_rule option = CSP_on }
 }
 
-# A service assignment stays with its original team if an agency is founded.
-CSP_native_available = {
-	TOP_human_offense = yes
-	OR = { CSP_enabled = no NOT = { check_variable = { CSP_team_due > global.num_days } } }
-}
-
 CSP_board_available = {
 	CSP_enabled = yes
 	is_ai = no
@@ -26,10 +20,7 @@ CSP_home = {
 
 CSP_election_open = {
 	has_elections = yes
-	OR = {
-		has_country_flag = elections_in_progress
-		has_country_flag = election_campaign
-	}
+	has_country_flag = elections_in_progress
 }
 
 # Trigger: CSP_foreign_allowed
@@ -80,7 +71,7 @@ CSP_target_eligible = {
 		limit = { check_variable = { cs_job < 3 } }
 		if = {
 			limit = { check_variable = { cs_person = 1 } }
-			OR = { original_tag = ISI TOP_full_sandbox = yes }
+			TOP_leader_case_target = yes
 		}
 		else_if = {
 			limit = { check_variable = { cs_person = 2 } }
@@ -94,29 +85,29 @@ CSP_target_eligible = {
 		limit = { check_variable = { cs_job = 4 } }
 		CSP_election_open = yes
 	}
-	else_if = {
-		limit = { check_variable = { cs_job = 8 } }
-		NOT = { check_variable = { cs_sender = THIS } }
-	}
 }
 
 CSP_can_launch = {
 	CSP_board_available = yes
 	has_variable = CSP_target
 	check_variable = { CSP_order > 0 }
-	has_political_power > 49
-	NOT = { check_variable = { CSP_team_due > global.num_days } }
-	set_temp_variable = { cs_sender = THIS }
-	set_temp_variable = { cs_job = CSP_order }
-	set_temp_variable = { cs_person = CSP_subject }
-	var:CSP_target = { CSP_target_eligible = yes }
+	check_variable = { CSP_order < 9 }
 	if = {
-		limit = { check_variable = { CSP_order < 3 } }
-		OR = { NOT = { has_dlc = "La Resistance" } has_intelligence_agency = no }
+		limit = { OR = { check_variable = { CSP_order < 3 } check_variable = { CSP_order = 8 } } }
+		set_temp_variable = { top_destination = CSP_target }
+		TOP_can_investigate = yes
 	}
 	if = {
-		limit = { check_variable = { CSP_order = 8 } }
-		OR = { NOT = { has_dlc = "La Resistance" } has_intelligence_agency = no }
+		limit = { NOT = { check_variable = { CSP_order = 8 } } }
+		has_political_power > 49
+		set_temp_variable = { cs_sender = THIS }
+		set_temp_variable = { cs_job = CSP_order }
+		set_temp_variable = { cs_person = CSP_subject }
+		var:CSP_target = { CSP_target_eligible = yes }
+		if = {
+			limit = { check_variable = { CSP_order > 2 } }
+			NOT = { check_variable = { CSP_team_due > global.num_days } }
+		}
 	}
 }
 
@@ -154,6 +145,7 @@ CSP_can_bargain = {
 CSP_alive = {
 	has_variable = CSP_former
 	has_character = var:CSP_former
+	NOT = { has_variable = TOP_held_leader }
 	NOT = { check_variable = { CSP_former = country_leader } }
 	check_variable = { CSP_fate < 5 }
 }

@@ -71,7 +71,7 @@ Focuses and decisions that depend on one of these organizations are skipped or u
 
 Expansions are switched off in the Hearts of Iron IV launcher, not in Game Rules. Two of them add systems that run for the whole game:
 
-- **La Résistance** adds intelligence agencies, operatives, and operations. Without it you lose espionage, including the Millennium Dawn operations built on it.
+- **La Résistance** adds intelligence agencies, operatives, and operations. Without it, use the National Service in [Targeted Operations](/player-tutorials/intelligence-agencies/) to run investigations, defend against other services and manage custody. Native agency operations still require the DLC.
 - **No Compromise, No Surrender** adds naval headquarters and naval supply hubs, which Millennium Dawn places in dozens of states at the start. Without it you also lose the cruise missile strike on naval headquarters and the Forbidden City and Tokyo Imperial Palace landmarks.
 
 Millennium Dawn runs without either expansion. Change your expansions before starting a new game, not in the middle of a campaign.

@@ -24,31 +24,11 @@ CSP_replace = {
 	set_variable = { CSP_former_party = ruling_party }
 	set_variable = { TOP_leader_removed_day = global.num_days }
 	clr_country_flag = CSP_return_bid
-	CSP_interim_government = yes
+	clr_country_flag = TOP_regency
+	TOP_vote_of_no_confidence = yes
+	TOP_install_staff = yes
+	set_variable = { TOP_incumbent = country_leader }
 	CSP_former_future = yes
-}
-
-CSP_interim_government = {
-	if = {
-		limit = { has_government = democratic }
-		create_country_leader = { name = "CSP_interim" picture = "gfx/leaders/leader_unknown.dds" ideology = liberalism expire = "2099.1.1" }
-	}
-	else_if = {
-		limit = { has_government = communism }
-		create_country_leader = { name = "CSP_interim" picture = "gfx/leaders/leader_unknown.dds" ideology = communist_state expire = "2099.1.1" }
-	}
-	else_if = {
-		limit = { has_government = neutrality }
-		create_country_leader = { name = "CSP_interim" picture = "gfx/leaders/leader_unknown.dds" ideology = Neutral_conservatism expire = "2099.1.1" }
-	}
-	else_if = {
-		limit = { has_government = nationalist }
-		create_country_leader = { name = "CSP_interim" picture = "gfx/leaders/leader_unknown.dds" ideology = Nat_Autocracy expire = "2099.1.1" }
-	}
-	else_if = {
-		limit = { has_government = fascism }
-		create_country_leader = { name = "CSP_interim" picture = "gfx/leaders/leader_unknown.dds" ideology = Kingdom expire = "2099.1.1" }
-	}
 }
 
 CSP_former_future = {
@@ -97,17 +77,8 @@ CSP_impact = {
 		set_temp_variable = { TOP_case_method = 3 }
 		subtract_from_temp_variable = { TOP_case_method = cs_job }
 		set_temp_variable = { TOP_case_sequence = CSP_ids^cs_i }
-		if = {
-			limit = { check_variable = { cs_person = 1 } check_variable = { cs_job = 2 } }
-			CSP_interim_government = yes
-			set_variable = { TOP_leader_removed_day = global.num_days }
-			if = {
-				limit = { original_tag = ISI }
-				add_timed_idea = { idea = ISI_decapitated_leadership days = 120 }
-			}
-		}
-		else = { var:cs_sender = { TOP_remove_case_subject = yes } }
 		var:cs_sender = {
+			TOP_remove_case_subject = yes
 			if = { limit = { check_variable = { TOP_case_method = 1 } } TOP_take_custody = yes }
 		}
 	}
@@ -151,7 +122,7 @@ CSP_impact = {
 				}
 			}
 			set_variable = { CSP_severe^cs_i = 1 }
-			set_country_flag = { flag = CSP_paralysis days = 30 }
+			set_country_flag = { flag = CSP_paralysis value = 1 days = 30 }
 			add_political_power = -60
 			add_to_variable = { CSP_support^cs_i = -18 }
 			CSP_crisis = yes
@@ -293,6 +264,16 @@ CSP_verify = {
 			set_variable = { CSP_claim^cs_i = 6 }
 		}
 		CSP_war_crisis = yes
+	}
+	else_if = {
+		limit = {
+			check_variable = { CSP_job^cs_i < 3 }
+			NOT = { check_variable = { CSP_actor^cs_i = THIS } }
+			var:CSP_actor^cs_i = { exists = yes }
+		}
+		set_variable = { TOP_recent_contact = CSP_actor^cs_i }
+		set_temp_variable = { top_when = CSP_entry_date^cs_i }
+		TOP_date_hostility = yes
 	}
 	if = {
 		limit = { is_ai = no }
