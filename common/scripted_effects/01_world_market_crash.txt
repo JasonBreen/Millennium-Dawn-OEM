@@ -44,6 +44,10 @@ world_market_crash_week = {
 		set_temp_variable = { crash_spread = 1 }
 		world_market_crash_start = yes
 	}
+	if = {
+		limit = { has_game_rule = { rule = rule_world_market_shocks option = historical } }
+		world_market_dated_shocks = yes
+	}
 	# The NSE copies Mumbai, and index 2 is the Infosys slot rather than an exchange.
 	for_loop_effect = {
 		start = 0
@@ -93,6 +97,76 @@ world_market_crash_week = {
 	}
 }
 
+# Effect: world_market_dated_shocks
+# Purpose: Starts the historical shocks that nothing in a campaign causes, each once in the
+# month after its date. The game rule decides whether this runs.
+world_market_dated_shocks = {
+	set_temp_variable = { crash_cause = 0 }
+	# May 6, 2010: the Dow loses nine percent in minutes and wins most of it back.
+	if = {
+		limit = {
+			date > 2010.5.5
+			date < 2010.6.6
+			NOT = { has_global_flag = world_market_flash_crash }
+		}
+		set_global_flag = world_market_flash_crash
+		set_temp_variable = { crash_source = 3 }
+		set_temp_variable = { crash_cause = 9 }
+		set_temp_variable = { crash_points = 9 }
+		set_temp_variable = { crash_rate = 9 }
+		set_temp_variable = { crash_spread = 0.35 }
+	}
+	# March 11, 2011: the Tohoku earthquake and tsunami.
+	else_if = {
+		limit = {
+			date > 2011.3.10
+			date < 2011.4.11
+			NOT = { has_global_flag = world_market_tohoku_crash }
+		}
+		set_global_flag = world_market_tohoku_crash
+		set_temp_variable = { crash_source = 5 }
+		set_temp_variable = { crash_cause = 12 }
+		set_temp_variable = { crash_points = 16 }
+		set_temp_variable = { crash_rate = 8 }
+		set_temp_variable = { crash_spread = 0.15 }
+	}
+	# June 12, 2015: the Chinese margin bubble bursts.
+	else_if = {
+		limit = {
+			date > 2015.6.11
+			date < 2015.7.12
+			NOT = { has_global_flag = world_market_china_crash }
+		}
+		set_global_flag = world_market_china_crash
+		set_temp_variable = { crash_source = 8 }
+		set_temp_variable = { crash_cause = 1 }
+		set_temp_variable = { crash_points = 30 }
+		set_temp_variable = { crash_rate = 5 }
+		set_temp_variable = { crash_spread = 0.2 }
+	}
+	# January 2022: central banks raise rates at the fastest pace in forty years.
+	else_if = {
+		limit = {
+			date > 2022.1.4
+			date < 2022.2.5
+			NOT = { has_global_flag = world_market_rate_crash }
+		}
+		set_global_flag = world_market_rate_crash
+		set_temp_variable = { crash_source = 3 }
+		set_temp_variable = { crash_cause = 11 }
+		set_temp_variable = { crash_points = 25 }
+		set_temp_variable = { crash_rate = 1.2 }
+		set_temp_variable = { crash_spread = 0.7 }
+	}
+	if = {
+		limit = {
+			check_variable = { crash_cause > 0 }
+			check_variable = { global.world_market_home^crash_source > 0 }
+		}
+		world_market_crash_start = yes
+	}
+}
+
 # Effect: world_market_crash_scan
 # Purpose: Checks the scoped home country for a new shock to its exchange and starts the first
 # one found. Each shock fires once per default, war, crash event or historical crisis.
@@ -126,6 +200,13 @@ world_market_crash_scan = {
 	if = {
 		limit = { NOT = { has_country_flag = stock_market_crash } }
 		clr_country_flag = world_market_domestic_crash
+	}
+	if = {
+		limit = {
+			has_idea = EU_member
+			NOT = { has_country_flag = world_market_eu_member }
+		}
+		set_country_flag = world_market_eu_member
 	}
 	# The 2008 crisis chain grants one of these spirits when its housing crash lands.
 	if = {
@@ -172,6 +253,29 @@ world_market_crash_scan = {
 		set_temp_variable = { crash_spread = 1 }
 		set_temp_variable = { crash_points = 16 }
 		set_temp_variable = { crash_rate = 8 }
+	}
+	# The European debt crisis starts on the continent's largest exchange.
+	else_if = {
+		limit = {
+			check_variable = { market_venue = 6 }
+			has_global_flag = EUU_european_debt_crisis
+			NOT = { has_global_flag = world_market_euro_crash }
+		}
+		set_global_flag = world_market_euro_crash
+		set_temp_variable = { crash_cause = 8 }
+		set_temp_variable = { crash_spread = 0.5 }
+		set_temp_variable = { crash_points = 26 }
+		set_temp_variable = { crash_rate = 2 }
+	}
+	else_if = {
+		limit = {
+			has_country_flag = world_market_eu_member
+			NOT = { has_idea = EU_member }
+		}
+		clr_country_flag = world_market_eu_member
+		set_temp_variable = { crash_cause = 10 }
+		set_temp_variable = { crash_points = 14 }
+		set_temp_variable = { crash_rate = 7 }
 	}
 	else_if = {
 		limit = {
@@ -300,7 +404,8 @@ world_market_bubble_week = {
 # Parameters:
 # - crash_source: venue index where the shock starts.
 # - crash_cause: 1 bubble, 2 credit crisis, 3 terror attack, 4 pandemic, 5 default, 6 war,
-#   7 domestic crash event.
+#   7 domestic crash event, 8 European debt crisis, 9 flash crash, 10 leaving the European
+#   Union, 11 rate shock, 12 natural disaster.
 # - crash_points: points the source loses.
 # - crash_rate: points lost in a normal week.
 # - crash_spread: share of the points passed to every other exchange, 0 to keep it local.
@@ -392,6 +497,8 @@ world_market_crash_hit = {
 				OR = {
 					check_variable = { crash_cause = 3 }
 					check_variable = { crash_cause = 4 }
+					check_variable = { crash_cause = 9 }
+					check_variable = { crash_cause = 12 }
 				}
 			}
 			set_variable = { global.world_market_rebound_share^crash_venue = 0.9 }
@@ -472,6 +579,8 @@ world_market_crash_step = {
 					OR = {
 						check_variable = { global.world_market_crash_cause^market_venue = 3 }
 						check_variable = { global.world_market_crash_cause^market_venue = 4 }
+						check_variable = { global.world_market_crash_cause^market_venue = 9 }
+						check_variable = { global.world_market_crash_cause^market_venue = 12 }
 					}
 				}
 				set_variable = { global.world_market_rebound_weeks^market_venue = 20 }
