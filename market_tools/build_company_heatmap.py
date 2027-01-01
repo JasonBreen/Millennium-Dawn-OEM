@@ -41,6 +41,10 @@ BASKETS = {
     7: ("CAC 40", "Paris basket"),
     8: ("HANG SENG", "Hong Kong basket"),
     9: ("KOSPI", "Seoul basket"),
+    10: ("TSE 300", "Toronto basket"),
+    11: ("IBOVESPA", "Sao Paulo basket"),
+    12: ("SSE COMP", "Shanghai basket"),
+    13: ("TAIEX", "Taipei basket"),
 }
 # Status bar lamps in wire order: venue index and label.
 LAMPS = (

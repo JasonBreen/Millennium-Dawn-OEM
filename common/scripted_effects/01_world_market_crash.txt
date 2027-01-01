@@ -19,9 +19,6 @@
 @world_market_burst_base = 22
 @world_market_burst_slope = 0.74
 # Share of a crash's points spread to other exchanges.
-@world_market_spread_new_york = 0.6
-@world_market_spread_major = 0.25
-@world_market_spread_minor = 0.1
 # Contagion below this many points moves prices without alarming governments.
 @world_market_alarm = 10
 # Points an exchange must lose to spill into its home economy as a deep crash.
@@ -51,7 +48,7 @@ world_market_crash_week = {
 	# The NSE copies Mumbai, and index 2 is the Infosys slot rather than an exchange.
 	for_loop_effect = {
 		start = 0
-		end = 10
+		end = global.world_market_seat^num
 		value = market_venue
 		if = {
 			limit = {
@@ -78,7 +75,7 @@ world_market_crash_week = {
 	}
 	for_loop_effect = {
 		start = 0
-		end = 10
+		end = global.world_market_seat^num
 		value = market_venue
 		# Crash points wait while an exchange is closed or halted.
 		if = {
@@ -138,7 +135,7 @@ world_market_dated_shocks = {
 			NOT = { has_global_flag = world_market_china_crash }
 		}
 		set_global_flag = world_market_china_crash
-		set_temp_variable = { crash_source = 8 }
+		set_temp_variable = { crash_source = 12 }
 		set_temp_variable = { crash_cause = 1 }
 		set_temp_variable = { crash_points = 30 }
 		set_temp_variable = { crash_rate = 5 }
@@ -174,20 +171,7 @@ world_market_dated_shocks = {
 # - market_venue: venue index the scoped country is home to.
 world_market_crash_scan = {
 	set_temp_variable = { crash_cause = 0 }
-	set_temp_variable = { crash_spread = @world_market_spread_major }
-	if = {
-		limit = { check_variable = { market_venue = 3 } }
-		set_temp_variable = { crash_spread = @world_market_spread_new_york }
-	}
-	else_if = {
-		limit = {
-			OR = {
-				check_variable = { market_venue = 0 }
-				check_variable = { market_venue = 9 }
-			}
-		}
-		set_temp_variable = { crash_spread = @world_market_spread_minor }
-	}
+	set_temp_variable = { crash_spread = global.world_market_spread^market_venue }
 	if = {
 		limit = { has_war = no }
 		clr_country_flag = world_market_war_crash
@@ -414,11 +398,41 @@ world_market_crash_start = {
 	set_temp_variable = { crash_venue = crash_source }
 	set_temp_variable = { crash_size = crash_points }
 	world_market_crash_hit = yes
+	# A default, a war, a domestic panic or leaving the European Union hits every exchange
+	# the same government hosts in full.
+	if = {
+		limit = {
+			OR = {
+				check_variable = { crash_cause = 5 }
+				check_variable = { crash_cause = 6 }
+				check_variable = { crash_cause = 7 }
+				check_variable = { crash_cause = 10 }
+			}
+		}
+		for_loop_effect = {
+			start = 0
+			end = global.world_market_seat^num
+			value = crash_venue
+			if = {
+				limit = {
+					NOT = {
+						OR = {
+							check_variable = { crash_venue = crash_source }
+							check_variable = { crash_venue = 1 }
+							check_variable = { crash_venue = 2 }
+						}
+					}
+					check_variable = { global.world_market_home^crash_venue = global.world_market_home^crash_source }
+				}
+				world_market_crash_hit = yes
+			}
+		}
+	}
 	if = {
 		limit = { check_variable = { crash_spread > 0 } }
 		for_loop_effect = {
 			start = 0
-			end = 10
+			end = global.world_market_seat^num
 			value = crash_venue
 			if = {
 				limit = {
@@ -503,51 +517,55 @@ world_market_crash_hit = {
 			}
 			set_variable = { global.world_market_rebound_share^crash_venue = 0.9 }
 		}
+		# A government that hosts two exchanges answers once for each shock.
 		if = {
-			limit = {
-				check_variable = { crash_venue = crash_source }
-				OR = {
-					check_variable = { crash_cause = 1 }
-					check_variable = { crash_cause = 3 }
-					check_variable = { crash_cause = 6 }
-				}
-			}
-			var:global.world_market_home^crash_venue = {
-				set_variable = { world_market_crash_venue = crash_venue }
-				country_event = { id = world_markets.3 hours = 6 }
-			}
-			add_to_temp_array = { crash_told = global.world_market_home^crash_venue }
-		}
-		# The credit crisis, the pandemic, a default and a domestic panic hit economies through
-		# their own events, so their homes answer for the exchange alone.
-		else_if = {
-			limit = {
-				OR = {
+			limit = { NOT = { is_in_array = { array = crash_told value = global.world_market_home^crash_venue } } }
+			if = {
+				limit = {
 					check_variable = { crash_venue = crash_source }
-					AND = {
-						check_variable = { crash_size > @world_market_alarm }
-						OR = {
-							check_variable = { crash_cause = 2 }
-							check_variable = { crash_cause = 4 }
+					OR = {
+						check_variable = { crash_cause = 1 }
+						check_variable = { crash_cause = 3 }
+						check_variable = { crash_cause = 6 }
+					}
+				}
+				var:global.world_market_home^crash_venue = {
+					set_variable = { world_market_crash_venue = crash_venue }
+					country_event = { id = world_markets.3 hours = 6 }
+				}
+				add_to_temp_array = { crash_told = global.world_market_home^crash_venue }
+			}
+			# The credit crisis, the pandemic, a default and a domestic panic hit economies through
+			# their own events, so their homes answer for the exchange alone.
+			else_if = {
+				limit = {
+					OR = {
+						check_variable = { crash_venue = crash_source }
+						AND = {
+							check_variable = { crash_size > @world_market_alarm }
+							OR = {
+								check_variable = { crash_cause = 2 }
+								check_variable = { crash_cause = 4 }
+							}
 						}
 					}
 				}
+				var:global.world_market_home^crash_venue = {
+					set_variable = { world_market_crash_venue = crash_source }
+					set_variable = { world_market_hit_venue = crash_venue }
+					country_event = { id = world_markets.10 hours = 6 }
+				}
+				add_to_temp_array = { crash_told = global.world_market_home^crash_venue }
 			}
-			var:global.world_market_home^crash_venue = {
-				set_variable = { world_market_crash_venue = crash_source }
-				set_variable = { world_market_hit_venue = crash_venue }
-				country_event = { id = world_markets.10 hours = 6 }
+			else_if = {
+				limit = { check_variable = { crash_size > @world_market_alarm } }
+				var:global.world_market_home^crash_venue = {
+					set_variable = { world_market_crash_venue = crash_source }
+					set_variable = { world_market_crash_points = crash_size }
+					country_event = { id = world_markets.4 hours = 6 }
+				}
+				add_to_temp_array = { crash_told = global.world_market_home^crash_venue }
 			}
-			add_to_temp_array = { crash_told = global.world_market_home^crash_venue }
-		}
-		else_if = {
-			limit = { check_variable = { crash_size > @world_market_alarm } }
-			var:global.world_market_home^crash_venue = {
-				set_variable = { world_market_crash_venue = crash_source }
-				set_variable = { world_market_crash_points = crash_size }
-				country_event = { id = world_markets.4 hours = 6 }
-			}
-			add_to_temp_array = { crash_told = global.world_market_home^crash_venue }
 		}
 	}
 }
