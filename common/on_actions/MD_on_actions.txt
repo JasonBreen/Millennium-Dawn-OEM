@@ -137,6 +137,17 @@ on_actions = {
 					ai_race_prepare_weekly_bill = yes
 				}
 
+				if = {
+					limit = {
+						OR = {
+							check_variable = { sap_weekly_cost > 0 }
+							check_variable = { sap_rate_component > 0 }
+							has_country_flag = sap_finance_hold
+						}
+					}
+					sap_weekly_ledger = yes
+				}
+
 				# Use the surplus after this week's financing bill.
 				if = {
 					limit = {
@@ -1506,6 +1517,14 @@ on_actions = {
 
 			# Currency system — runs for every country every month
 			calculate_currency_strength = yes
+
+			if = {
+				limit = {
+					has_variable = sap_annual_limit
+					sap_enabled = yes
+				}
+				sap_monthly_finance = yes
+			}
 
 			if = {
 				limit = {

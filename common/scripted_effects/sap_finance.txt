@@ -1,0 +1,148 @@
+sap_finance_init = {
+	if = {
+		limit = {
+			sap_enabled = yes
+			NOT = { has_variable = sap_annual_limit }
+		}
+		sap_renew_authority = yes
+	}
+}
+
+sap_renew_authority = {
+	set_variable = { sap_annual_limit = 50 }
+	if = {
+		limit = { has_country_flag = sap_statutory_controls }
+		set_variable = { sap_annual_limit = 40 }
+	}
+	set_variable = { sap_authority = sap_annual_limit }
+	set_variable = { sap_annual_spend = 0 }
+	sap_check_hold = yes
+}
+
+sap_check_hold = {
+	if = {
+		limit = {
+			has_country_flag = sap_finance_hold
+			sap_can_restore_finance = yes
+		}
+		clr_country_flag = sap_finance_hold
+	}
+}
+
+# Effect: sap_pay_expense
+# Purpose: Charge one approved expense to both the treasury and the annual ledger.
+# Parameters:
+# - sap_expense: outlay in billions
+sap_pay_expense = {
+	if = {
+		limit = { sap_can_pay = yes }
+		set_temp_variable = { treasury_change = { value = sap_expense multiply = -1 } }
+		modify_treasury_effect = yes
+		subtract_from_variable = { sap_authority = sap_expense }
+		add_to_variable = { sap_annual_spend = sap_expense }
+		sap_refresh = yes
+	}
+}
+
+# Effect: sap_weekly_ledger
+# Purpose: Replace the cached weekly forecast with the cost of currently active projects.
+# Output: treasury_rate_gain
+# Parameters:
+# - treasury_rate_gain: current week before automated debt repayment
+sap_weekly_ledger = {
+	# Restore only our own forecast, including after the final project was suspended.
+	add_to_temp_variable = { treasury_rate_gain = sap_rate_component }
+	if = {
+		limit = {
+			sap_enabled = yes
+			NOT = { has_country_flag = sap_week_posted }
+		}
+		set_country_flag = { flag = sap_week_posted days = 6 }
+		sap_check_hold = yes
+		# A special project may have closed after the last monthly update.
+		sap_refresh = yes
+		if = {
+			limit = { check_variable = { sap_weekly_cost > 0 } }
+			if = {
+				limit = {
+					check_variable = { var = sap_authority value = sap_weekly_cost compare = greater_than_or_equals }
+					check_variable = { var = treasury value = sap_weekly_cost compare = greater_than_or_equals }
+				}
+				subtract_from_temp_variable = { treasury_rate_gain = sap_weekly_cost }
+				subtract_from_variable = { sap_authority = sap_weekly_cost }
+				add_to_variable = { sap_annual_spend = sap_weekly_cost }
+				if = {
+					limit = {
+						check_expr = { value = sap_weekly_cost multiply = 4 greater_than = sap_authority }
+						NOT = { has_country_flag = sap_advance_warning }
+					}
+					set_country_flag = { flag = sap_advance_warning days = 28 }
+					sap_budget_review = yes
+				}
+			}
+			else = {
+				set_country_flag = sap_finance_hold
+				set_country_flag = { flag = sap_unpaid_bill days = 7 }
+				sap_suspend_all = yes
+				sap_check_hold = yes
+				sap_budget_review = yes
+			}
+		}
+	}
+}
+
+sap_monthly_finance = {
+	if = {
+		limit = { check_variable = { global.month = 1 } }
+		sap_renew_authority = yes
+	}
+	if = {
+		limit = {
+			check_variable = { sap_scrutiny > 0 }
+			NOT = { has_country_flag = sap_recent_scandal }
+		}
+		set_variable = { sap_scrutiny = { value = sap_scrutiny subtract = 2 max = 0 } }
+	}
+}
+
+sap_budget_review = {
+	if = {
+		limit = {
+			sap_enabled = yes
+			NOT = { has_country_flag = sap_budget_open }
+		}
+		set_country_flag = { flag = sap_budget_open days = 30 }
+		country_event = sap_finance.1
+	}
+}
+
+sap_national_audit = {
+	if = {
+		limit = { sap_can_review_accounts = yes }
+		set_country_flag = { flag = sap_review_cooldown days = 90 }
+		country_event = sap_finance.2
+	}
+}
+
+sap_major_scandal = {
+	if = {
+		limit = { sap_enabled = yes }
+		set_variable = { sap_scrutiny = { value = sap_scrutiny add = 25 min = 100 } }
+		set_country_flag = { flag = sap_recent_scandal days = 90 }
+		if = {
+			limit = {
+				check_variable = { sap_scrutiny > 74 }
+				NOT = { has_country_flag = sap_statutory_controls }
+			}
+			set_country_flag = sap_statutory_controls
+			country_event = sap_finance.3
+		}
+	}
+}
+
+sap_close_budget = {
+	clr_country_flag = sap_budget_open
+	clr_country_flag = sap_unpaid_bill
+	sap_check_hold = yes
+	sap_refresh = yes
+}

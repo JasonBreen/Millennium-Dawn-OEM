@@ -1,0 +1,36 @@
+add_namespace = sap_programs
+
+country_event = {
+	id = sap_programs.1
+	title = sap_programs.1.t
+	desc = sap_programs.1.d
+	is_triggered_only = yes
+	option = {
+		name = sap_programs.1.a
+		log = "[GetDateText]: [This.GetTag]: sap_programs.1.a executed"
+		trigger = { sap_valid_selection = yes check_variable = { sap_review_id = sap_selection } check_variable = { sap_level > 0 } NOT = { has_country_flag = sap_project_review_cooldown } has_political_power > 49 }
+		if = {
+			limit = { sap_valid_selection = yes check_variable = { sap_review_id = sap_selection } check_variable = { sap_level > 0 } NOT = { has_country_flag = sap_project_review_cooldown } }
+			add_political_power = -50
+			sap_audit_selected = yes
+			set_country_flag = { flag = sap_project_review_cooldown days = 180 }
+			clr_country_flag = sap_pending_review
+		}
+	}
+	option = {
+		name = sap_programs.1.b
+		log = "[GetDateText]: [This.GetTag]: sap_programs.1.b executed"
+		trigger = { sap_valid_selection = yes check_variable = { sap_review_id = sap_selection } check_variable = { sap_level > 0 } NOT = { has_country_flag = sap_project_review_cooldown } check_variable = { sap_progress < 100 } }
+		if = {
+			limit = { sap_valid_selection = yes check_variable = { sap_review_id = sap_selection } check_variable = { sap_level > 0 } NOT = { has_country_flag = sap_project_review_cooldown } }
+			sap_expedite = yes
+			set_country_flag = { flag = sap_project_review_cooldown days = 180 }
+			clr_country_flag = sap_pending_review
+		}
+	}
+	option = {
+		name = sap_programs.1.c
+		log = "[GetDateText]: [This.GetTag]: sap_programs.1.c executed"
+		clr_country_flag = sap_pending_review
+	}
+}

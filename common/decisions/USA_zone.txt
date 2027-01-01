@@ -1,0 +1,179 @@
+USA_zone_category = {
+	USA_zone_review = {
+		icon = jet_aircraft
+		cost = 0
+		visible = {
+			NOT = { has_country_flag = sap_zone_complete }
+			USA_zone_review_ready = yes
+		}
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = USA_zone_range_free_tt
+				NOT = { has_country_flag = USA_zone_testing }
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision USA_zone_review"
+			country_event = { id = usa_zone.1 }
+		}
+		ai_will_do = {
+			base = 20
+			modifier = { factor = 0 sap_ai_enabled = no }
+		}
+	}
+
+	USA_zone_swarm_trial = {
+		icon = jet_aircraft
+		cost = 25
+		visible = {
+			NOT = { has_country_flag = sap_zone_complete }
+			has_country_flag = sap_zone_trials_complete
+			NOT = { has_idea = USA_zone_swarms }
+		}
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = USA_zone_range_free_tt
+				NOT = { has_country_flag = USA_zone_testing }
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision USA_zone_swarm_trial"
+			add_ideas = USA_zone_swarms
+			USA_zone_schedule = yes
+		}
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0 sap_ai_enabled = no }
+		}
+	}
+
+	USA_zone_combat_trial = {
+		icon = jet_aircraft
+		cost = 30
+		visible = {
+			NOT = { has_country_flag = sap_zone_complete }
+			has_idea = USA_zone_swarms
+			NOT = { has_idea = USA_zone_adaptive }
+		}
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = USA_zone_range_free_tt
+				NOT = { has_country_flag = USA_zone_testing }
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision USA_zone_combat_trial"
+			if = {
+				limit = { has_war = yes }
+				set_country_flag = USA_zone_frontline
+				custom_effect_tooltip = USA_zone_frontline_tt
+			}
+			add_ideas = USA_zone_adaptive
+			USA_zone_schedule = yes
+		}
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0 sap_ai_enabled = no }
+		}
+	}
+
+	USA_zone_command_trial = {
+		icon = jet_aircraft
+		cost = 35
+		visible = {
+			NOT = { has_country_flag = sap_zone_complete }
+			sap_advanced = yes
+			has_idea = USA_zone_swarms
+			NOT = { has_idea = USA_zone_neural }
+		}
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = USA_zone_range_free_tt
+				NOT = { has_country_flag = USA_zone_testing }
+			}
+			custom_trigger_tooltip = { tooltip = USA_zone_coffin_tt USA_enigma_coffin_complete = yes }
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision USA_zone_command_trial"
+			add_ideas = USA_zone_neural
+			USA_zone_schedule = yes
+		}
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0 sap_ai_enabled = no }
+		}
+	}
+
+	USA_zone_commission = {
+		icon = jet_aircraft
+		cost = 0
+		visible = {
+			USA_zone_integration_ready = yes
+			NOT = { has_variable = USA_zone_objective }
+		}
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = USA_zone_range_free_tt
+				NOT = { has_country_flag = USA_zone_testing }
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision USA_zone_commission"
+			country_event = { id = usa_zone.2 }
+		}
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0 sap_ai_enabled = no }
+		}
+	}
+
+	USA_zone_warning = {
+		icon = jet_aircraft
+		cost = 0
+		visible = {
+			USA_zone_integration_ready = yes
+			has_variable = USA_zone_objective
+		}
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = USA_zone_range_free_tt
+				NOT = { has_country_flag = USA_zone_testing }
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision USA_zone_warning"
+			country_event = { id = usa_zone.3 }
+		}
+		ai_will_do = {
+			base = 20
+			modifier = { factor = 0 sap_ai_enabled = no }
+		}
+	}
+
+	USA_zone_close = {
+		icon = jet_aircraft
+		cost = 0
+		visible = {
+			NOT = { has_country_flag = sap_zone_complete }
+			has_country_flag = sap_zone_trials_complete
+			NOT = { has_variable = USA_zone_objective }
+		}
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = USA_zone_range_free_tt
+				NOT = { has_country_flag = USA_zone_testing }
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision USA_zone_close"
+			custom_effect_tooltip = USA_zone_close_tt
+			USA_zone_finish = yes
+		}
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 0 sap_ai_enabled = no }
+			modifier = { factor = 0 NOT = { has_idea = USA_zone_adaptive } }
+			modifier = { factor = 0 sap_unrestricted = yes OR = { USA_enigma_coffin_complete = yes has_country_flag = sap_enigma_active } }
+		}
+	}
+}

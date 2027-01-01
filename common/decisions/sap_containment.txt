@@ -1,0 +1,66 @@
+sap_counterintelligence = {
+	sap_acquire_dossier = {
+		icon = generic_intelligence_operation
+		cost = 45
+		targets = { USA CHI SOV }
+		target_root_trigger = {
+			NOT = { has_country_flag = sap_collection_busy }
+		}
+		target_trigger = {
+			FROM = {
+				sap_enabled = yes
+				check_variable = { sap_weekly_cost > 0 }
+			}
+		}
+		available = {
+			NOT = { has_country_flag = sap_collection_busy }
+			hidden_trigger = { FROM = { check_variable = { sap_weekly_cost > 0 } } }
+		}
+		fixed_random_seed = no
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision sap_acquire_dossier"
+			set_country_flag = { flag = sap_collection_busy days = 180 }
+			set_country_flag = { flag = sap_dossier_@FROM days = 365 }
+			custom_effect_tooltip = sap_dossier_tt
+			random_list = {
+				40 = {
+					modifier = { factor = 2 FROM = { check_variable = { sap_scrutiny > 49 } } }
+					modifier = { factor = 1.5 has_dlc = "La Resistance" has_intelligence_agency = yes }
+					modifier = { factor = 0.25 FROM = { has_country_flag = sap_archive_guard } }
+					sap_research_lead = yes
+				}
+				60 = {
+					add_to_variable = { sap_scrutiny = 5 }
+					clamp_variable = { var = sap_scrutiny min = 0 max = 100 }
+					custom_effect_tooltip = sap_dossier_limited_tt
+				}
+			}
+		}
+		ai_will_do = {
+			base = 1
+			modifier = { add = 3 FROM = { check_variable = { sap_scrutiny > 49 } } }
+			modifier = { factor = 0.25 has_opinion = { target = FROM value > 30 } }
+			modifier = { factor = 0 sap_ai_enabled = no }
+			modifier = { factor = 0 has_country_flag = sap_stolen_research }
+		}
+	}
+
+	sap_secure_archives = {
+		icon = generic_intelligence_operation
+		cost = 30
+		available = {
+			check_variable = { sap_weekly_cost > 0 }
+			NOT = { has_country_flag = sap_archive_guard }
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision sap_secure_archives"
+			set_country_flag = { flag = sap_archive_guard days = 365 }
+			custom_effect_tooltip = sap_archive_guard_tt
+		}
+		ai_will_do = {
+			base = 1
+			modifier = { add = 4 check_variable = { sap_scrutiny > 49 } }
+			modifier = { factor = 0 sap_ai_enabled = no }
+		}
+	}
+}
