@@ -381,6 +381,17 @@ venture_settle_abroad = {
 				venture_add_listing = yes
 			}
 			else = {
+				if = {
+					limit = { sv_full = yes }
+					set_temp_variable = { os_v_token = venture_label }
+					os_match_company = yes
+					if = {
+						limit = { check_variable = { os_business_id > 0 } }
+						os_prepare = yes
+						set_variable = { os_equity^os_business_id = 0 }
+						sv_refresh = yes
+					}
+				}
 				subtract_from_variable = { venture_outside^venture_f = venture_cost }
 				venture_book_sale = yes
 				set_variable = { venture_last_name = venture_label }
@@ -407,12 +418,17 @@ venture_check_partners = {
 					}
 				}
 			}
+			set_temp_variable = { venture_cancelled = venture_partner_units^venture_c }
 			subtract_from_variable = { venture_shares^venture_c = venture_partner_units^venture_c }
 			set_temp_variable = { venture_kept = venture_price^venture_c }
 			set_variable = { venture_price^venture_c = 0 }
 			set_temp_variable = { venture_listed = 0 }
 			venture_settle_partner = yes
 			set_variable = { venture_price^venture_c = venture_kept }
+			if = {
+				limit = { sv_full = yes check_variable = { venture_cancelled > 0 } }
+				os_refresh_equity = yes
+			}
 		}
 	}
 }

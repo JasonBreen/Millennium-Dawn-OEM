@@ -44,6 +44,10 @@ venture_try_listing = {
 	}
 	else = {
 		multiply_variable = { venture_price^venture_c = @venture_trade_sale_share }
+		if = {
+			limit = { has_variable = venture_anchor_firm check_variable = { venture_anchor_firm = venture_firm^venture_c } }
+			clear_variable = venture_anchor_firm
+		}
 		set_variable = { venture_news^venture_c = 18 }
 		set_variable = { venture_stage^venture_c = 4 }
 		set_variable = { venture_due^venture_c = { value = global.num_days add = 28 } }
@@ -57,6 +61,11 @@ venture_try_listing = {
 # - venture_c (set by venture_review_portfolio): company slot from 0 to 6.
 # - market_venue (set by venture_find_venue): exchange index.
 venture_list_company = {
+	if = {
+		limit = { sv_full = yes }
+		set_temp_variable = { os_outcome = 1 }
+		os_settlement = yes
+	}
 	set_temp_variable_to_random = { var = venture_roll min = 0 max = 100 integer = yes }
 	set_temp_variable = { venture_demand = 1 }
 	if = {
@@ -71,6 +80,9 @@ venture_list_company = {
 		limit = { check_variable = { venture_roll > 64 } }
 		set_temp_variable = { venture_demand = 1.5 }
 	}
+	venture_use_anchor = yes
+	# Carry the issuer's share count across the foreign partner scope change.
+	set_temp_variable = { venture_issued = venture_shares^venture_c }
 	set_variable = {
 		venture_price^venture_c = {
 			value = global.world_market_pressure^market_venue
@@ -123,12 +135,20 @@ venture_list_company = {
 # - venture_f: fund slot, starting at 1.
 # - venture_cost: what the fund paid, in millions of US dollars.
 # - venture_held: shares in millions.
+# - venture_issued (set by venture_list_company): total issuer shares in millions.
 # - venture_quote: listing price per share.
 # - venture_label: name token of the company.
 # - market_venue (set by venture_find_venue): exchange index.
 venture_add_listing = {
 	set_temp_variable = { venture_unlock = { value = global.num_days add = @venture_lockup_days } }
+	# Saves from before open source have no ownership rows for older listings.
+	if = {
+		limit = { check_variable = { venture_listed_share^num < venture_listed_name^num } }
+		resize_array = { array = venture_listed_share size = venture_listed_name^num value = 0 }
+	}
 	add_to_array = { venture_listed_name = venture_label }
+	set_temp_variable = { os_listing_share = { value = venture_held multiply = 100 divide = { value = venture_issued max = 0.01 } } }
+	add_to_array = { venture_listed_share = os_listing_share }
 	add_to_array = { venture_listed_fund = venture_f }
 	add_to_array = { venture_listed_units = venture_held }
 	add_to_array = { venture_listed_basis = venture_cost }
@@ -156,6 +176,8 @@ venture_listings_week = {
 					add = 1
 					multiply = venture_quote
 					max = 0.01
+					# A holding worth more than $1 trillion would overflow the engine's numbers, and so would the cap on a tiny one.
+					min = { value = 1000000 divide = { value = venture_listed_units^venture_row max = 1 } }
 				}
 			}
 		}
@@ -182,6 +204,34 @@ venture_sell_listing = {
 		set_temp_variable = { venture_f = venture_listed_fund^venture_row }
 		set_temp_variable = { venture_cost = venture_listed_basis^venture_row }
 		set_temp_variable = { venture_sale = { value = venture_listed_units^venture_row multiply = venture_listed_price^venture_row } }
+		if = {
+			limit = { sv_full = yes }
+			set_temp_variable = { os_v_token = venture_listed_name^venture_row }
+			os_match_company = yes
+			if = {
+				limit = { check_variable = { os_business_id > 0 } }
+				# Rebuild from remaining funds so rounding cannot leave votes after the last sale.
+				os_prepare = yes
+				set_variable = { os_equity^os_business_id = 0 }
+				for_each_loop = {
+					array = venture_listed_share
+					index = os_holding
+					value = os_percentage
+					if = {
+						limit = {
+							NOT = { check_variable = { os_holding = venture_row } }
+							check_variable = { venture_listed_name^os_holding = os_v_token }
+						}
+						add_to_variable = { os_equity^os_business_id = os_percentage }
+					}
+				}
+				sv_refresh = yes
+			}
+		}
+		if = {
+			limit = { check_variable = { venture_row < venture_listed_share^num } }
+			remove_from_array = { array = venture_listed_share index = venture_row }
+		}
 		remove_from_array = { array = venture_listed_name index = venture_row }
 		remove_from_array = { array = venture_listed_fund index = venture_row }
 		remove_from_array = { array = venture_listed_units index = venture_row }

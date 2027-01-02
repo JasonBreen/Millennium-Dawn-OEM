@@ -367,6 +367,10 @@ sv_local_policy = {
 		else_if = { limit = { tag = FRA } add_to_variable = { sv_capital^107 = 3 } }
 		else_if = { limit = { tag = ENG } add_to_variable = { sv_capital^80 = 3 } }
 		else_if = { limit = { tag = KOR } add_to_variable = { sv_capital^86 = 3 } }
+		else_if = { limit = { tag = RAJ } add_to_variable = { sv_capital^110 = 3 } }
+		else_if = { limit = { tag = ISR } add_to_variable = { sv_capital^119 = 3 } }
+		else_if = { limit = { tag = SWE } add_to_variable = { sv_capital^124 = 3 } }
+		else_if = { limit = { tag = FIN } add_to_variable = { sv_capital^131 = 3 } }
 		else_if = {
 			limit = { tag = JAP date > 2021.12.31 }
 			add_to_variable = { sv_capital^78 = 3 }
@@ -421,13 +425,35 @@ sv_industry_policy_tick = {
 		}
 		else_if = {
 			limit = { tag = TAI sv_can_upgrade = yes }
+			# Build whichever input holds the fab's output down.
+			set_temp_variable = { sv_tightest = sv_packaging }
+			if = { limit = { check_variable = { sv_memory < sv_tightest } } set_temp_variable = { sv_tightest = sv_memory } }
+			if = { limit = { check_variable = { sv_designs < sv_tightest } } set_temp_variable = { sv_tightest = sv_designs } }
+			if = { limit = { check_variable = { sv_tools < sv_tightest } } set_temp_variable = { sv_tightest = sv_tools } }
+			if = { limit = { check_variable = { sv_node < sv_tightest } } set_temp_variable = { sv_tightest = sv_node } }
 			if = {
-				limit = { check_variable = { sv_packaging < 5 } }
+				limit = {
+					OR = { check_variable = { sv_tools = sv_tightest } check_variable = { sv_node = sv_tightest } }
+					check_variable = { sv_tightest < 6 }
+					check_variable = { sv_tool_build < 4 }
+					country_exists = HOL
+					NOT = { OR = { has_variable = sv_tool_until has_war_with = HOL } }
+				}
+				set_variable = { sv_tool_until = { value = global.num_days add = 90 add = { value = global.semiconductor_market_tool_backlog multiply = 30 } } }
+				sv_fab_invest = yes
+			}
+			else_if = {
+				limit = { check_variable = { sv_designs = sv_tightest } check_variable = { sv_tightest < 6 } check_variable = { sv_design_build < 4 } }
+				add_to_variable = { sv_design_build = 1 }
+				sv_fab_invest = yes
+			}
+			else_if = {
+				limit = { check_variable = { sv_packaging < 5 } check_variable = { sv_pack_build < 4 } }
 				add_to_variable = { sv_pack_build = 1 }
 				sv_fab_invest = yes
 			}
 			else_if = {
-				limit = { check_variable = { sv_memory < 5 } }
+				limit = { check_variable = { sv_memory < 5 } check_variable = { sv_memory_build < 4 } }
 				add_to_variable = { sv_memory_build = 1 }
 				sv_fab_invest = yes
 			}
@@ -442,8 +468,65 @@ sv_industry_policy_tick = {
 		}
 	}
 	if = {
+		limit = {
+			is_ai = yes
+			sv_can_expand = yes
+			OR = { check_variable = { global.month = 4 } check_variable = { global.month = 7 } }
+			check_variable = { treasury > 45 }
+			# Sales above 60 are what a profitable launch needs.
+			check_variable = { sv_sales^sv_flagship > 60 }
+		}
+		sv_expand = yes
+	}
+	if = {
+		limit = { is_ai = yes tag = TAI check_variable = { global.month = 3 } }
+		# Taipei leaves allocation to its customers' bids unless it is bound to one of them.
+		if = {
+			limit = { sv_can_prioritize = yes has_political_power > 80 }
+			if = {
+				limit = {
+					country_exists = CHI
+					OR = {
+						is_in_faction_with = USA
+						USA = { has_guaranteed = TAI }
+						CHI = { OR = { has_wargoal_against = TAI is_justifying_wargoal_against = TAI } }
+					}
+				}
+				set_variable = { sv_direction = 1 }
+				sv_set_priority = yes
+			}
+			else_if = {
+				limit = { OR = { is_in_faction_with = CHI is_subject_of = CHI } }
+				set_variable = { sv_direction = 2 }
+				sv_set_priority = yes
+			}
+		}
+		# Divert chips from the home market only while wafers are what limits deliveries.
+		set_temp_variable = { sv_wafer_room = { value = sv_wafers subtract = sv_apple } }
+		if = {
+			limit = {
+				sv_can_divert = yes
+				has_political_power > 60
+				check_variable = { sv_wafer_room < 6 }
+				NOT = { check_variable = { sv_wafer_room > sv_available } }
+			}
+			sv_divert = yes
+		}
+	}
+	if = {
 		limit = { ai_race_full_mode = yes ai_race_active = yes }
 		sv_access_update = yes
+		# AI export controls last as long as its war with another chip power does.
+		if = {
+			limit = { is_ai = yes NOT = { has_country_flag = sv_restrict_exports } any_enemy_country = { sv_home = yes } }
+			set_country_flag = sv_restrict_exports
+			set_country_flag = sv_wartime_controls
+		}
+		else_if = {
+			limit = { is_ai = yes has_country_flag = sv_wartime_controls NOT = { any_enemy_country = { sv_home = yes } } }
+			clr_country_flag = sv_restrict_exports
+			clr_country_flag = sv_wartime_controls
+		}
 		if = {
 			limit = {
 				is_ai = yes
@@ -453,18 +536,29 @@ sv_industry_policy_tick = {
 				check_variable = { treasury < 1000 }
 				NOT = { has_variable = sv_project_lead }
 			}
+			# A lead short of an equal share offers the smaller one and looks for a third sponsor.
+			if = { limit = { check_variable = { treasury < 800 } } set_variable = { sv_terms = 2 } }
+			else = { set_variable = { sv_terms = 0 } }
 			for_each_scope_loop = {
 				array = global.sv_industries
 				if = {
 					limit = {
 						is_ai = yes
 						sv_pool_eligible = yes
-						check_variable = { treasury > 600 }
 						NOT = { OR = { tag = PREV has_variable = sv_project_lead } }
+						OR = {
+							check_variable = { treasury > 600 }
+							AND = { check_variable = { treasury > 250 } PREV = { check_variable = { sv_project_role = 1 } } }
+						}
 					}
 					PREV = {
 						if = {
-							limit = { NOT = { has_variable = sv_project_lead } }
+							limit = {
+								OR = {
+									NOT = { has_variable = sv_project_lead }
+									AND = { check_variable = { sv_project_role = 1 } NOT = { has_variable = sv_third } }
+								}
+							}
 							set_variable = { sv_partner = PREV }
 							sv_invite = yes
 						}
