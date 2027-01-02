@@ -26,6 +26,46 @@ As Peru, investigate Brazil through political intelligence after the funded high
 
 An order against a leader costs 50 political power through the National Service. The person and party must still hold office at resolution. Capture can put a deputy in charge for up to 120 days. Release, exchange or recovery can restore the captive while the appointment is temporary. Elections and permanent succession stand. An outstanding exchange locks the detainee until the offer is answered or withdrawn.
 
+## Conspiracies
+
+Start a fresh campaign with **Conspiracies** enabled (the default). Turn it off to keep the Case Desk and its standard incident investigations. Turning off **Targeted Operations** disables both systems.
+
+### Open the case board
+
+Choose **Decisions > National Intelligence > Open the conspiracy board**. You can also enter from Political Reports. The National Service works without La Résistance. If you own the expansion, agency upgrades and operatives remain in the Intelligence Agency window.
+
+For an introduction, choose **Play The Third Bell**. This starts a domestic coup attempt once per country. Its consequences carry into the campaign and can cost your leader their office.
+
+1. **Respond within seven days.** Rally loyalists to protect the government or trace the courier for a lead. Each response costs 10 Political Power. In ordinary cases an early tip can give you more time.
+2. **Check Cabinet.** A political challenge gives you 30 days to keep support at 50 or higher. Rally costs 20 Political Power and adds 12 support, up to twice per crisis. The cabinet can turn on a leader who has been cleared.
+3. **Compare records.** Select two cards on the Case board and use the comparison button. Try the two reports first. Matching accounts may come from one witness. Mark the older election file, return to the coup and connect the files. Each pair opens a different lead.
+4. **Verify a lead.** Spend 10 Political Power for a 14-day independent review. The cabinet deadline keeps running. If the registry changes, compare its dates and seals with another record. Even if the last copy disappears, a witness or a separate inspection may settle the question.
+5. **Decide what to release.** Publish the result, hold it back, answer the press or hear a defector. Verified evidence, public belief and political support can move independently. In other cases, correcting a mistaken accusation can open a second inquiry into the sponsor.
+
+### Run an operation
+
+In **Operations**, select a country and an objective. A political operation costs 50 political power. Choose your own country to work through domestic insiders. Choose a foreign government to support a partner, interfere in an election, engineer a scandal, press for a resignation, destabilize institutions or organize a coup. Rules for foreign coups and party boosting apply to foreign involvement. Domestic opponents can still act.
+
+Use **Next subject** to choose a person for Capture or Kill. These orders go to the Case Desk. They cost 50 political power and take 77 days plus up to one weekly update. A political assessment costs 10 political power and uses the usual 49-day investigation. It produces a private report. An agency and the National Service cannot run two assignments against the same country at once.
+
+A person operation that gets past early defenses enters a seven-day emergency warning. The original team stays assigned. The target can protect the person or try to trace the operation. The service rechecks eligibility when the warning expires. A successful attack opens a case on the target's conspiracy board. The custodian handles any detainee through **Reports / custody**.
+
+If the target leader or governing party changes before the attempt, the team withdraws. Political removal can leave the former leader in opposition, exile, a network, prosecution or retirement. Look in Cabinet for a possible return during an election.
+
+### Work with contacts
+
+Select an institution in **Networks**. Establish contact, fund the network and recruit people to improve loyalty. Infiltration can open a leadership contest. Control lets you appoint a director or change the network's priority. A government change can split the staff and funds. Institutions are real. The people running these networks, their decisions and the allegations in each case are campaign fiction.
+
+A funded contact can provide a favor on your selected case. A defense contact can check a disputed receipt. A technology contact can safeguard the archive. Select a destination in Operations to open a foreign station. In **Dispatches**, you can send a redacted excerpt to a faction partner. A copy adds no independent witness.
+
+### Accusations and war
+
+In Cabinet you can accuse a foreign suspect before verification. An assassination, kidnapping, coup or coordinated campaign causing institutional breakdown can give you a war goal. A scandal or election dispute alone cannot. You still decide whether to declare war through diplomacy.
+
+If a review clears the accused before war, the government must deliberately cover up the finding to retain that justification. An exposure can provoke another confidence vote. If the claim collapses during war, choose whether to reveal the finding, seek terms, change the justification, suppress the report or blame officials. Use Conditional Peace Deals in diplomacy to propose terms when enabled. The other side can refuse.
+
+## Service directory
+
 ### Keep track of appointments
 
 **Officeholders** shows the ministers for defense and foreign affairs, the intelligence director and the deputy candidate. Their start dates belong to your campaign. The timeline retains the names and appointments that were active when each decision was made. If an inquiry removes an official, a successor cannot be dismissed for the same decision.

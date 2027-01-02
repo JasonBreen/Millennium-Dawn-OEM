@@ -22,23 +22,6 @@ TOP_begin_assignment = {
 			set_variable = { TOP_due^TOP_row = top_due }
 			add_political_power = -40
 			add_to_variable = { TOP_spent^TOP_row = 40 }
-
-			if = {
-				limit = { check_variable = { top_method < 4 } }
-				var:top_destination = {
-					if = {
-						limit = { check_variable = { top_method = 2 } }
-						set_variable = { TOP_capture_party@PREV = ruling_party }
-						set_variable = { TOP_capture_start@PREV = global.num_days }
-						set_variable = { TOP_capture_leader@PREV = country_leader }
-					}
-					else = {
-						set_variable = { TOP_kill_party@PREV = ruling_party }
-						set_variable = { TOP_kill_start@PREV = global.num_days }
-						set_variable = { TOP_kill_leader@PREV = country_leader }
-					}
-				}
-			}
 		}
 		TOP_register_assignment = yes
 	}
@@ -46,6 +29,23 @@ TOP_begin_assignment = {
 TOP_register_assignment = {
 	set_temp_variable = { top_dest = TOP_subject^TOP_row }
 	set_variable = { TOP_running@var:top_dest = TOP_row }
+	# Only the team that acquired the reservation may bind the incumbent.
+	if = {
+		limit = { check_variable = { TOP_method^TOP_row = 2 } }
+		var:top_dest = {
+			set_variable = { TOP_capture_party@PREV = ruling_party }
+			set_variable = { TOP_capture_start@PREV = global.num_days }
+			set_variable = { TOP_capture_leader@PREV = country_leader }
+		}
+	}
+	else_if = {
+		limit = { check_variable = { TOP_method^TOP_row = 3 } }
+		var:top_dest = {
+			set_variable = { TOP_kill_party@PREV = ruling_party }
+			set_variable = { TOP_kill_start@PREV = global.num_days }
+			set_variable = { TOP_kill_leader@PREV = country_leader }
+		}
+	}
 	set_temp_variable = { top_agent = THIS }
 	set_temp_variable = { top_identity = TOP_id^TOP_row }
 	set_temp_variable = { top_link = TOP_row }
@@ -169,7 +169,23 @@ TOP_false_lead = {
 TOP_unlock_assignment = {
 	set_temp_variable = { top_dest = TOP_subject^TOP_row }
 	if = {
-		limit = { check_variable = { TOP_running@var:top_dest = TOP_row } }
+		limit = { has_variable = TOP_running@var:top_dest check_variable = { TOP_running@var:top_dest = TOP_row } }
+		if = {
+			limit = { check_variable = { TOP_method^TOP_row = 2 } }
+			var:top_dest = {
+				clear_variable = TOP_capture_party@PREV
+				clear_variable = TOP_capture_start@PREV
+				clear_variable = TOP_capture_leader@PREV
+			}
+		}
+		else_if = {
+			limit = { check_variable = { TOP_method^TOP_row = 3 } }
+			var:top_dest = {
+				clear_variable = TOP_kill_party@PREV
+				clear_variable = TOP_kill_start@PREV
+				clear_variable = TOP_kill_leader@PREV
+			}
+		}
 		clear_variable = TOP_running@var:top_dest
 	}
 	TOP_release_staff = yes
@@ -182,8 +198,23 @@ TOP_abort_assignment = {
 
 	TOP_end_record = yes
 }
+TOP_read_person_assignment = {
+	set_temp_variable = { TOP_case_country = TOP_subject^TOP_row }
+	set_temp_variable = { TOP_case_kind = 1 }
+	set_temp_variable = { TOP_case_method = TOP_method^TOP_row }
+	subtract_from_temp_variable = { TOP_case_method = 1 }
+	if = {
+		limit = { check_variable = { TOP_method^TOP_row > 5 } }
+		set_temp_variable = { TOP_case_kind = 3 }
+		subtract_from_temp_variable = { TOP_case_method = 4 }
+	}
+	else_if = {
+		limit = { check_variable = { TOP_method^TOP_row > 3 } }
+		set_temp_variable = { TOP_case_kind = 2 }
+		subtract_from_temp_variable = { TOP_case_method = 2 }
+	}
+}
 TOP_resolve_assignment = {
-	TOP_unlock_assignment = yes
 	set_temp_variable = { top_dest = TOP_subject^TOP_row }
 	if = {
 		limit = {
@@ -195,37 +226,32 @@ TOP_resolve_assignment = {
 				}
 			}
 		}
+		TOP_unlock_assignment = yes
 		set_variable = { TOP_verdict^TOP_row = 3 }
 
 		TOP_end_record = yes
 	}
 	else_if = {
 		limit = { check_variable = { TOP_method^TOP_row > 1 } }
-		set_temp_variable = { TOP_case_country = top_dest }
-		set_temp_variable = { TOP_case_kind = 1 }
-		set_temp_variable = { TOP_case_method = TOP_method^TOP_row }
-		subtract_from_temp_variable = { TOP_case_method = 1 }
-		if = {
-			limit = { check_variable = { TOP_method^TOP_row > 5 } }
-			set_temp_variable = { TOP_case_kind = 3 }
-			subtract_from_temp_variable = { TOP_case_method = 4 }
-		}
-		else_if = {
-			limit = { check_variable = { TOP_method^TOP_row > 3 } }
-			set_temp_variable = { TOP_case_kind = 2 }
-			subtract_from_temp_variable = { TOP_case_method = 2 }
-		}
+		TOP_read_person_assignment = yes
 		if = {
 			limit = { check_variable = { TOP_case_kind = 3 } has_country_flag = TOP_command_review }
 			clr_country_flag = TOP_command_review
 			add_political_power = 5
 		}
-		TOP_resolve_person_case = yes
-		set_variable = { TOP_verdict^TOP_row = TOP_case_result }
-
-		TOP_end_record = yes
+		if = {
+			limit = { CSP_enabled = yes }
+			CSP_begin_warning = yes
+		}
+		else = {
+			TOP_resolve_person_case = yes
+			set_variable = { TOP_verdict^TOP_row = TOP_case_result }
+			TOP_unlock_assignment = yes
+			TOP_end_record = yes
+		}
 	}
 	else = {
+		TOP_unlock_assignment = yes
 		set_variable = { TOP_phase^TOP_row = 2 }
 		set_temp_variable = { top_due = global.num_days }
 		add_to_temp_variable = { top_due = 150 }
@@ -352,7 +378,15 @@ TOP_verify = {
 TOP_record_hostility = {
 	set_variable = { TOP_recent_contact = TOP_subject^TOP_row }
 	set_temp_variable = { top_when = TOP_act^TOP_row }
-	var:TOP_subject^TOP_row = {
+	TOP_date_hostility = yes
+}
+
+# Effect: TOP_date_hostility
+# Purpose: A verified incident counts against the government in office when it happened.
+# Parameters:
+# - top_when: incident day, independent of the day the service confirmed it
+TOP_date_hostility = {
+	var:TOP_recent_contact = {
 		if = {
 			limit = { OR = { NOT = { has_variable = TOP_last_hostile@PREV } check_variable = { TOP_last_hostile@PREV < top_when } } }
 			set_variable = { TOP_last_hostile@PREV = top_when }
