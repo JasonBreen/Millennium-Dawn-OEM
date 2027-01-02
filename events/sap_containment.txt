@@ -1,0 +1,351 @@
+add_namespace = sap_incident
+add_namespace = sap_crisis_news
+
+country_event = {
+	id = sap_incident.1
+	title = sap_incident.1.t
+	desc = {
+		text = sap_incident.1.d
+		trigger = { check_variable = { sap_crisis = 1 } }
+	}
+	desc = {
+		text = sap_incident.1.emergency
+		trigger = { check_variable = { sap_crisis = 2 } }
+	}
+	desc = {
+		text = sap_incident.1.international
+		trigger = { check_variable = { sap_crisis = 3 } }
+	}
+	desc = {
+		text = sap_incident.1.global
+		trigger = { check_variable = { sap_crisis = 4 } }
+	}
+	picture = GFX_military_exercise
+	is_triggered_only = yes
+	trigger = {
+		sap_enabled = yes
+		has_country_flag = sap_review_open
+		check_variable = { sap_crisis > 0 }
+	}
+
+	option = {
+		name = sap_incident.1.a
+		log = "[GetDateText]: [This.GetTag]: sap_incident.1.a executed"
+		custom_effect_tooltip = sap_stand_down_tt
+		sap_stand_down = yes
+		ai_chance = {
+			base = 70
+			modifier = { add = 35 check_variable = { sap_crisis > 1 } }
+			modifier = { add = 20 has_country_flag = sap_foreign_assistance }
+			modifier = { factor = 0.75 has_stability < 0.3 }
+			modifier = { factor = 0.75 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = sap_incident.1.b
+		trigger = {
+			sap_can_escalate = yes
+			NOT = { has_country_flag = sap_trial_unresolved }
+		}
+		log = "[GetDateText]: [This.GetTag]: sap_incident.1.b executed"
+		clr_country_flag = sap_review_open
+		set_country_flag = sap_trial_unresolved
+		set_country_flag = { flag = sap_field_trial value = 1 days = 60 }
+		custom_effect_tooltip = sap_field_trial_tt
+		ai_chance = {
+			base = 15
+			modifier = { add = 10 has_war = yes }
+			modifier = { factor = 2 has_game_rule = { rule = sap_participation option = aggressive } }
+			modifier = { factor = 0.2 check_variable = { sap_crisis > 2 } }
+			modifier = { factor = 0.5 has_country_flag = sap_foreign_alert }
+		}
+	}
+
+	option = {
+		name = sap_incident.1.c
+		trigger = { has_country_flag = sap_trial_unresolved }
+		log = "[GetDateText]: [This.GetTag]: sap_incident.1.c executed"
+		clr_country_flag = sap_review_open
+		custom_effect_tooltip = sap_wait_trial_tt
+		ai_chance = { base = 1 }
+	}
+}
+
+# The reporting country owns the incident. Each foreign government receives a separate assessment.
+country_event = {
+	id = sap_incident.2
+	title = sap_incident.2.t
+	desc = sap_incident.2.d
+	picture = GFX_military_exercise
+	is_triggered_only = yes
+	trigger = {
+		sap_enabled = yes
+		FROM = { sap_enabled = yes check_variable = { sap_crisis = 3 } }
+	}
+
+	option = {
+		name = sap_incident.2.a
+		trigger = {
+			is_ai = yes
+			sap_has_dossier = yes
+			NOT = { is_in_faction_with = FROM }
+		}
+		log = "[GetDateText]: [This.GetTag]: sap_incident.2.a executed"
+		if = {
+			limit = { FROM = { check_variable = { sap_crisis = 3 } } }
+			sap_research_lead = yes
+			add_to_variable = { sap_scrutiny = 10 }
+			clamp_variable = { var = sap_scrutiny min = 0 max = 100 }
+		}
+		ai_chance = {
+			base = 20
+			modifier = { add = 20 has_opinion = { target = FROM value < 0 } }
+			modifier = { factor = 0.2 check_variable = { sap_scrutiny > 49 } }
+			modifier = { factor = 0 has_country_flag = sap_stolen_research }
+		}
+	}
+
+	option = {
+		name = sap_incident.2.b
+		trigger = {
+			is_ai = yes
+			sap_has_dossier = yes
+			has_opinion = { target = FROM value > -25 }
+			NOT = { has_war_with = FROM }
+		}
+		log = "[GetDateText]: [This.GetTag]: sap_incident.2.b executed"
+		FROM = { country_event = sap_incident.3 }
+		ai_chance = {
+			base = 15
+			modifier = { add = 10 has_opinion = { target = FROM value > 30 } }
+			modifier = { factor = 0.25 has_country_flag = sap_stolen_research }
+		}
+	}
+
+	option = {
+		name = sap_incident.2.c
+		trigger = { is_ai = yes sap_has_dossier = yes }
+		log = "[GetDateText]: [This.GetTag]: sap_incident.2.c executed"
+		if = {
+			limit = { FROM = { check_variable = { sap_crisis = 3 } } }
+			FROM = { sap_major_scandal = yes }
+			add_threat = 1
+		}
+		ai_chance = {
+			base = 10
+			modifier = { add = 35 has_opinion = { target = FROM value < -25 } }
+			modifier = { factor = 0.1 has_opinion = { target = FROM value > 30 } }
+		}
+	}
+
+	option = {
+		name = sap_incident.2.dossier
+		trigger = { is_ai = no sap_has_dossier = yes }
+		log = "[GetDateText]: [This.GetTag]: sap_incident.2.dossier executed"
+		FROM = { save_event_target_as = sap_incident_source }
+		country_event = sap_incident.6
+	}
+
+	option = {
+		name = sap_incident.2.cooperate
+		trigger = {
+			NOT = { has_war_with = FROM }
+			OR = {
+				is_in_faction_with = FROM
+				has_opinion = { target = FROM value > -25 }
+			}
+		}
+		log = "[GetDateText]: [This.GetTag]: sap_incident.2.cooperate executed"
+		if = {
+			limit = { FROM = { check_variable = { sap_crisis = 3 } } }
+			FROM = { set_country_flag = sap_foreign_assistance }
+			set_country_flag = { flag = sap_dossier_@FROM value = 1 days = 365 }
+			custom_effect_tooltip = sap_assist_tt
+		}
+		ai_chance = {
+			base = 25
+			modifier = { add = 30 has_opinion = { target = FROM value > 30 } }
+			modifier = { add = 50 is_in_faction_with = FROM }
+		}
+	}
+
+	option = {
+		name = sap_incident.2.e
+		trigger = {
+			NOT = { is_in_faction_with = FROM }
+			OR = {
+				has_war_with = FROM
+				has_opinion = { target = FROM value < 1 }
+			}
+		}
+		log = "[GetDateText]: [This.GetTag]: sap_incident.2.e executed"
+		if = {
+			limit = { FROM = { check_variable = { sap_crisis = 3 } } }
+			FROM = { set_country_flag = sap_foreign_alert }
+			add_threat = 2
+			custom_effect_tooltip = sap_alert_tt
+		}
+		ai_chance = {
+			base = 10
+			modifier = { add = 20 has_opinion = { target = FROM value < -35 } }
+			modifier = { add = 30 has_war_with = FROM }
+			modifier = { factor = 0.25 has_war = yes NOT = { has_war_with = FROM } }
+		}
+	}
+
+	option = {
+		name = sap_incident.2.f
+		log = "[GetDateText]: [This.GetTag]: sap_incident.2.f executed"
+		set_country_flag = { flag = sap_dossier_@FROM value = 1 days = 365 }
+		custom_effect_tooltip = sap_dossier_only_tt
+		ai_chance = {
+			base = 5
+			modifier = { add = 15 sap_has_dossier = no }
+		}
+	}
+}
+
+country_event = {
+	id = sap_incident.3
+	title = sap_incident.3.t
+	desc = sap_incident.3.d
+	picture = GFX_military_exercise
+	is_triggered_only = yes
+	trigger = {
+		sap_enabled = yes
+		check_variable = { sap_crisis = 3 }
+		FROM = { sap_enabled = yes }
+	}
+
+	option = {
+		name = sap_incident.3.a
+		log = "[GetDateText]: [This.GetTag]: sap_incident.3.a executed"
+		if = {
+			limit = {
+				check_variable = { sap_crisis = 3 }
+				FROM = { sap_enabled = yes }
+				NOT = { has_war_with = FROM }
+			}
+			set_variable = { sap_scrutiny = { value = sap_scrutiny subtract = 15 max = 0 } }
+			FROM = { sap_research_lead = yes }
+		}
+		ai_chance = {
+			base = 15
+			modifier = { add = 30 check_variable = { sap_scrutiny > 49 } }
+			modifier = { add = 20 has_opinion = { target = FROM value > 30 } }
+			modifier = { factor = 0 has_war_with = FROM }
+		}
+	}
+
+	option = {
+		name = sap_incident.3.b
+		log = "[GetDateText]: [This.GetTag]: sap_incident.3.b executed"
+		if = {
+			limit = { check_variable = { sap_crisis = 3 } }
+			add_political_power = 5
+		}
+		ai_chance = {
+			base = 30
+			modifier = { add = 20 has_opinion = { target = FROM value < 0 } }
+		}
+	}
+}
+
+country_event = {
+	id = sap_incident.4
+	hidden = yes
+	is_triggered_only = yes
+	immediate = {
+		if = {
+			limit = { NOT = { tag = USA } country_exists = USA }
+			USA = { country_event = sap_incident.2 }
+		}
+		if = {
+			limit = { NOT = { tag = CHI } country_exists = CHI }
+			CHI = { country_event = sap_incident.2 }
+		}
+		if = {
+			limit = { NOT = { tag = SOV } country_exists = SOV }
+			SOV = { country_event = sap_incident.2 }
+		}
+	}
+}
+
+country_event = {
+	id = sap_incident.5
+	title = sap_incident.5.t
+	desc = sap_incident.5.d
+	picture = GFX_military_exercise
+	is_triggered_only = yes
+	minor_flavor = yes
+	option = { name = sap_incident.5.a }
+}
+
+news_event = {
+	id = sap_crisis_news.1
+	title = sap_crisis_news.1.t
+	desc = sap_crisis_news.1.d
+	picture = GFX_UN_emergency_meeting
+	major = yes
+	is_triggered_only = yes
+
+	option = {
+		name = sap_crisis_news.1.a
+		trigger = { check_variable = { sap_crisis = 4 } }
+	}
+
+	option = {
+		name = sap_crisis_news.1.b
+		trigger = { NOT = { check_variable = { sap_crisis = 4 } } }
+	}
+}
+
+country_event = {
+	id = sap_incident.6
+	title = sap_incident.6.t
+	desc = sap_incident.6.d
+	picture = GFX_military_exercise
+	is_triggered_only = yes
+
+	option = {
+		name = sap_incident.2.a
+		trigger = {
+			NOT = { is_in_faction_with = event_target:sap_incident_source }
+		}
+		log = "[GetDateText]: [This.GetTag]: sap_incident.2.a executed"
+		if = {
+			limit = { event_target:sap_incident_source = { check_variable = { sap_crisis = 3 } } }
+			sap_research_lead = yes
+			add_to_variable = { sap_scrutiny = 10 }
+			clamp_variable = { var = sap_scrutiny min = 0 max = 100 }
+		}
+	}
+
+	option = {
+		name = sap_incident.2.b
+		trigger = {
+			has_opinion = { target = event_target:sap_incident_source value > -25 }
+			NOT = { has_war_with = event_target:sap_incident_source }
+		}
+		log = "[GetDateText]: [This.GetTag]: sap_incident.2.b executed"
+		event_target:sap_incident_source = { country_event = sap_incident.3 }
+	}
+
+	option = {
+		name = sap_incident.2.c
+		log = "[GetDateText]: [This.GetTag]: sap_incident.2.c executed"
+		if = {
+			limit = { event_target:sap_incident_source = { check_variable = { sap_crisis = 3 } } }
+			event_target:sap_incident_source = { sap_major_scandal = yes }
+			add_threat = 1
+		}
+	}
+
+	option = {
+		name = sap_incident.2.f
+		log = "[GetDateText]: [This.GetTag]: sap_incident.2.f executed"
+		set_country_flag = { flag = sap_dossier_@FROM.FROM value = 1 days = 365 }
+		custom_effect_tooltip = sap_dossier_only_tt
+	}
+}

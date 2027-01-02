@@ -1,0 +1,38 @@
+sap_can_respond = {
+	sap_enabled = yes
+	check_variable = { sap_crisis > 0 }
+	NOT = { has_country_flag = sap_review_open }
+}
+
+sap_can_escalate = {
+	OR = {
+		check_variable = { sap_crisis = 1 }
+		AND = {
+			check_variable = { sap_crisis = 2 }
+			OR = {
+				has_game_rule = { rule = sap_containment option = international }
+				has_game_rule = { rule = sap_containment option = global }
+			}
+		}
+		AND = {
+			check_variable = { sap_crisis = 3 }
+			sap_unrestricted = yes
+			has_game_rule = { rule = sap_containment option = global }
+		}
+	}
+}
+
+# Trigger: sap_has_dossier
+# Purpose: Check whether the recipient can substantiate the incident.
+# Parameters:
+# - FROM: country where containment failed
+sap_has_dossier = {
+	OR = {
+		has_country_flag = sap_dossier_@FROM
+		AND = {
+			has_dlc = "La Resistance"
+			intel_level_over = { target = FROM civilian_intel > 0.5 }
+		}
+		FROM = { check_variable = { sap_scrutiny > 59 } }
+	}
+}

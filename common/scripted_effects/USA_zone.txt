@@ -1,0 +1,69 @@
+USA_zone_schedule = {
+	if = {
+		limit = { sap_extreme = yes }
+		set_country_flag = { flag = USA_zone_testing value = 1 days = 15 }
+	}
+	else_if = {
+		limit = { OR = { sap_fast = yes has_country_flag = sap_zone_priority check_variable = { sap_zone_progress > 49 } } }
+		set_country_flag = { flag = USA_zone_testing value = 1 days = 30 }
+	}
+	else_if = {
+		limit = { sap_slow = yes }
+		set_country_flag = { flag = USA_zone_testing value = 1 days = 120 }
+	}
+	else = { set_country_flag = { flag = USA_zone_testing value = 1 days = 60 } }
+}
+
+USA_zone_accept = {
+	set_country_flag = sap_zone_trials_complete
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		set_technology = { USA_zone_production = 1 popup = no }
+		custom_effect_tooltip = USA_zone_line_tt
+	}
+	else = {
+		add_ideas = USA_zone_batch
+	}
+	if = {
+		limit = { ai_race_active = yes }
+		custom_effect_tooltip = USA_zone_race_tt
+	}
+	if = {
+		limit = { has_country_flag = USA_zone_logged }
+		set_country_flag = { flag = USA_zone_testing value = 1 days = 120 }
+	}
+	else = { USA_zone_schedule = yes }
+	sap_refresh = yes
+}
+
+USA_zone_finish = {
+	set_country_flag = sap_zone_complete
+	set_variable = { sap_zone_progress = 100 }
+	clear_variable = USA_zone_objective
+	sap_refresh = yes
+}
+
+USA_zone_resolve = {
+	random_list = {
+		10 = {
+			modifier = { factor = 4 check_variable = { USA_zone_objective = 1 } }
+			modifier = { factor = 2 has_country_flag = USA_zone_logged }
+			add_ideas = USA_zone_archive
+			country_event = usa_zone.4
+		}
+		10 = {
+			modifier = { factor = 4 check_variable = { USA_zone_objective = 2 } }
+			modifier = { factor = 2 ai_race_active = yes check_variable = { ai_race_capability > 50 } }
+			modifier = { factor = 2 has_country_flag = USA_zone_frontline }
+			add_ideas = USA_zone_autonomy
+			country_event = usa_zone.5
+		}
+		10 = {
+			modifier = { factor = 4 check_variable = { USA_zone_objective = 3 } }
+			modifier = { factor = 2 check_variable = { USA_enigma_trial_policy > 1 } }
+			add_ideas = USA_zone_link
+			country_event = usa_zone.6
+		}
+	}
+	USA_zone_finish = yes
+}

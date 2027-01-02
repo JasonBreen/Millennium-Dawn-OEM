@@ -1,0 +1,26 @@
+SOV_stribog_accept = {
+	if = {
+		limit = { SOV_stribog_can_accept = yes }
+		set_temp_variable = { sap_expense = 15 }
+		sap_pay_expense = yes
+		set_country_flag = SOV_stribog_complete
+		if = {
+			limit = { has_dlc = "By Blood Alone" }
+			hidden_effect = { set_technology = { SOV_stribog_production_authorized = 1 } }
+			custom_effect_tooltip = SOV_stribog_production_tt
+		}
+		else = {
+			remove_ideas = SOV_stribog_trial_patrols
+			add_ideas = SOV_stribog_patrol_doctrine
+		}
+		sap_refresh = yes
+		hidden_effect = { country_event = sov_stribog.3 }
+	}
+}
+
+SOV_stribog_close = {
+	set_variable = { SOV_stribog_disposition = 3 }
+	clr_country_flag = SOV_stribog_review_hold
+	sap_refresh = yes
+	custom_effect_tooltip = SOV_stribog_closure_tt
+}

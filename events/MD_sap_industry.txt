@@ -1,0 +1,49 @@
+add_namespace = sap_industry
+
+country_event = {
+	id = sap_industry.1
+	title = sap_industry.1.t
+	desc = {
+		trigger = { sap_industry_partner = yes }
+		text = sap_industry.1.partner
+	}
+	desc = {
+		trigger = { sap_industry_partner = no }
+		text = sap_industry.1.d
+	}
+	picture = GFX_internal_faction_money
+	is_triggered_only = yes
+	trigger = { sap_enabled = yes sv_full = yes }
+
+	option = {
+		name = sap_industry.1.a
+		trigger = {
+			check_variable = { treasury > 1.999 }
+			check_variable = { sap_authority > 1.999 }
+		}
+		log = "[GetDateText]: [Root.GetTag]: sap_industry.1.a executed"
+		custom_effect_tooltip = sap_industry_team_tt
+		hidden_effect = {
+			set_temp_variable = { sap_expense = 2 }
+			if = {
+				limit = { sap_can_pay = yes check_variable = { sap_weekly_cost > 0 } }
+				sap_pay_expense = yes
+				set_country_flag = { flag = sap_contractor_team value = 1 days = 180 }
+				add_to_variable = { sap_scrutiny = 5 }
+				clamp_variable = { var = sap_scrutiny min = 0 max = 100 }
+			}
+		}
+		ai_chance = {
+			base = 40
+			modifier = { factor = 0 check_variable = { treasury < 10 } }
+			modifier = { factor = 0 check_variable = { sap_authority < 10 } }
+			modifier = { factor = 0 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = sap_industry.1.b
+		ai_chance = { base = 60 }
+	}
+}

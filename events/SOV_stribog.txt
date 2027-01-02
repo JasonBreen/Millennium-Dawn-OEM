@@ -1,0 +1,110 @@
+add_namespace = sov_stribog
+
+country_event = {
+	id = sov_stribog.1
+	title = sov_stribog.1.t
+	desc = sov_stribog.1.d
+	picture = GFX_SOV_generic
+	is_triggered_only = yes
+
+	trigger = { SOV_stribog_ready_for_review = yes }
+
+	immediate = {
+		set_country_flag = { flag = SOV_stribog_review_pending value = 1 days = 45 }
+	}
+
+	option = {
+		name = sov_stribog.1.a
+		trigger = { SOV_stribog_can_fund_panel = yes }
+		log = "[GetDateText]: [Root.GetTag]: sov_stribog.1.a executed"
+		clr_country_flag = SOV_stribog_review_pending
+		if = {
+			limit = { SOV_stribog_report_available = yes SOV_stribog_can_fund_panel = yes }
+			set_temp_variable = { sap_expense = 10 }
+			sap_pay_expense = yes
+			set_variable = { SOV_stribog_disposition = 2 }
+			if = {
+				limit = { check_variable = { sap_stribog_progress > 49 } }
+				set_country_flag = { flag = SOV_stribog_review_hold value = 1 days = 60 }
+				custom_effect_tooltip = SOV_stribog_expedited_review_tt
+			}
+			else = {
+				set_country_flag = { flag = SOV_stribog_review_hold value = 1 days = 120 }
+				custom_effect_tooltip = SOV_stribog_independent_review_tt
+			}
+		}
+		ai_chance = {
+			base = 75
+			modifier = { factor = 0 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = sov_stribog.1.b
+		log = "[GetDateText]: [Root.GetTag]: sov_stribog.1.b executed"
+		clr_country_flag = SOV_stribog_review_pending
+		if = {
+			limit = { SOV_stribog_report_available = yes }
+			set_variable = { SOV_stribog_disposition = 2 }
+			set_country_flag = { flag = SOV_stribog_review_hold value = 1 days = 30 }
+			hidden_effect = { country_event = { id = sov_stribog.2 days = 30 } }
+			custom_effect_tooltip = SOV_stribog_classified_review_tt
+		}
+		ai_chance = {
+			base = 25
+			modifier = { factor = 0 has_stability < 0.35 }
+		}
+	}
+
+	option = {
+		name = sov_stribog.1.c
+		log = "[GetDateText]: [Root.GetTag]: sov_stribog.1.c executed"
+		clr_country_flag = SOV_stribog_review_pending
+		if = {
+			limit = { SOV_stribog_report_available = yes }
+			SOV_stribog_close = yes
+		}
+		ai_chance = { base = 5 }
+	}
+}
+
+country_event = {
+	id = sov_stribog.2
+	title = sov_stribog.2.t
+	desc = sov_stribog.2.d
+	picture = GFX_SOV_generic
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = { tag = SOV sap_enabled = yes }
+
+	immediate = {
+		add_stability = -0.05
+		add_to_variable = { sap_stribog_exposure = 20 }
+		clamp_variable = { var = sap_stribog_exposure min = 0 max = 100 }
+		sap_major_scandal = yes
+	}
+
+	option = {
+		name = sov_stribog.2.a
+		ai_chance = { base = 100 }
+	}
+}
+
+country_event = {
+	id = sov_stribog.3
+	title = sov_stribog.3.t
+	desc = sov_stribog.3.d
+	picture = GFX_SOV_generic
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	minor_flavor = yes
+	trigger = { has_country_flag = SOV_stribog_complete }
+
+	option = {
+		name = sov_stribog.3.a
+		ai_chance = { base = 100 }
+	}
+}

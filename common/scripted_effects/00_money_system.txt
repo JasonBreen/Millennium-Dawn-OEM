@@ -4122,6 +4122,21 @@ calculate_additional_expense_rate = {
 		ai_race_refresh_finance_expense = yes
 	}
 
+	if = {
+		limit = {
+			OR = {
+				check_variable = { sap_weekly_cost > 0 }
+				check_variable = { sap_expense_component > 0 }
+			}
+		}
+		set_variable = { sap_expense_component = 0 }
+		if = {
+			limit = { sap_enabled = yes }
+			set_variable = { sap_expense_component = sap_weekly_cost }
+			add_to_variable = { additional_expenses_rate = sap_expense_component }
+		}
+	}
+
 	# Event Horizon
 	if = {
 		limit = { has_idea = EH_intensive_research_effort_idea }
@@ -4401,6 +4416,16 @@ update_display = {
 			}
 		}
 		set_variable = { ai_race_finance_rate_component = ai_race_finance_expense_component }
+	}
+
+	if = {
+		limit = {
+			OR = {
+				check_variable = { sap_expense_component > 0 }
+				check_variable = { sap_rate_component > 0 }
+			}
+		}
+		set_variable = { sap_rate_component = sap_expense_component }
 	}
 
 	# Counts paused debt service so a cheap loan does not read as a surplus.

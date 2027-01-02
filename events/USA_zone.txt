@@ -1,0 +1,212 @@
+add_namespace = usa_zone
+
+country_event = {
+	id = usa_zone.1
+	title = usa_zone.1.t
+	desc = usa_zone.1.d
+	picture = GFX_event_news_aircraft_01
+	is_triggered_only = yes
+	trigger = {
+		USA_zone_review_ready = yes
+	}
+
+	option = {
+		name = usa_zone.1.a
+		log = "[GetDateText]: [This.GetTag]: usa_zone.1.a executed"
+		if = {
+			limit = {
+				USA_zone_review_ready = yes
+				NOT = { has_country_flag = sap_zone_complete }
+			}
+			set_country_flag = USA_zone_logged
+			USA_zone_accept = yes
+			custom_effect_tooltip = USA_zone_logged_tt
+		}
+		ai_chance = { base = 60 }
+	}
+
+	option = {
+		name = usa_zone.1.b
+		log = "[GetDateText]: [This.GetTag]: usa_zone.1.b executed"
+		if = {
+			limit = {
+				USA_zone_review_ready = yes
+				NOT = { has_country_flag = sap_zone_complete }
+			}
+			add_to_variable = { sap_zone_exposure = 15 }
+			clamp_variable = { var = sap_zone_exposure min = 0 max = 100 }
+			USA_zone_accept = yes
+			custom_effect_tooltip = USA_zone_waiver_tt
+		}
+		ai_chance = { base = 40 }
+	}
+}
+
+country_event = {
+	id = usa_zone.2
+	title = usa_zone.2.t
+	desc = usa_zone.2.d
+	picture = GFX_event_news_aircraft_01
+	is_triggered_only = yes
+	trigger = {
+		USA_zone_integration_ready = yes
+		NOT = { has_variable = USA_zone_objective }
+	}
+
+	option = {
+		name = usa_zone.2.a
+		log = "[GetDateText]: [This.GetTag]: usa_zone.2.a executed"
+		if = {
+			limit = {
+				USA_zone_integration_ready = yes
+				NOT = { has_variable = USA_zone_objective }
+				NOT = { has_country_flag = sap_zone_complete }
+			}
+			set_variable = { USA_zone_objective = 1 }
+			USA_zone_schedule = yes
+			custom_effect_tooltip = USA_zone_wait_tt
+		}
+		ai_chance = { base = 30 }
+	}
+
+	option = {
+		name = usa_zone.2.b
+		log = "[GetDateText]: [This.GetTag]: usa_zone.2.b executed"
+		if = {
+			limit = {
+				USA_zone_integration_ready = yes
+				NOT = { has_variable = USA_zone_objective }
+				NOT = { has_country_flag = sap_zone_complete }
+			}
+			set_variable = { USA_zone_objective = 2 }
+			USA_zone_schedule = yes
+			custom_effect_tooltip = USA_zone_wait_tt
+		}
+		ai_chance = { base = 30 }
+	}
+
+	option = {
+		name = usa_zone.2.c
+		log = "[GetDateText]: [This.GetTag]: usa_zone.2.c executed"
+		if = {
+			limit = {
+				USA_zone_integration_ready = yes
+				NOT = { has_variable = USA_zone_objective }
+				NOT = { has_country_flag = sap_zone_complete }
+			}
+			set_variable = { USA_zone_objective = 3 }
+			USA_zone_schedule = yes
+			custom_effect_tooltip = USA_zone_wait_tt
+		}
+		ai_chance = { base = 30 }
+	}
+}
+
+country_event = {
+	id = usa_zone.3
+	title = usa_zone.3.t
+	desc = usa_zone.3.d
+	picture = GFX_event_news_aircraft_01
+	is_triggered_only = yes
+	trigger = {
+		USA_zone_integration_ready = yes
+		has_variable = USA_zone_objective
+	}
+
+	option = {
+		name = usa_zone.3.a
+		trigger = { has_air_experience > 19.99 }
+		log = "[GetDateText]: [This.GetTag]: usa_zone.3.a executed"
+		if = {
+			limit = {
+				USA_zone_integration_ready = yes
+				has_variable = USA_zone_objective
+				NOT = { has_country_flag = sap_zone_complete }
+				has_air_experience > 19.99
+			}
+			air_experience = -20
+			custom_effect_tooltip = USA_zone_caution_tt
+			hidden_effect = { USA_zone_resolve = yes }
+		}
+		ai_chance = { base = 55 }
+	}
+
+	option = {
+		name = usa_zone.3.b
+		log = "[GetDateText]: [This.GetTag]: usa_zone.3.b executed"
+		if = {
+			limit = {
+				USA_zone_integration_ready = yes
+				has_variable = USA_zone_objective
+				NOT = { has_country_flag = sap_zone_complete }
+			}
+			custom_effect_tooltip = USA_zone_push_tt
+			hidden_effect = {
+				if = {
+					limit = { OR = { NOT = { has_country_flag = USA_zone_logged } check_variable = { USA_enigma_trial_policy > 1 } } }
+					random = { chance = 35 sap_begin_crisis = yes }
+				}
+				else = { random = { chance = 10 sap_begin_crisis = yes } }
+			}
+			hidden_effect = { USA_zone_resolve = yes }
+		}
+		ai_chance = { base = 30 }
+	}
+
+	option = {
+		name = usa_zone.3.c
+		log = "[GetDateText]: [This.GetTag]: usa_zone.3.c executed"
+		if = {
+			limit = {
+				USA_zone_integration_ready = yes
+				has_variable = USA_zone_objective
+				NOT = { has_country_flag = sap_zone_complete }
+			}
+			custom_effect_tooltip = USA_zone_close_tt
+			USA_zone_finish = yes
+		}
+		ai_chance = { base = 15 }
+	}
+}
+
+country_event = {
+	id = usa_zone.4
+	title = usa_zone.4.t
+	desc = usa_zone.4.d
+	picture = GFX_event_news_aircraft_01
+	is_triggered_only = yes
+	minor_flavor = yes
+
+	option = {
+		name = usa_zone.4.a
+		ai_chance = { base = 100 }
+	}
+}
+
+country_event = {
+	id = usa_zone.5
+	title = usa_zone.5.t
+	desc = usa_zone.5.d
+	picture = GFX_event_news_aircraft_01
+	is_triggered_only = yes
+	minor_flavor = yes
+
+	option = {
+		name = usa_zone.5.a
+		ai_chance = { base = 100 }
+	}
+}
+
+country_event = {
+	id = usa_zone.6
+	title = usa_zone.6.t
+	desc = usa_zone.6.d
+	picture = GFX_event_news_aircraft_01
+	is_triggered_only = yes
+	minor_flavor = yes
+
+	option = {
+		name = usa_zone.6.a
+		ai_chance = { base = 100 }
+	}
+}

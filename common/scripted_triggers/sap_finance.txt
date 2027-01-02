@@ -1,0 +1,21 @@
+# Trigger: sap_can_pay
+# Purpose: Check a single outlay against actual cash and the unspent appropriation.
+# Parameters:
+# - sap_expense: proposed outlay in billions
+sap_can_pay = {
+	sap_enabled = yes
+	check_variable = { sap_expense > 0 }
+	check_variable = { var = treasury value = sap_expense compare = greater_than_or_equals }
+	check_variable = { var = sap_authority value = sap_expense compare = greater_than_or_equals }
+}
+
+sap_can_review_accounts = {
+	sap_enabled = yes
+	check_variable = { sap_scrutiny > 0 }
+	NOT = { has_country_flag = sap_review_cooldown }
+}
+
+sap_can_restore_finance = {
+	check_variable = { var = treasury value = 0.1 compare = greater_than_or_equals }
+	check_variable = { var = sap_authority value = 0.1 compare = greater_than_or_equals }
+}

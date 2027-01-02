@@ -1,0 +1,119 @@
+# Repeated incident reports cannot advance an open case.
+sap_begin_crisis = {
+	if = {
+		limit = {
+			sap_enabled = yes
+			NOT = { has_game_rule = { rule = sap_containment option = off } }
+			check_variable = { sap_crisis < 1 }
+		}
+		set_variable = { sap_crisis = 1 }
+		sap_respond = yes
+	}
+}
+
+sap_respond = {
+	if = {
+		limit = { sap_can_respond = yes }
+		set_country_flag = sap_review_open
+		country_event = sap_incident.1
+	}
+}
+
+sap_end_incident = {
+	clr_country_flag = sap_review_open
+	clr_country_flag = sap_trial_unresolved
+	clr_country_flag = sap_field_trial
+	clr_country_flag = sap_foreign_assistance
+	clr_country_flag = sap_foreign_alert
+	set_variable = { sap_crisis = 0 }
+	sap_refresh = yes
+}
+
+sap_stand_down = {
+	if = {
+		limit = { check_variable = { sap_crisis = 4 } }
+		set_country_flag = { flag = sap_recovery_pause value = 1 days = 365 }
+		add_political_power = -150
+		add_stability = -0.06
+	}
+	else_if = {
+		limit = { check_variable = { sap_crisis = 3 } }
+		set_country_flag = { flag = sap_recovery_pause value = 1 days = 180 }
+		add_political_power = -75
+		add_stability = -0.03
+	}
+	else_if = {
+		limit = { check_variable = { sap_crisis = 2 } }
+		set_country_flag = { flag = sap_recovery_pause value = 1 days = 90 }
+		add_political_power = -50
+	}
+	else = {
+		set_country_flag = { flag = sap_recovery_pause value = 1 days = 30 }
+		add_political_power = -25
+	}
+	if = {
+		limit = { has_country_flag = sap_foreign_assistance }
+		add_political_power = 35
+	}
+	if = {
+		limit = { has_country_flag = sap_foreign_alert }
+		add_political_power = -25
+	}
+	sap_end_incident = yes
+}
+
+# Stage four requires three distinct decisions to continue and three failed trials.
+sap_trial_failed = {
+	add_to_variable = { sap_crisis = 1 }
+	add_to_variable = { sap_scrutiny = 10 }
+	clamp_variable = { var = sap_scrutiny min = 0 max = 100 }
+	if = {
+		limit = { check_variable = { sap_crisis = 3 } }
+		add_threat = 1
+		# Route from a country event so that the foreign desks receive a valid FROM.
+		country_event = sap_incident.4
+	}
+	else_if = {
+		limit = { check_variable = { sap_crisis = 4 } }
+		add_threat = 10
+		sap_major_scandal = yes
+		news_event = sap_crisis_news.1
+		sap_respond = yes
+	}
+	else = { sap_respond = yes }
+}
+
+sap_crisis_tick = {
+	if = {
+		limit = { sap_can_respond = yes }
+		if = {
+			limit = { has_country_flag = sap_trial_unresolved }
+			if = {
+				limit = { NOT = { has_country_flag = sap_field_trial } }
+				clr_country_flag = sap_trial_unresolved
+				if = {
+					limit = { sap_can_escalate = yes }
+					random_list = {
+						35 = {
+							modifier = { factor = 0.25 check_variable = { sap_crisis = 3 } }
+							modifier = { factor = 0.5 has_country_flag = sap_foreign_assistance }
+							modifier = { factor = 2 has_country_flag = sap_foreign_alert }
+							sap_trial_failed = yes
+						}
+						65 = {
+							sap_end_incident = yes
+							country_event = sap_incident.5
+						}
+					}
+				}
+				else = { sap_respond = yes }
+			}
+		}
+		else = { sap_respond = yes }
+	}
+}
+
+sap_research_lead = {
+	set_country_flag = { flag = sap_stolen_research value = 1 days = 180 }
+	custom_effect_tooltip = sap_research_lead_tt
+}
